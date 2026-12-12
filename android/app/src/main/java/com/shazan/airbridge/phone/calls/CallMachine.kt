@@ -21,6 +21,11 @@ class CallMachine(private val clock: () -> Long = System::currentTimeMillis) {
     enum class Telephony { IDLE, RINGING, OFFHOOK }
     enum class NotifKind { INCOMING, ONGOING }
 
+    companion object {
+        /** How long before a call starts its notification may arrive and still be taken as that call's. */
+        const val FRESH_MS = 3_000L
+    }
+
     var current: Call? = null
         private set
 
@@ -33,6 +38,8 @@ class CallMachine(private val clock: () -> Long = System::currentTimeMillis) {
     private var notifNumber: String? = null
     private var notifLabel: String? = null
     private var notifKind: NotifKind? = null
+    /** When the caller fields above were last written by a notification. */
+    private var notifAt = Long.MIN_VALUE
 
     private fun newId(): String = "c${++seq}-${(clock() / 1000).toString(36)}"
 
@@ -50,6 +57,11 @@ class CallMachine(private val clock: () -> Long = System::currentTimeMillis) {
 
     private fun start(state: CallState): Boolean {
         val now = clock()
+        // A new call takes the caller from a notification only if that notification belongs to it: written moments
+        // ago, and for a ringing call an incoming one. Anything older is a leftover of an earlier call (dialers re-post
+        // a finished call's notification as their screen closes), and a wrong name is worse than a second's wait.
+        val fresh = now - notifAt <= FRESH_MS && (state != CallState.RINGING || notifKind == NotifKind.INCOMING)
+        if (!fresh) { notifName = null; notifNumber = null; notifLabel = null }
         return set(Call(newId(), state, notifName, notifNumber, since = if (state == CallState.ACTIVE) now else null, can = canFor(state), label = notifLabel))
     }
 
@@ -93,9 +105,18 @@ class CallMachine(private val clock: () -> Long = System::currentTimeMillis) {
     fun onCallNotification(kind: NotifKind?, name: String?, number: String?, label: String? = null): Boolean {
         if (kind != null) {
             notifKind = kind
-            if (!name.isNullOrBlank()) notifName = name
-            if (!number.isNullOrBlank()) notifNumber = number
-            if (!label.isNullOrBlank()) notifLabel = label
+            if (current == null || current?.state == CallState.ENDED) {
+                // No live call: this notification describes the next call (or is a leftover). Replace, never merge,
+                // so an old caller can't ride along into a new one.
+                notifName = name?.takeIf { it.isNotBlank() }
+                notifNumber = number?.takeIf { it.isNotBlank() }
+                notifLabel = label?.takeIf { it.isNotBlank() }
+            } else {
+                if (!name.isNullOrBlank()) notifName = name
+                if (!number.isNullOrBlank()) notifNumber = number
+                if (!label.isNullOrBlank()) notifLabel = label
+            }
+            notifAt = clock()
         } else notifKind = null
 
         if (telephonyAuthoritative) {

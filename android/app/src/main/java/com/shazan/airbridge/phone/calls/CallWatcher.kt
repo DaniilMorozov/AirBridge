@@ -45,6 +45,8 @@ object CallWatcher {
     private lateinit var app: Context
     private val machine = CallMachine()
     private var lastNotif: CallNotif? = null
+    /** When [lastNotif] arrived; an older one may be a leftover of the previous call. */
+    private var lastNotifAt = 0L
     private var registered: Any? = null
     private var numberReceiver: BroadcastReceiver? = null
     private var outgoingReceiver: BroadcastReceiver? = null
@@ -54,6 +56,11 @@ object CallWatcher {
     /** The caller's photo (base64 JPEG) for the current call, and which call it was last sent for. */
     private var photo: String? = null
     private var photoSentFor: String? = null
+    /** When [photo] was found, and when the current call was first seen: a photo older than the call is an earlier caller's. */
+    private var photoAt = 0L
+    private var callSeenId: String? = null
+    private var callSeenAt = 0L
+    private fun setPhoto(p: String) { photo = p; photoAt = System.currentTimeMillis() }
     /** The call id whose ringing start was already announced (presence snapshot first). */
     private var ringAnnounced: String? = null
     /** Telephony said "ringing" before the dialer named the caller: wait briefly so the computer never shows a blank caller. */
@@ -178,7 +185,7 @@ object CallWatcher {
     private fun applyOutgoing() {
         val h = outgoing ?: return
         if (System.currentTimeMillis() - h.at > 20_000) { outgoing = null; return }
-        if (h.photo != null) photo = h.photo
+        h.photo?.let(::setPhoto)
         val kind = lastNotif?.kind ?: CallMachine.NotifKind.ONGOING
         if (machine.onCallNotification(kind, h.name, h.number, h.label)) publish()
     }
@@ -215,15 +222,17 @@ object CallWatcher {
         var changed = machine.onTelephony(s)
         if (s == CallMachine.Telephony.OFFHOOK && wasNew) outgoing?.let { h ->
             if (System.currentTimeMillis() - h.at <= 20_000) {
-                if (h.photo != null) photo = h.photo
+                h.photo?.let(::setPhoto)
                 changed = machine.onCallNotification(lastNotif?.kind ?: CallMachine.NotifKind.ONGOING, h.name, h.number, h.label) || changed
             }
         }
         if (s == CallMachine.Telephony.IDLE) outgoing = null
         if (!number.isNullOrBlank() && machine.current?.number.isNullOrBlank()) {
-            val who = CallerInfo.resolve(app, null, number.replace(BIDI, "").trim(), lastNotif?.notification)
-            if (who.photoJpgB64 != null) photo = who.photoJpgB64
-            changed = machine.onCallNotification(lastNotif?.kind ?: CallMachine.NotifKind.INCOMING, who.name, who.number, who.label) || changed
+            // Only this call's own notification may add to the caller; an older one belongs to an earlier call.
+            val own = lastNotif?.takeIf { System.currentTimeMillis() - lastNotifAt <= CallMachine.FRESH_MS }
+            val who = CallerInfo.resolve(app, null, number.replace(BIDI, "").trim(), own?.notification)
+            who.photoJpgB64?.let(::setPhoto)
+            changed = machine.onCallNotification(own?.kind ?: CallMachine.NotifKind.INCOMING, who.name, who.number, who.label) || changed
         }
         if (s == CallMachine.Telephony.IDLE) resetAudio()
         if (!changed) return
@@ -245,6 +254,7 @@ object CallWatcher {
     fun onCallNotification(n: CallNotif?) {
         if (!PhoneRelaySettings.callsEnabled) { lastNotif = null; return }
         lastNotif = n
+        lastNotifAt = System.currentTimeMillis()
         if (n == null) {
             if (machine.onCallNotification(null, null, null)) publish()
             return
@@ -253,7 +263,7 @@ object CallWatcher {
         val title = n.title.replace(BIDI, "").trim()
         val who = CallerInfo.resolve(app, title.takeIf { it.isNotBlank() }, null, n.notification)
         Log.i(TAG, "call notification ${n.kind} from ${n.sbnKey.substringAfter('|').substringBefore('|')}: name ${if (who.name.isNullOrBlank()) "no" else "yes"}, number ${if (who.number.isNullOrBlank()) "no" else "yes"}, buttons ${n.notification.actions?.map { it.title } ?: "none"}")
-        if (who.photoJpgB64 != null) photo = who.photoJpgB64
+        who.photoJpgB64?.let(::setPhoto)
         if (machine.onCallNotification(n.kind, who.name, who.number, who.label) || holding) publish()
     }
 
@@ -270,6 +280,9 @@ object CallWatcher {
             PhonePresence.onRingEnd()
             RingSilencer.restore(app)
         }
+        if (callSeenId != c.id) { callSeenId = c.id; callSeenAt = System.currentTimeMillis() }
+        // A photo found before this call began belongs to an earlier one (a re-posted notification of a finished call).
+        if (photo != null && photoAt < callSeenAt - CallMachine.FRESH_MS) photo = null
         // The photo goes before the call so the banner shows it from the start.
         if (c.state != NotifWire.CallState.ENDED && photo != null && photoSentFor != c.id) {
             photoSentFor = c.id
