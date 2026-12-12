@@ -1,0 +1,90 @@
+import UIKit
+import UserNotifications
+
+/// What the transfer code reports to the screen (the Mac's TransferUI, for the iPhone).
+@MainActor enum TransferUI {
+    static func update(_ s: TransferStatus) {
+        AppModel.shared.updateTransfer(s)
+    }
+
+    static func receivedFiles(_ urls: [URL], from peer: String) {
+        guard !urls.isEmpty else { return }
+        AppModel.shared.noteReceived(urls, from: peer)
+        let text = urls.count == 1 ? urls[0].lastPathComponent : "\(urls.count) files"
+        if UIApplication.shared.applicationState == .active {
+            AppModel.shared.notice("Received \(text) from \(peer)")
+        } else {
+            LocalAlerts.post(id: "rx-\(UUID().uuidString)", title: "Received from \(peer)", body: text, thread: "files")
+        }
+    }
+
+    static func receivedClipboard(_ urls: [URL], from peer: String) {
+        ClipboardSync.shared.applyFiles(urls)
+    }
+}
+
+/// Files sent from the photo picker, the document picker or the share sheet are copied into a private outbox first: the
+/// originals may be security-scoped or vanish when the picker closes, and a transfer reads the file for a while.
+nonisolated enum Outbox {
+    static var root: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Outbox", isDirectory: true)
+    }
+
+    /// Copies `urls` (security-scoped or not) into a fresh outbox folder. Returns the copies and a cleanup for afterwards.
+    static func stage(_ urls: [URL]) -> (files: [URL], cleanup: () -> Void) {
+        let dir = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var out: [URL] = []
+        for u in urls {
+            let scoped = u.startAccessingSecurityScopedResource()
+            defer { if scoped { u.stopAccessingSecurityScopedResource() } }
+            let dest = unique(dir.appendingPathComponent(u.lastPathComponent))
+            if (try? FileManager.default.copyItem(at: u, to: dest)) != nil { out.append(dest) }
+        }
+        return (out, { try? FileManager.default.removeItem(at: dir) })
+    }
+
+    /// Writes picked data (a photo) into a fresh outbox folder.
+    static func stage(data: Data, name: String) -> URL? {
+        let dir = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent(name)
+        return (try? data.write(to: url)) == nil ? nil : url
+    }
+
+    static func discard(_ url: URL) { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+
+    static func purge() { try? FileManager.default.removeItem(at: root) }
+
+    private static func unique(_ url: URL) -> URL {
+        var candidate = url
+        var n = 2
+        let base = url.deletingPathExtension().lastPathComponent, ext = url.pathExtension
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = url.deletingLastPathComponent().appendingPathComponent(ext.isEmpty ? "\(base) (\(n))" : "\(base) (\(n)).\(ext)")
+            n += 1
+        }
+        return candidate
+    }
+}
+
+/// Local notifications (banners on this iPhone).
+nonisolated enum LocalAlerts {
+    static func requestPermission() async -> Bool {
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+    }
+
+    static func post(id: String, title: String, body: String, thread: String, sound: Bool = true, userInfo: [String: String] = [:]) {
+        let c = UNMutableNotificationContent()
+        c.title = title
+        c.body = body
+        c.threadIdentifier = thread
+        c.userInfo = userInfo
+        if sound { c.sound = .default }
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
+    }
+
+    static func remove(id: String) {
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id])
+    }
+}
