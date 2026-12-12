@@ -16,6 +16,8 @@ enum Ink {
     static let pill = Color.white
     static let onPill = Color.black
     static let live = hex(0xE4E4E7)
+    /// A switched-on toggle's track: light enough to read as "on", dark enough for the white thumb.
+    static let toggleOn = hex(0x6E6E76)
     static let radius: CGFloat = 18
 }
 
