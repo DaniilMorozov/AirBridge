@@ -209,10 +209,28 @@ namespace AirBridge.Phone
             finally { Interlocked.Exchange(ref _polling, 0); }
         }
 
+        /// <summary>
+        /// AirBridge's own toasts (another device's notifications shown on this PC) never go back out: sent to the devices
+        /// they came from, they would come back again and echo between the devices for ever.
+        /// </summary>
+        private static bool IsOurs(UserNotification n)
+        {
+            var aumid = n.AppInfo?.AppUserModelId ?? "";
+            if (OwnFamily != null && aumid.StartsWith(OwnFamily, StringComparison.OrdinalIgnoreCase)) return true;
+            return aumid.Contains("AirBridge", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(n.AppInfo?.DisplayInfo?.DisplayName, "AirBridge", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static readonly string? OwnFamily = ((Func<string?>)(() =>
+        {
+            try { return Windows.ApplicationModel.Package.Current.Id.FamilyName; } catch { return null; }
+        }))();
+
         private static JsonObject? Build(UserNotification n)
         {
             try
             {
+                if (IsOurs(n)) return null;
                 var binding = n.Notification?.Visual?.GetBinding(KnownNotificationBindings.ToastGeneric);
                 var texts = binding?.GetTextElements().Select(t => t.Text?.Trim() ?? "").Where(t => t.Length > 0).ToList() ?? new List<string>();
                 if (texts.Count == 0) return null;

@@ -38,21 +38,29 @@ object CallerInfo {
         val personTel = person?.uri?.takeIf { it.startsWith("tel:") }?.removePrefix("tel:")?.let { Uri.decode(it) }
         // The dialer's Person often carries the number wrapped in invisible direction marks: clean it first.
         val personName = person?.name?.toString()?.let(::clean)?.takeIf { it.isNotBlank() }
-        val num = number?.takeIf { it.isNotBlank() } ?: (if (titleIsNumber) title else null) ?: personTel
-            ?: personName?.takeIf { looksLikeNumber(it) }
-        val shownName = (if (!titleIsNumber) title?.takeIf { it.isNotBlank() } else null) ?: personName?.takeIf { !looksLikeNumber(it) }
+        // The number the notification itself shows, if any.
+        val notifNum = (if (titleIsNumber) title else null) ?: personTel ?: personName?.takeIf { looksLikeNumber(it) }
+        // A notification that shows a different number is about another call: none of it may name this caller.
+        val known = number?.takeIf { it.isNotBlank() }
+        val notifIsOther = known != null && notifNum != null && !sameNumber(known, notifNum)
+        val num = known ?: notifNum
+        val shownName = if (notifIsOther) null
+            else (if (!titleIsNumber) title?.takeIf { it.isNotBlank() } else null) ?: personName?.takeIf { !looksLikeNumber(it) }
 
         var name: String? = null
         var label: String? = null
         var photo: Bitmap? = null
         if (PhoneRelaySettings.canReadContacts(ctx)) {
-            val hit = num?.let { byNumber(ctx, it) }
-                ?: person?.uri?.takeIf { it.startsWith("content:") }?.let { byContactUri(ctx, Uri.parse(it)) }
-                ?: shownName?.let { byName(ctx, it) }
+            // With a number, only that number's own contact counts. If it isn't saved, the caller is not a contact:
+            // a contact found by the shown name (a network caller-ID name can equal a saved one) would be a wrong
+            // person. Matching by contact link or name is only for calls whose number the phone doesn't reveal.
+            val hit = if (num != null) byNumber(ctx, num)
+                else person?.uri?.takeIf { it.startsWith("content:") }?.let { byContactUri(ctx, Uri.parse(it)) }
+                    ?: shownName?.let { byName(ctx, it) }
             if (hit != null) { name = hit.first; label = hit.second; photo = hit.third }
         }
         if (name == null) name = shownName
-        if (photo == null && !PhoneRelaySettings.canReadContacts(ctx)) photo = notificationPhoto(ctx, notification, person)
+        if (photo == null && !notifIsOther && !PhoneRelaySettings.canReadContacts(ctx)) photo = notificationPhoto(ctx, notification, person)
         val shownNumber = num?.let { format(ctx, it) }
         return Caller(name, shownNumber, label, photo?.let { encode(it) })
     }
@@ -62,6 +70,13 @@ object CallerInfo {
     /** Drops the invisible direction marks dialers wrap numbers in. */
     fun clean(s: String): String = s.replace(BIDI, "").trim()
     fun looksLikeNumber(s: String): Boolean = NUMBER.matches(s.trim())
+
+    /** Same subscriber number, ignoring formatting and a country/trunk prefix (compares the last 10 digits). */
+    fun sameNumber(a: String, b: String): Boolean {
+        val x = a.filter(Char::isDigit); val y = b.filter(Char::isDigit)
+        if (x.isEmpty() || y.isEmpty()) return false
+        return x.takeLast(10) == y.takeLast(10)
+    }
 
     /**
      * Readable international form of a number with its country code ("+91 98765 43210"), so an unsaved caller

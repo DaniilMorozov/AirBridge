@@ -55,6 +55,12 @@
 		<PackageReference Include="Vortice.MediaFoundation" Version="3.8.3" />
 	</ItemGroup>
 
+	<!-- The one-file download (tools/build_release_exe.sh): everything that has to sit next to AirBridge.exe travels inside
+	     it and is unpacked on install (Install.cs). ExtrasDir is a folder laid out like the install folder. -->
+	<ItemGroup Condition="'$(ExtrasDir)' != ''">
+		<EmbeddedResource Include="$(ExtrasDir)/**/*" LogicalName="extra/%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
 	<!-- The identity package the zip build registers on Windows 11 (tools/make_identity_package.py builds it). -->
 	<ItemGroup>
 		<None Include="Identity\AirBridge.Identity.msix" CopyToOutputDirectory="PreserveNewest" Link="Identity\AirBridge.Identity.msix" />

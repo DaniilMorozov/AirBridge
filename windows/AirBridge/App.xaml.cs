@@ -31,6 +31,8 @@ namespace AirBridge
             if (e.Args.Contains("--decode-selftest")) { Environment.Exit(Input.WindowsDecodeSelfTest.Run()); return; }
             base.OnStartup(e);
             InstallExceptionHandlers();
+            // The one-file download installs itself and starts the installed copy; Installed apps' Uninstall lands here too.
+            if (AirBridge.Install.Handle(e.Args)) { Shutdown(); return; }
             try
             {
                 if (TryHandleShareActivation()) return;
