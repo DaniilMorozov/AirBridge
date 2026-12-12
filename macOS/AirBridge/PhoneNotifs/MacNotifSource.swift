@@ -8,7 +8,8 @@ import SQLite3
 /// private copy of it every few seconds (never the live file, which usernoted writes through its log) and sends what
 /// changed: a new one pops up there, one cleared here goes there too. They can be opened from there (the app comes
 /// forward here); macOS lets no app clear or answer another app's notification, so those say so. AirBridge's own
-/// banners (the phone's notifications) are left out.
+/// banners (the phone's notifications) are left out, and so is everything this Mac itself didn't show (the app's
+/// notifications are off in System Settings, or a Focus held them back).
 nonisolated final class MacNotifSource: @unchecked Sendable {
     static let shared = MacNotifSource()
     static let cap = "notif_source"
@@ -169,8 +170,7 @@ nonisolated final class MacNotifSource: @unchecked Sendable {
         if !force, newest == stamp { return }
         stamp = newest
         guard let items = Self.readStore() else { return }
-        let mine = Bundle.main.bundleIdentifier ?? "com.shazan.airbridge"
-        let list = items.filter { !$0.pkg.hasPrefix(mine) }
+        let list = items.filter { !Self.isOurs($0.pkg) }
         let first = !read
         read = true
         let now = Dictionary(list.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
@@ -192,6 +192,15 @@ nonisolated final class MacNotifSource: @unchecked Sendable {
             }
             if orderChanged || !changed.isEmpty || !removed.isEmpty { send(p, ["t": "notif_order", "keys": order, "silent": [String]()]) }
         }
+    }
+
+    /// AirBridge's own banners (another device's notifications shown here, and the iPhone app's when Apple mirrors iPhone
+    /// notifications to this Mac) never go back out: sent to the device they came from, they would echo for ever. The
+    /// store keeps bundle ids in whatever case the app registered, so the check ignores case.
+    static func isOurs(_ pkg: String) -> Bool {
+        let p = pkg.lowercased()
+        let mine = (Bundle.main.bundleIdentifier ?? "com.shazan.airbridge").lowercased()
+        return p.hasPrefix(mine) || p.hasPrefix("com.shazan.airbridge")
     }
 
     private func resync(_ p: String) {
@@ -268,7 +277,9 @@ nonisolated final class MacNotifSource: @unchecked Sendable {
         guard sqlite3_open_v2(copy.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK else { sqlite3_close(db); return nil }
         defer { sqlite3_close(db) }
         var stmt: OpaquePointer?
-        let sql = "SELECT data, delivered_date FROM record ORDER BY delivered_date DESC LIMIT 100"
+        // `style` is how Notification Center presented it: 0 = not at all (the app's alerts are off in System Settings, or a
+        // Focus held it back), 1 = banner, 2 = alert. What this Mac didn't show you isn't sent anywhere else either.
+        let sql = "SELECT data, delivered_date FROM record WHERE style IS NULL OR style != 0 ORDER BY delivered_date DESC LIMIT 100"
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return nil }
         defer { sqlite3_finalize(stmt) }
         var out: [Item] = []
