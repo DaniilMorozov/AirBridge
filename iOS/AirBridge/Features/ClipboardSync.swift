@@ -1,0 +1,194 @@
+import UIKit
+import CryptoKit
+import UniformTypeIdentifiers
+
+/// Clipboard sync (§5, §5.1) as far as iOS allows it.
+///
+/// iOS lets an app read the clipboard only while it is on screen, and asks "Allow Paste?" unless the user set
+/// Settings › AirBridge › Paste from Other Apps › Allow (or the read comes from a system Paste button). There is no copy
+/// event for apps in the background. So:
+/// - Incoming clipboards are put on the iPhone's clipboard right away (writing never asks).
+/// - What you copied elsewhere is sent when AirBridge opens (setting, on by default), or when you tap Send clipboard.
+@MainActor final class ClipboardSync {
+    static let shared = ClipboardSync()
+
+    /// Kept across launches: iOS often closes AirBridge in the background, and a copy made while it was closed must still
+    /// count as new when it opens again. (The count restarts after a reboot; the hashes stop the same text going twice.)
+    private var lastChangeCount: Int {
+        get { UserDefaults.standard.object(forKey: "ClipboardSeenCount") as? Int ?? -1 }
+        set { UserDefaults.standard.set(newValue, forKey: "ClipboardSeenCount") }
+    }
+    private var lastReceivedHash: Data? {
+        get { UserDefaults.standard.data(forKey: "ClipboardReceivedHash") }
+        set { UserDefaults.standard.set(newValue, forKey: "ClipboardReceivedHash") }
+    }
+    private var lastSentHash: Data? {
+        get { UserDefaults.standard.data(forKey: "ClipboardSentHash") }
+        set { UserDefaults.standard.set(newValue, forKey: "ClipboardSentHash") }
+    }
+    /// The clipboard changed while no device that takes it was connected: send once one is.
+    private var waitingForPeer = false
+
+    static let autoSendKey = "ClipboardSendOnOpen"
+    static var sendOnOpen: Bool {
+        get { UserDefaults.standard.object(forKey: autoSendKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: autoSendKey) }
+    }
+
+    func start() {
+        NotificationCenter.default.addObserver(forName: UIPasteboard.changedNotification, object: nil, queue: .main) { _ in
+            // Something in this app copied (a text field, a share sheet). Treat it like a copy anywhere else.
+            MainActor.assumeIsolated { ClipboardSync.shared.appBecameActive() }
+        }
+    }
+
+    /// AirBridge is on screen: if the clipboard changed since we last looked, send it.
+    func appBecameActive() {
+        let pb = UIPasteboard.general
+        guard pb.changeCount != lastChangeCount else { return }
+        guard ClipboardSync.sendOnOpen else { lastChangeCount = pb.changeCount; return }
+        // (No applicationState check: when the scene turns active the app still reports .inactive for a moment.)
+        guard UIApplication.shared.applicationState != .background else { return }
+        guard PeerManager.shared.peers().contains(where: { $0.caps.contains("clip") }) else { waitingForPeer = true; return }
+        lastChangeCount = pb.changeCount
+        sendCurrent(manual: false)
+    }
+
+    /// A device connected: a copy made while nothing was connected goes out now.
+    func peersChanged(_ peers: [PeerInfo]) {
+        guard waitingForPeer, peers.contains(where: { $0.caps.contains("clip") }) else { return }
+        waitingForPeer = false
+        appBecameActive()
+    }
+
+    /// Reads the clipboard (iOS may ask "Allow Paste?") and sends it to every connected device.
+    func sendCurrent(manual: Bool) {
+        let pb = UIPasteboard.general
+        lastChangeCount = pb.changeCount
+        if pb.hasStrings, let text = pb.string, !text.isEmpty {
+            send(text: text, manual: manual)
+        } else if pb.hasURLs, let url = pb.url {
+            send(text: url.absoluteString, manual: manual)
+        } else if pb.hasImages {
+            if let data = pb.data(forPasteboardType: UTType.png.identifier) ?? pb.image?.pngData() {
+                send(image: data, name: "clipboard.png", manual: manual)
+            }
+        } else if manual {
+            AppModel.shared.notice("The clipboard is empty")
+        }
+    }
+
+    /// Sends what the system Paste button handed over (no "Allow Paste?" prompt).
+    func send(pasted text: String?, image: Data?) {
+        lastChangeCount = UIPasteboard.general.changeCount
+        if let text, !text.isEmpty { send(text: text, manual: true) }
+        else if let image { send(image: image, name: "clipboard.png", manual: true) }
+    }
+
+    func send(text: String, manual: Bool) {
+        let h = ClipboardSync.hash(Data(text.utf8))
+        if !manual && (h == lastReceivedHash || h == lastSentHash) { return }
+        guard text.utf8.count <= Proto.clipMaxBytes else {
+            AppModel.shared.notice("Clipboard too large to sync (over 512 KB)")
+            return
+        }
+        let targets = PeerManager.shared.peers().filter { $0.caps.contains("clip") }
+        guard !targets.isEmpty else {
+            if manual { AppModel.shared.notice("No device is connected") }
+            return
+        }
+        lastSentHash = h
+        PeerManager.shared.broadcastClip(["t": "clip", "kind": "text", "text": text, "ts": Proto.nowMs()])
+        if manual { AppModel.shared.notice(ClipboardSync.sentText(targets)) }
+    }
+
+    private func send(image data: Data, name: String, manual: Bool) {
+        let h = ClipboardSync.hash(data)
+        if !manual && (h == lastReceivedHash || h == lastSentHash) { return }
+        guard data.count <= Proto.clipImageMaxBytes else {
+            AppModel.shared.notice("That image is too big to sync (over 25 MB)")
+            return
+        }
+        let targets = PeerManager.shared.peers().filter { $0.caps.contains("clip_media") }
+        guard !targets.isEmpty else {
+            if manual { AppModel.shared.notice("No connected device takes pictures from the clipboard") }
+            return
+        }
+        guard let file = ClipboardInbox.outFile(named: name, data: data) else { return }
+        lastSentHash = h
+        PeerManager.shared.broadcastClipMedia([file]) { ClipboardInbox.discard(file) }
+        if manual { AppModel.shared.notice(ClipboardSync.sentText(targets)) }
+    }
+
+    private static func sentText(_ targets: [PeerInfo]) -> String {
+        targets.count == 1 ? "Clipboard sent to \(targets[0].name)" : "Clipboard sent to \(targets.count) devices"
+    }
+
+    // MARK: Receiving
+
+    /// Called on the network queue for an incoming `clip`.
+    nonisolated static func receive(_ msg: [String: Any], from peerId: String) {
+        guard msg.str("kind") == "text", let text = msg.str("text"), !text.isEmpty,
+              text.utf8.count <= Proto.clipMaxBytes else { return }
+        onMain { ClipboardSync.shared.apply(text) }
+    }
+
+    private func apply(_ text: String) {
+        lastReceivedHash = ClipboardSync.hash(Data(text.utf8))
+        lastSentHash = nil
+        let pb = UIPasteboard.general
+        pb.string = text
+        lastChangeCount = pb.changeCount
+    }
+
+    /// A clipboard transfer (§5.1) arrived: one image becomes a picture on the clipboard, anything else a list of files.
+    func applyFiles(_ urls: [URL]) {
+        var items: [[String: Any]] = []
+        var hashInput = Data()
+        for url in urls {
+            guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { continue }
+            let type = UTType(filenameExtension: url.pathExtension) ?? .data
+            items.append([type.identifier: data])
+            hashInput.append(data)
+        }
+        guard !items.isEmpty else { return }
+        lastReceivedHash = ClipboardSync.hash(hashInput)
+        lastSentHash = nil
+        let pb = UIPasteboard.general
+        pb.setItems(items)
+        lastChangeCount = pb.changeCount
+        for u in urls { try? FileManager.default.removeItem(at: u) }
+    }
+
+    private static func hash(_ d: Data) -> Data { Data(SHA256.hash(data: d)) }
+}
+
+/// Where clipboard transfers (§5.1) live: a private cache folder, never the Files app folder.
+nonisolated enum ClipboardInbox {
+    static var root: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Clipboard", isDirectory: true)
+    }
+    static var directory: URL { root.appendingPathComponent("in", isDirectory: true) }
+    static var outbox: URL { root.appendingPathComponent("out", isDirectory: true) }
+
+    static func outFile(named name: String, data: Data) -> URL? {
+        let dir = outbox.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        guard (try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)) != nil else { return nil }
+        let url = dir.appendingPathComponent(name)
+        return (try? data.write(to: url)) == nil ? nil : url
+    }
+
+    static func discard(_ url: URL) { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+
+    static func purgeOld(age: TimeInterval = 86_400) {
+        let fm = FileManager.default
+        let cutoff = Date().addingTimeInterval(-age)
+        for sub in [directory, outbox] {
+            for item in (try? fm.contentsOfDirectory(at: sub, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] {
+                let when = (try? item.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantFuture
+                if when < cutoff { try? fm.removeItem(at: item) }
+            }
+        }
+    }
+}
