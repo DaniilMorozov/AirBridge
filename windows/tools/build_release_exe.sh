@@ -31,7 +31,7 @@ for rid in x64 arm64; do
   dotnet publish AirBridge/AirBridge.csproj -c Release -r win-$rid --self-contained true \
     -p:EnableWindowsTargeting=true -p:Platform=$plat -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
     -p:EnableCompressionInSingleFile=true -p:ExtrasDir="$extras" -o "$work/app" >/dev/null
-  python3 tools/patch_apphost_manifest.py "$work/app/AirBridge.exe"
+  python3 tools/plain_manifest.py "$work/app/AirBridge.exe"
   cp "$work/app/AirBridge.exe" "$OUT/AirBridge-Windows-$plat.exe"
 done
 ls -l "$OUT"/AirBridge-Windows-*

@@ -27,6 +27,8 @@ namespace AirBridge
         {
             // A throwaway child process: can this PC capture its screen and encode H.264? (docs/protocol.md 8.7, see MirrorPlatformFactory)
             // It runs before anything else, so a crash in graphics or Media Foundation code never touches the real app.
+            // The installer's test start (Install.StartsCleanly): getting here means Windows accepted the manifest.
+            if (e.Args.Contains("--sxs-check")) { Environment.Exit(0); return; }
             if (e.Args.Contains("--mirror-selftest")) { Environment.Exit(Input.WindowsMirrorSelfTest.Run()); return; }
             if (e.Args.Contains("--decode-selftest")) { Environment.Exit(Input.WindowsDecodeSelfTest.Run()); return; }
             base.OnStartup(e);
