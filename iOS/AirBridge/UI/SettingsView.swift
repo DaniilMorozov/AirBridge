@@ -30,7 +30,7 @@ struct SettingsView: View {
                         LabeledContent("Double-tap the back to send",
                                        value: model.sendRun?.viaShortcut == true && model.sendRun?.ok == true ? "On" : "Set up")
                     }
-                    Button("Stop the “Allow Paste” question") { openAppSettings() }
+                    Button("Stop the “Allow Paste” question") { openAppSettings() }.foregroundStyle(Ink.text)
                 } header: { Text("Clipboard") } footer: {
                     Text("iOS lets apps read the clipboard only while they are open. To send without being asked each time, open Settings › AirBridge › Paste from Other Apps and choose Allow.")
                 }
@@ -85,10 +85,13 @@ struct SettingsView: View {
                         UserDefaults.standard.set(false, forKey: "SetupDone")
                         model.setupDone = false
                     }
+                    .foregroundStyle(Ink.text)
                 }
             }
             .scrollContentBackground(.hidden)
             .background(PageBackground())
+            // Switches: a mid-grey track when on, so the white thumb stands out (the app's white tint made both white).
+            .tint(Ink.toggleOn)
             .navigationTitle("Settings")
             .onAppear { name = model.deviceName; muted = NotifCenter.mutedApps }
         }

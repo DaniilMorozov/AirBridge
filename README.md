@@ -82,13 +82,13 @@ their side.
 | Be controlled by another device | ✓ | | ✓ | ✓ | ✓ |
 | Phone as a trackpad and keyboard | ✓ | | | | |
 | Phone notifications and calls | | ✓ | ✓ | ✓ | ✓ |
-| Talk on the computer during a call | | | ² | ✓ ³ | ✓ ³ |
-| Its own notifications on your other devices | ✓ | | ✓ | ✓ | ✓ |
+| Talk on the computer during a call | | | ² | ⁴ | ✓ ³ |
+| Its own notifications on your other devices | ✓ | | ✓ | ⁴ | ✓ |
 | Mirror a phone and control it, Pro mirroring | | | ✓ | ✓ | ✓ |
 | Share its screen with other devices | ✓ | | ✓ | ✓ | ✓ |
 | Unlock the phone with a fingerprint | | | ✓ | | |
 | Its screen time on every device | ✓ | | ✓ | ✓ | ✓ |
-| Battery widgets for all your devices | | | ✓ | ✓ ⁴ | ✓ |
+| Battery widgets for all your devices | | | ✓ | ⁴ | ✓ |
 | AirWeb (files with any browser) | ✓ | | ✓ | ✓ | ✓ |
 
 ¹ On Wayland a drag can't follow the pointer onto another screen (Wayland doesn't let apps see a drag outside their own windows); you drop on AirBridge's dock instead.
@@ -97,7 +97,7 @@ their side.
 
 ³ New in 3.3 and not yet tried with many phones: tell us how it goes.
 
-⁴ Windows 11 22H2 or newer, with Microsoft's Windows App Runtime (the app links to it).
+⁴ Windows lets only signed, packaged apps read the PC's notifications, carry call audio and show widgets. The one-file download can't do that yet: it needs a code-signing certificate. Everything else works.
 
 ⁵ While AirBridge is open, or right after a double-tap or a share: iOS doesn't let apps stay connected in the background.
 "Phone notifications and calls" here means your Android phone's on the iPhone; iOS keeps the iPhone's own to itself.

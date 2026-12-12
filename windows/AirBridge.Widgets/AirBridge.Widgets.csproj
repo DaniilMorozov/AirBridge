@@ -2,9 +2,8 @@
 
 	<!--
 	  AirBridge's Windows 11 widgets (Batteries, Screen Time) for the Widgets board: a small separate program, so AirBridge
-	  itself never depends on the Windows App SDK. Widgets need package identity: AirBridge registers
-	  Identity/AirBridge.Widgets.msix (tools/make_widgets_package.py), a tiny external-location package that names this
-	  program as its widget provider, but only when the Windows App Runtime 2 is installed on the PC. AirBridge writes what
+	  itself never depends on the Windows App SDK. Widgets need package identity, so only the installer (MSIX) package
+	  ships this program, naming it as its widget provider (it brings the Windows App Runtime 2). AirBridge writes what
 	  the widgets show to %LOCALAPPDATA%\AirBridge\widgets.json; this program reads it.
 	-->
 	<PropertyGroup>
@@ -16,7 +15,7 @@
 		<RootNamespace>AirBridge.Widgets</RootNamespace>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<ApplicationIcon>../AirBridge/icon.ico</ApplicationIcon>
-		<Version>3.3.0</Version>
+		<Version>3.3.1</Version>
 		<Platforms>x86;x64;ARM64</Platforms>
 		<RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
 		<InvariantGlobalization>true</InvariantGlobalization>

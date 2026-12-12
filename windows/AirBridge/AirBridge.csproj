@@ -7,9 +7,9 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<UseWPF>true</UseWPF>
 		<ApplicationIcon>icon.ico</ApplicationIcon>
-		<!-- Names the zip build's package identity (issue #10); see app.manifest and Phone/PackageIdentity.cs. -->
+		<!-- DPI awareness and asInvoker; no package identity line (Phone/PackageIdentity.cs explains why). -->
 		<ApplicationManifest>app.manifest</ApplicationManifest>
-		<Version>3.3.0</Version>
+		<Version>3.3.1</Version>
 
 		<Platforms>x86;x64;ARM64</Platforms>
 		<RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
@@ -17,8 +17,8 @@
 
 	<!-- Small and light, so it runs on an old or low-memory PC next to everything else. -->
 	<PropertyGroup>
-		<!-- no ICU: the culture data is a good part of a small app's memory; names and dates here need only invariant rules -->
-		<InvariantGlobalization>true</InvariantGlobalization>
+		<!-- Never InvariantGlobalization here: WPF makes real cultures itself ("en" for its font tables, the keyboard
+		     layout's for text boxes) and throws without them. The app's own text stays invariant: Input/DpiBootstrap.cs. -->
 		<!-- no background GC thread, no profile-guided re-JIT: fewer threads and less heap held back -->
 		<ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
 		<ServerGarbageCollector>false</ServerGarbageCollector>
@@ -29,7 +29,14 @@
 		<DebugType>none</DebugType>
 		<!-- precompiled code starts faster and JITs less, which also saves memory (published builds) -->
 		<PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+		<!-- The one-file build would otherwise recompile all of .NET and WPF into one 137 MB image that every start has to
+		     unpack into memory; this way the files stay Microsoft's own and only what is used gets loaded. -->
+		<PublishReadyToRunComposite>false</PublishReadyToRunComposite>
 	</PropertyGroup>
+	<ItemGroup>
+		<!-- The Windows API projection is 25 MB of which AirBridge calls a sliver: precompiling it more than doubles it. -->
+		<PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll" />
+	</ItemGroup>
 	<ItemGroup>
 		<!-- the GC returns memory to Windows sooner instead of keeping a large free heap -->
 		<RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
@@ -61,13 +68,9 @@
 		<EmbeddedResource Include="$(ExtrasDir)/**/*" LogicalName="extra/%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
-	<!-- The identity package the zip build registers on Windows 11 (tools/make_identity_package.py builds it). -->
 	<ItemGroup>
-		<None Include="Identity\AirBridge.Identity.msix" CopyToOutputDirectory="PreserveNewest" Link="Identity\AirBridge.Identity.msix" />
 		<!-- Pro mirroring (8.9): the scrcpy server pushed to the phone, with its license. -->
 		<None Include="ProMirror\scrcpy-server-v5.0.1" CopyToOutputDirectory="PreserveNewest" />
-		<!-- Windows 11 widgets (AirBridge.Widgets project): their identity package (tools/make_widgets_package.py). -->
-		<None Include="Identity\AirBridge.Widgets.msix" CopyToOutputDirectory="PreserveNewest" Link="Identity\AirBridge.Widgets.msix" />
 		<None Include="ProMirror\scrcpy-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="ProMirror\ACKNOWLEDGEMENTS.txt" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
