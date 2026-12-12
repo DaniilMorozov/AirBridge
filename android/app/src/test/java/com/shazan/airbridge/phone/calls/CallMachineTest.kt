@@ -63,6 +63,47 @@ class CallMachineTest {
         assertNull(m.current!!.name)
     }
 
+    @Test fun aLateRepostOfTheLastCallsNotificationDoesNotNameTheNextCaller() {
+        val m = machine()
+        m.onTelephony(Telephony.RINGING); m.onCallNotification(NotifKind.INCOMING, "Cousin", "+91 98765 43210")
+        m.onTelephony(Telephony.OFFHOOK)
+        m.onTelephony(Telephony.IDLE); m.clearEnded()
+        // The dialer re-posts the finished call's notification while its call screen closes.
+        assertFalse(m.onCallNotification(NotifKind.ONGOING, "Cousin", "+91 98765 43210"))
+        now += 10 * 60_000
+        // Later an unsaved number rings: it must not inherit the old caller.
+        m.onTelephony(Telephony.RINGING)
+        assertNull(m.current!!.name)
+        assertNull(m.current!!.number)
+    }
+
+    @Test fun anOngoingLeftoverNeverNamesARingingCallEvenRightAfter() {
+        val m = machine()
+        m.onTelephony(Telephony.OFFHOOK); m.onCallNotification(NotifKind.ONGOING, "Cousin", "+91 98765 43210")
+        m.onTelephony(Telephony.IDLE); m.clearEnded()
+        assertFalse(m.onCallNotification(NotifKind.ONGOING, "Cousin", "+91 98765 43210"))
+        now += 1000
+        m.onTelephony(Telephony.RINGING)
+        assertNull(m.current!!.name)
+    }
+
+    @Test fun aNamelessNotificationDoesNotRevalidateAnOldName() {
+        val m = machine()
+        assertFalse(m.onCallNotification(NotifKind.INCOMING, "Cousin", null)) // leftover, no call
+        now += 10 * 60_000
+        assertFalse(m.onCallNotification(NotifKind.INCOMING, null, null)) // the new call's notification, no name yet
+        m.onTelephony(Telephony.RINGING)
+        assertNull(m.current!!.name)
+    }
+
+    @Test fun anIncomingNotificationJustBeforeTheRingStillNamesIt() {
+        val m = machine()
+        assertFalse(m.onCallNotification(NotifKind.INCOMING, "Delivery (Airtel)", null))
+        now += 1500
+        m.onTelephony(Telephony.RINGING)
+        assertEquals("Delivery (Airtel)", m.current!!.name)
+    }
+
     @Test fun withoutTelephonyTheNotificationDrivesTheState() {
         val m = machine(telephony = false)
         assertTrue(m.onCallNotification(NotifKind.INCOMING, "Ravi", "+91 98765 43210"))
