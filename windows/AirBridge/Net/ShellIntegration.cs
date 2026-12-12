@@ -37,6 +37,15 @@ namespace AirBridge.Net
             catch (Exception ex) { Log.Error("Context menu registration failed", ex); }
         }
 
+        /// <summary>Uninstall: takes the Explorer verb and the Send to shortcut away again.</summary>
+        public static void Unregister()
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\*\shell\" + VerbName, throwOnMissingSubKey: false);
+            string sendTo = Environment.GetFolderPath(Environment.SpecialFolder.SendTo);
+            if (!string.IsNullOrEmpty(sendTo)) File.Delete(Path.Combine(sendTo, "AirBridge.lnk"));
+            Win32.SHChangeNotify(0x08000000 /* SHCNE_ASSOCCHANGED */, 0, IntPtr.Zero, IntPtr.Zero);
+        }
+
         /// <summary>Writes the verb if missing or pointing elsewhere. Returns true if something changed.</summary>
         private static bool RegisterVerb(string keyPath, string exe)
         {

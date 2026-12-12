@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -61,6 +62,7 @@ namespace AirBridge.Phone
         /// every minute for this PC's battery and the time of day). Elsewhere it does nothing.</summary>
         public static void Start() => ThreadPool.QueueUserWorkItem(_ =>
         {
+            FetchWidgetsProgram();
             // Again after the Windows App Runtime was installed (setup guide): starts once it can work.
             if (!Supported || Interlocked.Exchange(ref _started, 1) == 1) return;
             if (!InInstallerBuild) Register();
@@ -69,6 +71,38 @@ namespace AirBridge.Phone
             _debounce = new Timer(_ => Write(), null, Timeout.Infinite, Timeout.Infinite);
             _timer = new Timer(_ => Write(), null, TimeSpan.Zero, TimeSpan.FromMinutes(1));
         });
+
+        /// <summary>
+        /// The one-file download leaves the widgets out (they bring their own 40 MB copy of .NET that most PCs can't use).
+        /// On a PC that can show them (Windows 11 22H2+ with the Windows App Runtime 2), this fetches that release's widgets
+        /// zip from GitHub once and unpacks it next to AirBridge.exe; from then on they work like in the folder build.
+        /// </summary>
+        private static void FetchWidgetsProgram()
+        {
+            try
+            {
+                string dir = AppContext.BaseDirectory;
+                if (InInstallerBuild || File.Exists(Path.Combine(dir, "AirBridge.Widgets.exe"))) return;
+                if (!dir.TrimEnd('\\').Equals(AirBridge.Install.Dir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return;
+                if (Environment.OSVersion.Version.Build < FirstWidgetsBuild || !new PackageManager().FindPackagesForUser("", RuntimeFamily).Any()) return;
+                string arch = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "ARM64" : "x64";
+                var v = Version.Parse(Protocol.AppVersion);
+                string url = $"https://github.com/ShazanZaidii/AirBridge/releases/download/v{v.Major}.{v.Minor}/AirBridge-Windows-Widgets-{arch}.zip";
+                using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+                using var zip = http.GetStreamAsync(url).GetAwaiter().GetResult();
+                using var archive = new System.IO.Compression.ZipArchive(zip, System.IO.Compression.ZipArchiveMode.Read);
+                string root = Path.GetFullPath(dir);
+                foreach (var e in archive.Entries)
+                {
+                    string dest = Path.GetFullPath(Path.Combine(dir, e.FullName));
+                    if (!dest.StartsWith(root, StringComparison.OrdinalIgnoreCase) || e.FullName.EndsWith('/')) continue;
+                    Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                    e.ExtractToFile(dest, overwrite: true);
+                }
+                Log.Info($"Widgets: fetched the widgets program ({arch})");
+            }
+            catch (Exception ex) { Log.Warn($"Widgets: couldn't fetch the widgets program ({ex.Message})"); }
+        }
 
         private static void Soon() => _debounce?.Change(1500, Timeout.Infinite);
 
