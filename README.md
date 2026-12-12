@@ -3,24 +3,35 @@
 [![Latest release](https://img.shields.io/github/v/release/ShazanZaidii/AirBridge?label=release&color=333)](https://github.com/ShazanZaidii/AirBridge/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/ShazanZaidii/AirBridge/total?color=333)](https://github.com/ShazanZaidii/AirBridge/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-333)](LICENSE.md)
-[![Platforms](https://img.shields.io/badge/Android%20%C2%B7%20macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-333)](#download)
+[![Platforms](https://img.shields.io/badge/Android%20%C2%B7%20iPhone%20%C2%B7%20macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-333)](#download)
 
 Copy on your phone, paste on your laptop. Push your mouse off the edge of the Mac and keep going on the Windows PC. Answer
 your Android's calls from Linux. AirBridge does what Apple's devices do for each other, for the devices you actually own.
 
 It runs on your own Wi-Fi. No account, no cloud, no server, nothing collected.
 
+[![Android](https://img.shields.io/badge/Android-APK-1f1f1f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Android.apk)
+[![Windows](https://img.shields.io/badge/Windows-x64%20.exe-1f1f1f?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0xIDFoMTAuNXYxMC41SDF6TTEyLjUgMUgyM3YxMC41SDEyLjV6TTEgMTIuNWgxMC41VjIzSDF6TTEyLjUgMTIuNUgyM1YyM0gxMi41eiIvPjwvc3ZnPg%3D%3D)](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Windows-x64.exe)
+[![macOS](https://img.shields.io/badge/macOS-dmg-1f1f1f?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-macOS.dmg)
+[![Linux](https://img.shields.io/badge/Linux-AppImage-1f1f1f?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Linux-x86_64.AppImage)
+[![iPhone](https://img.shields.io/badge/iPhone-ipa-1f1f1f?style=for-the-badge&logo=ios&logoColor=white)](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-iOS-unsigned.ipa)
+
+One click, always the latest version. ARM PCs and Linux on ARM, and what to do the first time you open it: [all downloads](#download).
+
 [Website](https://shazanzaidi.com/airbridge/) · [Download](#download) · [What it does](#what-it-does) · [Protocol](docs/protocol.md) · [Report a bug](https://github.com/ShazanZaidii/AirBridge/issues)
 
 ## Download
 
-| | Get it | Needs |
-|---|---|---|
-| **Android** | [AirBridge-Android.apk](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Android.apk) | Android 8.0 or newer |
-| **macOS** | [AirBridge-macOS.zip](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-macOS.zip) | Apple silicon, macOS 26.1 or newer |
-| **Windows** | [AirBridge-Windows.zip](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Windows.zip) ([smaller, needs .NET 8](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Windows-needs-dotnet8.zip)) | Windows 10 (2004) or 11, 64-bit |
-| **Linux** | [x86_64 AppImage](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Linux-x86_64.AppImage) · [ARM64 AppImage](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Linux-aarch64.AppImage) | X11 or Wayland (GNOME, KDE, Sway, Hyprland…) |
-| **iOS** | In development | |
+| | Get it | Needs | The first time |
+|---|---|---|---|
+| **Android** | [AirBridge-Android.apk](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Android.apk) | Android 8.0 or newer | Allow installs from your browser or Files app if asked, then Install |
+| **Windows** | [AirBridge-Windows-x64.exe](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Windows-x64.exe) · [ARM64 (Snapdragon)](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Windows-ARM64.exe) | Windows 10 (2004) or 11 | Double-click. If Windows warns, More info › Run anyway. It installs itself, no admin needed |
+| **macOS** | [AirBridge-macOS.dmg](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-macOS.dmg) | Apple silicon, macOS 26.1 or newer | Drag to Applications. If it won't open: System Settings › Privacy & Security › Open Anyway |
+| **Linux** | [x86_64 AppImage](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Linux-x86_64.AppImage) · [ARM64 AppImage](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Linux-aarch64.AppImage) | X11 or Wayland (GNOME, KDE, Sway, Hyprland…) | Allow it to run as a program (or `chmod +x`), then open it. It adds itself to your app menu |
+| **iPhone, iPad** | [AirBridge-iOS-unsigned.ipa](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-iOS-unsigned.ipa) | iOS 18 or newer | Install with AltStore or Sideloadly. An App Store version comes later |
+
+Windows uninstalls from Settings › Apps › Installed apps. Older versions and checksums are on
+[Releases](https://github.com/ShazanZaidii/AirBridge/releases).
 
 Put two devices on the same Wi-Fi, open AirBridge on both, and pick the other one from the list. Scan the QR code or
 check that both screens show the same digits. That's the only setup. Each app then walks you through the permissions it
@@ -47,8 +58,13 @@ too.
 computer's screen on your phone or on another computer. Pro mirroring (one-time setup over wireless debugging) is
 smoother and doesn't need the phone to ask every time.
 
-**Unlock with Touch ID.** A Mac can open your locked phone with its fingerprint reader. It uses Android's own Extend
-Unlock, so AirBridge never stores or types your PIN.
+**Unlock with Touch ID.** Move the cursor onto your locked Android phone, touch the Mac's fingerprint sensor, and the
+phone opens, app locks included. You teach the phone your pattern or PIN once; it's kept encrypted on the phone and never
+leaves it. Only in the APK from here, not in a Play Store build.
+
+**iPhone.** The iPhone app shares the clipboard (send with a double-tap on the back of the phone), sends and receives
+files and photos from any share sheet, and shows your Android phone's and computers' notifications and calls. iOS lets
+apps work only while they're open, so it does less than the Android app.
 
 **Screen time and batteries.** Every device's screen time on one page, and every device's battery in widgets: the Mac's
 Notification Center, Windows 11's widget board, and on the Linux desktop.
@@ -58,22 +74,22 @@ their side.
 
 ### Which device does what
 
-| | Android | macOS | Windows | Linux |
-|---|:-:|:-:|:-:|:-:|
-| Send and receive files, drag them across screens | ✓ | ✓ | ✓ | ✓ ¹ |
-| Shared clipboard (text, pictures, files) | ✓ | ✓ | ✓ | ✓ |
-| Lead the keyboard and mouse onto other screens | | ✓ | ✓ | ✓ |
-| Be controlled by another device | ✓ | ✓ | ✓ | ✓ |
-| Phone as a trackpad and keyboard | ✓ | | | |
-| Phone notifications and calls | | ✓ | ✓ | ✓ |
-| Talk on the computer during a call | | ² | ✓ ³ | ✓ ³ |
-| Its own notifications on your other devices | ✓ | ✓ | ✓ | ✓ |
-| Mirror a phone and control it, Pro mirroring | | ✓ | ✓ | ✓ |
-| Share its screen with other devices | ✓ | ✓ | ✓ | ✓ |
-| Unlock the phone with a fingerprint | | ✓ | | |
-| Its screen time on every device | ✓ | ✓ | ✓ | ✓ |
-| Battery widgets for all your devices | | ✓ | ✓ ⁴ | ✓ |
-| AirWeb (files with any browser) | ✓ | ✓ | ✓ | ✓ |
+| | Android | iPhone ⁵ | macOS | Windows | Linux |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Send and receive files, drag them across screens | ✓ | ✓ | ✓ | ✓ | ✓ ¹ |
+| Shared clipboard (text, pictures, files) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Lead the keyboard and mouse onto other screens | | | ✓ | ✓ | ✓ |
+| Be controlled by another device | ✓ | | ✓ | ✓ | ✓ |
+| Phone as a trackpad and keyboard | ✓ | | | | |
+| Phone notifications and calls | | ✓ | ✓ | ✓ | ✓ |
+| Talk on the computer during a call | | | ² | ✓ ³ | ✓ ³ |
+| Its own notifications on your other devices | ✓ | | ✓ | ✓ | ✓ |
+| Mirror a phone and control it, Pro mirroring | | | ✓ | ✓ | ✓ |
+| Share its screen with other devices | ✓ | | ✓ | ✓ | ✓ |
+| Unlock the phone with a fingerprint | | | ✓ | | |
+| Its screen time on every device | ✓ | | ✓ | ✓ | ✓ |
+| Battery widgets for all your devices | | | ✓ | ✓ ⁴ | ✓ |
+| AirWeb (files with any browser) | ✓ | | ✓ | ✓ | ✓ |
 
 ¹ On Wayland a drag can't follow the pointer onto another screen (Wayland doesn't let apps see a drag outside their own windows); you drop on AirBridge's dock instead.
 
@@ -82,6 +98,9 @@ their side.
 ³ New in 3.3 and not yet tried with many phones: tell us how it goes.
 
 ⁴ Windows 11 22H2 or newer, with Microsoft's Windows App Runtime (the app links to it).
+
+⁵ While AirBridge is open, or right after a double-tap or a share: iOS doesn't let apps stay connected in the background.
+"Phone notifications and calls" here means your Android phone's on the iPhone; iOS keeps the iPhone's own to itself.
 
 ## Privacy and security
 
@@ -113,6 +132,7 @@ AirBridge moves files about as fast as the Wi-Fi carries them, encrypted. ¹ Fro
 | macOS | open `macOS/AirBridge.xcodeproj` in Xcode 26 and run |
 | Windows | `dotnet build windows/AirBridge/AirBridge.csproj -r win-x64 -p:Platform=x64` (.NET 8 SDK) |
 | Linux | `cd linux && cargo build --release` (Rust; see [linux/README.md](linux/README.md) for the packages it needs) |
+| iOS | open `iOS/AirBridge.xcodeproj` in Xcode 26 and run (see [iOS/README.md](iOS/README.md)) |
 
 Every app speaks the same documented protocol, [docs/protocol.md](docs/protocol.md). That's also where to start if you
 want to write a client for something else.
@@ -128,8 +148,9 @@ that; a phone hotspot works around it.
 **Is it like KDE Connect or LocalSend?** Same spirit. AirBridge puts its effort into things those don't do: moving the
 mouse across screens, dragging files between devices, mirroring, calls with audio on the computer, widgets.
 
-**What about iPhone?** The iOS app is in development. iOS keeps apps away from some of what AirBridge needs (like
-controlling the phone), so it will do less than Android.
+**What about iPhone?** There's an iPhone app now: clipboard, files and photos, and your other devices' notifications and
+calls. iOS keeps apps from running in the background, from reading other apps' notifications and from controlling the
+phone, so it does less than the Android app. It's sideloaded for now; an App Store version comes later.
 
 **Is it free?** Yes, and it stays open: it's licensed under the [GNU AGPL v3](LICENSE.md).
 
