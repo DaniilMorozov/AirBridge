@@ -16,6 +16,13 @@ namespace AirBridge.Input
         {
             try { NativeMethods.SetProcessDpiAwarenessContext(NativeMethods.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); }
             catch { /* pre-1703 Windows: stay with the manifest default */ }
+            // Numbers and dates the app writes (protocol, settings, logs) never follow the PC's region; WPF still gets
+            // the real cultures it asks for by name, which is why this is set here and not as InvariantGlobalization.
+            var invariant = System.Globalization.CultureInfo.InvariantCulture;
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = invariant;
+            System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = invariant;
+            System.Globalization.CultureInfo.CurrentCulture = invariant;
+            System.Globalization.CultureInfo.CurrentUICulture = invariant;
         }
 
         /// <summary>Makes the calling thread per-monitor-v2 aware so all coordinates are physical pixels.</summary>

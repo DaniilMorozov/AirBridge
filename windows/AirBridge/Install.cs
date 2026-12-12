@@ -16,8 +16,7 @@ namespace AirBridge
 {
     /// <summary>
     /// The one-file download (AirBridge-Windows-x64.exe). Double-clicked from Downloads, it installs itself for this user:
-    /// copies itself to %LOCALAPPDATA%\Programs\AirBridge, unpacks what it carries (the identity packages and Pro mirroring's
-    /// server; the Windows 11 widgets are fetched later where they can work, WidgetFeed), adds Start menu and desktop shortcuts and an entry under Installed apps (with
+    /// copies itself to %LOCALAPPDATA%\Programs\AirBridge, unpacks what it carries (Pro mirroring's server), adds Start menu and desktop shortcuts and an entry under Installed apps (with
     /// Uninstall), then starts the installed copy. No admin prompt, no .NET to download. A newer download updates the
     /// installed copy the same way; an older or equal one just starts it. The folder build (zip) never does any of this.
     /// </summary>
@@ -50,13 +49,13 @@ namespace AirBridge
             try
             {
                 Version? installed = InstalledVersion();
-                if (installed == null || installed < MyVersion || args.Contains("--reinstall"))
+                // Also a different build of the same version (a fixed exe re-released under one number): never keep running the old one.
+                if (installed == null || installed < MyVersion || (installed == MyVersion && !SameFile(me, Exe)) || args.Contains("--reinstall"))
                 {
                     StopInstalled();
                     Directory.CreateDirectory(Dir);
                     CopyWithRetry(me, Exe);
                     UnpackExtras();
-                    GiveIdentity();
                     Shortcuts();
                     RegisterUninstall();
                     Log.Info($"Installed {MyVersion} to {Dir}" + (installed != null ? $" (was {installed})" : ""));
@@ -73,81 +72,25 @@ namespace AirBridge
             }
         }
 
-        // The download carries a plain manifest: an exe whose manifest names a package identity (the <msix> element) won't
-        // start at all where Windows rejects that element ("side-by-side configuration is incorrect", seen on a real PC),
-        // and then it can't even install itself. The installed copy gets the identity manifest only after its package is
-        // registered and a test start shows Windows accepts it; otherwise it keeps the plain one and runs without identity.
-        private const string ManifestHead = "<?xml version=\"1.0\" encoding=\"utf-8\"?><assembly manifestVersion=\"1.0\" xmlns=\"urn:schemas-microsoft-com:asm.v1\"><assemblyIdentity version=\"1.0.0.0\" name=\"AirBridge.app\"/>";
-        private const string ManifestMsix = "<msix xmlns=\"urn:schemas-microsoft-com:msix.v1\" publisher=\"CN=AirBridge, OID.2.25.311729368913984317654407730594956997722=1\" packageName=\"AirBridge.Identity\" applicationId=\"AirBridge\"/>";
-        private const string ManifestTail = "<trustInfo xmlns=\"urn:schemas-microsoft-com:asm.v2\"><security><requestedPrivileges xmlns=\"urn:schemas-microsoft-com:asm.v3\"><requestedExecutionLevel level=\"asInvoker\" uiAccess=\"false\"/></requestedPrivileges></security></trustInfo><compatibility xmlns=\"urn:schemas-microsoft-com:compatibility.v1\"><application><supportedOS Id=\"{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}\"/></application></compatibility></assembly>";
-        private const int ErrorSxsCantGenActctx = 14001;
-
-        private static void GiveIdentity()
-        {
-            if (Environment.OSVersion.Version.Build < 19041) return; // the <msix> element needs Windows 10 2004
-            if (!Phone.PackageIdentity.RegisterAt(Dir)) return;
-            if (!SetManifest(Exe, identity: true)) return;
-            if (StartsCleanly(Exe)) { Log.Info("Install: package identity on"); return; }
-            SetManifest(Exe, identity: false);
-            Log.Warn("Install: Windows refused the identity manifest here; AirBridge runs without package identity");
-        }
-
-        /// <summary>Starts the exe with --sxs-check (it exits at once): false when Windows can't even create the process.</summary>
-        private static bool StartsCleanly(string exe)
+        /// <summary>Same size and same first and last megabyte: the same build (cheap enough to run on every start from Downloads).</summary>
+        private static bool SameFile(string a, string b)
         {
             try
             {
-                using var p = Process.Start(new ProcessStartInfo(exe, "--sxs-check") { UseShellExecute = false, CreateNoWindow = true });
-                p?.WaitForExit(20000);
+                var fa = new FileInfo(a); var fb = new FileInfo(b);
+                if (fa.Length != fb.Length) return false;
+                using var sa = fa.OpenRead(); using var sb = fb.OpenRead();
+                int chunk = (int)Math.Min(1 << 20, fa.Length);
+                foreach (long at in new[] { 0L, fa.Length - chunk })
+                {
+                    byte[] ba = new byte[chunk], bb = new byte[chunk];
+                    sa.Seek(at, SeekOrigin.Begin); sb.Seek(at, SeekOrigin.Begin);
+                    sa.ReadExactly(ba); sb.ReadExactly(bb);
+                    if (!ba.AsSpan().SequenceEqual(bb)) return false;
+                }
                 return true;
             }
-            catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == ErrorSxsCantGenActctx) { return false; }
-            catch { return true; }
-        }
-
-        /// <summary>Rewrites the exe's manifest in place at the same length (padded with spaces after the root element).</summary>
-        private static bool SetManifest(string exe, bool identity)
-        {
-            try
-            {
-                byte[] data = File.ReadAllBytes(exe);
-                byte[] marker = System.Text.Encoding.ASCII.GetBytes("<assembly manifestVersion");
-                int at = IndexOf(data, marker, 0);
-                if (at < 0) return false;
-                int start = LastIndexOf(data, System.Text.Encoding.ASCII.GetBytes("<?xml"), at);
-                int end = IndexOf(data, System.Text.Encoding.ASCII.GetBytes("</assembly>"), at);
-                if (start < 0 || end < 0) return false;
-                end += "</assembly>".Length;
-                byte[] next = System.Text.Encoding.UTF8.GetBytes(ManifestHead + (identity ? ManifestMsix : "") + ManifestTail);
-                if (next.Length > end - start) return false;
-                Array.Copy(next, 0, data, start, next.Length);
-                for (int i = start + next.Length; i < end; i++) data[i] = (byte)' ';
-                File.WriteAllBytes(exe, data);
-                return true;
-            }
-            catch (Exception ex) { Log.Warn($"Install: manifest not changed: {ex.Message}"); return false; }
-        }
-
-        private static int IndexOf(byte[] d, byte[] p, int from)
-        {
-            for (int i = from; i <= d.Length - p.Length; i++)
-            {
-                int j = 0;
-                while (j < p.Length && d[i + j] == p[j]) j++;
-                if (j == p.Length) return i;
-            }
-            return -1;
-        }
-
-        private static int LastIndexOf(byte[] d, byte[] p, int before)
-        {
-            for (int i = Math.Min(before, d.Length - p.Length); i >= 0; i--)
-            {
-                int j = 0;
-                while (j < p.Length && d[i + j] == p[j]) j++;
-                if (j == p.Length) return i;
-            }
-            return -1;
+            catch { return false; }
         }
 
         private static Version? InstalledVersion()

@@ -70,7 +70,7 @@
 				</desktop2:Extension>
 
 				<!-- Windows 11 widgets (AirBridge.Widgets project): Batteries and Screen Time on the Widgets board. The same
-				     provider and definitions as the zip build's tools/make_widgets_package.py. -->
+				     provider and definitions. -->
 				<com:Extension Category="windows.comServer">
 					<com:ComServer>
 						<com:ExeServer Executable="AirBridge.Widgets\AirBridge.Widgets.exe" Arguments="-RegisterProcessAsComServer" DisplayName="AirBridge Widgets">

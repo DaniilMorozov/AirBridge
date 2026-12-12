@@ -27,8 +27,6 @@ namespace AirBridge
         {
             // A throwaway child process: can this PC capture its screen and encode H.264? (docs/protocol.md 8.7, see MirrorPlatformFactory)
             // It runs before anything else, so a crash in graphics or Media Foundation code never touches the real app.
-            // The installer's test start (Install.StartsCleanly): getting here means Windows accepted the manifest.
-            if (e.Args.Contains("--sxs-check")) { Environment.Exit(0); return; }
             if (e.Args.Contains("--mirror-selftest")) { Environment.Exit(Input.WindowsMirrorSelfTest.Run()); return; }
             if (e.Args.Contains("--decode-selftest")) { Environment.Exit(Input.WindowsDecodeSelfTest.Run()); return; }
             base.OnStartup(e);
@@ -47,17 +45,6 @@ namespace AirBridge
                     _singleInstanceMutex = null;
                     if (files.Length > 0) IpcManager.HandOffLaunchingIfNeeded(files);
                     else IpcManager.TrySend(new[] { IpcManager.ShowMainToken }, 1000); // started again from the Start menu: show the window
-                    Shutdown();
-                    return;
-                }
-                // The zip build on Windows 11, first run of this version: take a package identity (#10), then start again
-                // with it. Done before anything else starts, so the relaunched copy finds the single-instance lock free.
-                if (files.Length == 0 && Phone.PackageIdentity.RegisterForZipBuild())
-                {
-                    _singleInstanceMutex.ReleaseMutex();
-                    _singleInstanceMutex.Dispose();
-                    _singleInstanceMutex = null;
-                    Phone.PackageIdentity.Relaunch();
                     Shutdown();
                     return;
                 }
