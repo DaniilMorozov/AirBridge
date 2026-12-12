@@ -69,6 +69,27 @@ namespace AirBridge.Phone
             }
         }
 
+        /// <summary>
+        /// The one-file install (Install.cs): registers the identity package for the installed folder before the installed
+        /// copy first starts, so that copy can start with the identity straight away. Windows 11 only; true = registered.
+        /// </summary>
+        public static bool RegisterAt(string dir)
+        {
+            try
+            {
+                if (Environment.OSVersion.Version.Build < FirstWindows11Build) return false;
+                string msix = Path.Combine(dir, "Identity", "AirBridge.Identity.msix");
+                if (!File.Exists(msix)) return false;
+                var options = new AddPackageOptions { ExternalLocationUri = new Uri(dir), AllowUnsigned = true, ForceUpdateFromAnyVersion = true };
+                var result = new PackageManager().AddPackageByUriAsync(new Uri(msix), options).AsTask().GetAwaiter().GetResult();
+                if (result.ExtendedErrorCode != null) { Log.Warn($"Package identity: not registered ({result.ErrorText})"); return false; }
+                Directory.CreateDirectory(Log.Dir);
+                File.WriteAllText(Path.Combine(Log.Dir, $"identity-{Protocol.AppVersion}.tried"), dir);
+                return true;
+            }
+            catch (Exception ex) { Log.Warn($"Package identity: could not register ({ex.Message})"); return false; }
+        }
+
         /// <summary>Starts AirBridge again (the new process runs with the identity).</summary>
         public static void Relaunch()
         {
