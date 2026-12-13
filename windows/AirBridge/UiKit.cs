@@ -69,7 +69,7 @@ namespace AirBridge
         public static BitmapImage RenderQr(string data, int pixelsPerModule = 8)
         {
             using var generator = new QRCodeGenerator();
-            using var qrData = generator.CreateQrCode(data, QRCodeGenerator.ECCLevel.M);
+            using var qrData = generator.CreateQrCode(data, QRCodeGenerator.ECCLevel.L); // fewer, larger squares: read from further away
             var png = new PngByteQRCode(qrData).GetGraphic(pixelsPerModule);
             var image = new BitmapImage();
             using var stream = new MemoryStream(png);
