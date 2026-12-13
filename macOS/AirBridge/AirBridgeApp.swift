@@ -938,7 +938,7 @@ struct MenuView: View {
                 Text("No devices yet. Use Add device below.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            ForEach(model.devices.sorted { $0.connected && !$1.connected }) { d in deviceRow(d) }
+            ForEach(model.devices) { d in deviceRow(d) }
             if let offer = model.staleOffer { staleBanner(offer) }
         }
     }
@@ -1046,9 +1046,9 @@ struct MenuView: View {
             } else {
                 if let qr = model.qrImage {
                     Image(nsImage: qr)
-                        .interpolation(.none)
+                        .interpolation(.high)
                         .resizable()
-                        .frame(width: 168, height: 168)
+                        .frame(width: 208, height: 208)
                         .padding(Theme.sm)
                         .background(RoundedRectangle(cornerRadius: Theme.radius).fill(.white))
                         .accessibilityLabel("Pairing QR code")

@@ -478,6 +478,8 @@ nonisolated final class PeerManager: PeerTransport, @unchecked Sendable {
         let devices = stored.map { p in
             DeviceRow(id: p.id, name: ready[p.id]?.peerName ?? p.name, plat: p.plat, connected: ready[p.id] != nil,
                       outbound: out.contains(p.id), status: ready[p.id] == nil ? connectors[p.id]?.status : nil)
+        }.sorted { a, b in // connected ones first everywhere, then by name
+            a.connected != b.connected ? a.connected : a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
         }
         let hosts = discovery.hosts.values
             .filter { !storedIds.contains($0.id) }
