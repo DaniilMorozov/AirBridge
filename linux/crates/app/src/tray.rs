@@ -13,9 +13,9 @@ struct AirTray {
     window: slint::Weak<MainWindow>,
 }
 
-/// Opens AirBridge (the tray's menu, a second start): the panel, or the window without a tray.
+/// Opens AirBridge (the tray's menu, a second start): its window.
 pub fn show(window: &slint::Weak<MainWindow>) {
-    let _ = window.upgrade_in_event_loop(|w| crate::ui::panel_show(&w, 0, 0));
+    let _ = window.upgrade_in_event_loop(|w| crate::ui::bring(&w));
 }
 
 impl ksni::Tray for AirTray {
@@ -28,16 +28,16 @@ impl ksni::Tray for AirTray {
     fn icon_pixmap(&self) -> Vec<ksni::Icon> {
         [32, 64, 256].into_iter().map(icon).collect()
     }
-    // A click on the icon opens (or closes) the panel under it, like a menu bar app.
-    fn activate(&mut self, x: i32, y: i32) {
-        let _ = slint::invoke_from_event_loop(move || crate::ui::panel_toggle(x, y));
+    // A click on the icon opens the window, or puts it away.
+    fn activate(&mut self, _: i32, _: i32) {
+        let _ = slint::invoke_from_event_loop(crate::ui::toggle);
     }
     fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
         vec![
-            StandardItem { label: "Open AirBridge".into(), activate: Box::new(|t: &mut Self| show(&t.window)), ..Default::default() }.into(),
+            StandardItem { label: crate::tr!("Open AirBridge"), activate: Box::new(|t: &mut Self| show(&t.window)), ..Default::default() }.into(),
             ksni::MenuItem::Separator,
             StandardItem {
-                label: "Quit AirBridge".into(),
+                label: crate::tr!("Quit AirBridge"),
                 activate: Box::new(|_: &mut Self| {
                     let _ = slint::quit_event_loop();
                 }),
@@ -59,7 +59,6 @@ pub fn start(window: slint::Weak<MainWindow>) -> Arc<AtomicBool> {
             match (AirTray { window: window.clone() }).spawn() {
                 Ok(handle) => {
                     flag.store(true, Ordering::Relaxed);
-                    let _ = slint::invoke_from_event_loop(crate::ui::panel_mode);
                     std::mem::forget(handle); // lives as long as the app
                     return;
                 }

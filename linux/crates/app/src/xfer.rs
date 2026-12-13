@@ -221,10 +221,10 @@ impl Hub {
                             sink(items);
                         }
                     } else {
-                        desktop_notice(&format!("From {}", t.device), &t.title);
+                        desktop_notice(&tr!("From {0}", t.device), &t.title);
                     }
                 }
-                Ok(false) => t.state = State::Failed("Cancelled".into()),
+                Ok(false) => t.state = State::Failed(tr!("Cancelled").into()),
                 Err(e) => {
                     hub.sessions.send(&peer, xfer::cancel(id, "in", "error"));
                     t.state = State::Failed(e);
@@ -330,7 +330,7 @@ fn receive(hub: &Hub, peer: &str, id: u32, dir: &Path, files: &[FileInfo], names
                 use std::io::Seek;
                 if f.seek(std::io::SeekFrom::Start(offset)).and_then(|_| f.write_all(&data)).is_err() {
                     cleanup();
-                    return Err("Couldn't save (disk full?)".into());
+                    return Err(tr!("Couldn't save (disk full?)").into());
                 }
                 if let Some(received) = state.on_chunk(file, data.len() as u64) {
                     hub.sessions.send(peer, xfer::ack(id, received));
@@ -347,7 +347,7 @@ fn receive(hub: &Hub, peer: &str, id: u32, dir: &Path, files: &[FileInfo], names
             Ok(Write_::Done) => {
                 if !state.complete() {
                     cleanup();
-                    return Err("Some files didn't arrive".into());
+                    return Err(tr!("Some files didn't arrive").into());
                 }
                 drop(open);
                 for (i, part) in parts.iter().enumerate() {
@@ -378,8 +378,8 @@ fn send_files(hub: &Hub, peer: &str, id: u32, files: &[(PathBuf, FileInfo)], rx:
                 flow.accepted(&m);
                 break;
             }
-            Ok(OutMsg::Rejected(r)) => return Err(if r == "disk" { "No room on the other device".into() } else { "Declined".into() }),
-            Ok(OutMsg::Cancelled) | Err(_) => return Err("Cancelled".into()),
+            Ok(OutMsg::Rejected(r)) => return Err(if r == "disk" { tr!("No room on the other device") } else { tr!("Declined") }),
+            Ok(OutMsg::Cancelled) | Err(_) => return Err(tr!("Cancelled").into()),
             Ok(_) => {}
         }
     }
@@ -401,20 +401,20 @@ fn send_files(hub: &Hub, peer: &str, id: u32, files: &[(PathBuf, FileInfo)], rx:
                     Ok(OutMsg::Ack(r)) => flow.on_ack(r),
                     Ok(OutMsg::Cancelled) | Err(_) => {
                         hub.sessions.send(peer, xfer::cancel(id, "out", "error"));
-                        return Err("The connection stopped".into());
+                        return Err(tr!("The connection stopped").into());
                     }
                     Ok(_) => {}
                 }
             }
             if !hub.sessions.send_binary(peer, xfer::chunk(id, info.i, offset, &buf[..n])) {
-                return Err("The connection stopped".into());
+                return Err(tr!("The connection stopped").into());
             }
             offset += n as u64;
             flow.sent += n as u64;
             while let Ok(m) = rx.try_recv() {
                 match m {
                     OutMsg::Ack(r) => flow.on_ack(r),
-                    OutMsg::Cancelled => return Err("Cancelled on the other device".into()),
+                    OutMsg::Cancelled => return Err(tr!("Cancelled on the other device").into()),
                     _ => {}
                 }
             }
@@ -430,7 +430,7 @@ fn send_files(hub: &Hub, peer: &str, id: u32, files: &[(PathBuf, FileInfo)], rx:
         match rx.recv_timeout(std::time::Duration::from_secs(60)) {
             Ok(OutMsg::Complete) => return Ok(()),
             Ok(OutMsg::Ack(r)) => flow.on_ack(r),
-            Ok(OutMsg::Cancelled) | Err(_) => return Err("The other device didn't confirm".into()),
+            Ok(OutMsg::Cancelled) | Err(_) => return Err(tr!("The other device didn't confirm").into()),
             Ok(_) => {}
         }
     }

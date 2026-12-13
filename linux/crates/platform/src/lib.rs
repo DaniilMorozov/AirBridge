@@ -25,6 +25,8 @@ pub mod wayland_keys;
 pub mod wayland_activity;
 #[cfg(target_os = "linux")]
 pub mod notify_watch;
+#[cfg(target_os = "linux")]
+pub mod previewer;
 pub mod clipboard;
 pub mod files;
 pub mod firewall;

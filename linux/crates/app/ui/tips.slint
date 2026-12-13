@@ -1,0 +1,116 @@
+// Tips and shortcuts: what AirBridge can do and which keys do it. The topics on the left, the page on the right, like the Mac
+// and Windows windows; the words come from src/tips.rs.
+
+import { W, Ink, Backdrop, Hairline, Segmented, Scroller } from "theme.slint";
+
+/// Keys pressed together; `sep` stands before them: "or", "·", or nothing.
+export struct TipKeys {
+    keys: [string],
+    sep: string,
+}
+
+export struct TipRow {
+    what: string,
+    more: string,
+    keys: [TipKeys],
+}
+
+component Key inherits Rectangle {
+    in property <string> text;
+    height: 26px;
+    width: max(26px, t.preferred-width + 16px);
+    border-radius: 5px;
+    background: Ink.raised;
+    border-width: 1px;
+    border-color: Ink.line;
+    t := Text { text: root.text; color: Ink.text; font-size: 12px; font-weight: 600; }
+}
+
+export component TipsWindow inherits Window {
+    title: W.t("Tips and shortcuts");
+    icon: @image-url("../assets/icon-256.png");
+    default-font-family: "Inter";
+    default-font-size: 13px;
+    background: Ink.ground;
+    preferred-width: 820px;
+    preferred-height: 560px;
+    min-width: 640px;
+    min-height: 380px;
+
+    in property <[string]> topics;
+    in property <[image]> icons;
+    in-out property <int> topic;
+    in property <string> intro;
+    in property <[TipRow]> rows;
+    in property <bool> two-keyboards;
+    in-out property <int> keyboard;
+    callback changed-topic();
+
+    HorizontalLayout {
+        Rectangle {
+            width: 256px;
+            background: Ink.side;
+            Rectangle { x: parent.width - 1px; width: 1px; background: Ink.hairline; }
+            VerticalLayout {
+                padding: 14px;
+                padding-right: 15px;
+                spacing: 2px;
+                alignment: start;
+                for t[i] in root.topics: Rectangle {
+                    height: max(36px, name.preferred-height + 14px);
+                    border-radius: 7px;
+                    background: i == root.topic ? Ink.chosen : pick.has-hover ? Ink.hover : transparent;
+                    accessible-role: tab;
+                    accessible-label: t;
+                    accessible-item-selected: i == root.topic;
+                    accessible-action-default => { root.topic = i; root.changed-topic(); }
+                    pick := TouchArea { clicked => { root.topic = i; page.top(); root.changed-topic(); } }
+                    Image { x: 10px; source: root.icons[i]; width: 16px; height: 16px; colorize: i == root.topic ? Ink.text : Ink.secondary; }
+                    name := Text { x: 37px; width: parent.width - 47px; text: t; color: Ink.text; font-size: 13px; font-weight: i == root.topic ? 600 : 400; wrap: word-wrap; }
+                }
+            }
+        }
+        page := Scroller {
+            side: 30px;
+            foot: 28px;
+            Rectangle { height: 26px; }
+            Text { text: root.topics[root.topic]; color: Ink.text; font-size: 22px; font-weight: 600; wrap: word-wrap; }
+            Rectangle { height: 7px; }
+            Text { text: root.intro; color: Ink.secondary; font-size: 13.5px; wrap: word-wrap; }
+            Rectangle { height: 16px; }
+            if root.two-keyboards: VerticalLayout {
+                padding-bottom: 12px;
+                HorizontalLayout {
+                    alignment: start;
+                    Segmented { width: 300px; label: W.t("Your keyboard"); titles: [W.t("Windows keyboard"), W.t("Mac keyboard")]; selected: root.keyboard; picked(i) => { root.keyboard = i; root.changed-topic(); } }
+                }
+            }
+            for r in root.rows: Rectangle {
+                Hairline { y: 0; }
+                HorizontalLayout {
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    spacing: 20px;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text { text: r.what; color: Ink.text; font-size: 13.5px; font-weight: 600; wrap: word-wrap; }
+                        if r.more != "": Text { text: r.more; color: Ink.secondary; font-size: 12.5px; wrap: word-wrap; }
+                    }
+                    if r.keys.length > 0: VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout {
+                            alignment: end;
+                            spacing: 5px;
+                            for g in r.keys: HorizontalLayout {
+                                spacing: 5px;
+                                if g.sep != "": Text { text: g.sep; color: Ink.secondary; font-size: 12px; vertical-alignment: center; }
+                                for k in g.keys: Key { text: k; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
