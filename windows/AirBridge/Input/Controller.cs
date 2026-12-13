@@ -283,6 +283,7 @@ namespace AirBridge.Input
             {
                 _ended.Add(peerId);
                 if (_pinPortal?.PeerId == peerId) Unpin();
+                if (_lend?.To == peerId) EndLend();
                 if (_remote && _portal?.PeerId == peerId) DoReturn(null, sendLeave: false);
             });
         }
@@ -479,8 +480,64 @@ namespace AirBridge.Input
             }
         }
 
+        // ---------------------------------------------------------------- lending the keyboard (§8.6 "Any keyboard")
+
+        /// <summary>Another computer's pointer went through this PC to <c>To</c>: typing here goes there, for <c>For</c>'s pointer,
+        /// until it leaves or a hand takes this PC's own mouse. Hook thread.</summary>
+        private sealed record Lend(string To, string For);
+        private Lend? _lend;
+        private bool _lendTold;
+        private int _lendX, _lendY, _lendMoved;
+        private long _lendMovedAt;
+
+        public void OnKeyboardHere(string peerId, JsonObject msg)
+        {
+            bool on = Msg.Bool(msg, "on") == true;
+            string? holder = Msg.Str(msg, "for");
+            Post(() =>
+            {
+                if (!on || string.IsNullOrEmpty(holder)) { if (_lend?.To == peerId) EndLend(); return; }
+                if (_remote || (_lend?.To == peerId && _lend.For == holder)) return;
+                EndLend();
+                _capsOn = (NativeMethods.GetKeyState(KeyMap.VK_CAPITAL) & 1) != 0;
+                Array.Clear(_remoteHeld);
+                _escDowns.Clear();
+                _lendMoved = 0; _lendMovedAt = 0; _lendTold = false;
+                _lend = new Lend(peerId, holder);
+                AirBridge.Net.Log.Info($"keyboard: typing here goes to {ControlState.NameOf(peerId)}");
+            });
+        }
+
+        private void EndLend()
+        {
+            if (_lend is not { } l) return;
+            for (int id = 0; id < _remoteHeld.Length; id++)
+            {
+                if (!_remoteHeld[id]) continue;
+                _remoteHeld[id] = false;
+                _suppressUp[id] = true;
+                int vk = id & 0xFF;
+                uint scan = NativeMethods.MapVirtualKey((uint)vk, 4); // with the E0 prefix
+                Enqueue(new Ev(K.Key, l.To, I: vk, J: (int)(scan & 0xFF), Flags: Kf((scan & 0xFF00) != 0, true, false, id >= 256), Mods: Mods(), S: l.For));
+            }
+            _lend = null;
+            AirBridge.Net.Log.Info("keyboard: types here again");
+        }
+
+        /// <summary>This PC's own mouse or trackpad is used: the keyboard is this PC's again. A brush of the palm doesn't count.</summary>
+        private void LendMouse(int msg, int x, int y)
+        {
+            if (msg != NativeMethods.WM_MOUSEMOVE) { EndLend(); return; }
+            long now = Environment.TickCount64;
+            if (now - _lendMovedAt > 700) _lendMoved = 0;
+            else _lendMoved += Math.Abs(x - _lendX) + Math.Abs(y - _lendY);
+            _lendMovedAt = now; _lendX = x; _lendY = y;
+            if (_lendMoved > 60) EndLend();
+        }
+
         private IntPtr LocalMouse(int msg, int x, int y, uint data, int nCode, IntPtr wParam, IntPtr lParam)
         {
+            if (_lend != null) LendMouse(msg, x, y);
             int b = ButtonIndex(msg, data, out bool down);
             if (b >= 0)
             {
@@ -789,6 +846,7 @@ namespace AirBridge.Input
             // Until ctl_ack the cursor stays visible, frozen on the edge where it crossed (§8.6 "Smooth hand-off"); it moves
             // to the monitor centre (more room for deltas) only once hidden, see Acked.
             _anchor = _entry;
+            EndLend();
             _remote = true;
             _portal = p;
             _activePeer = p.PeerId;
@@ -969,7 +1027,13 @@ namespace AirBridge.Input
                 uint vk = (uint)Marshal.ReadInt32(lParam, 0);
                 uint scan = (uint)Marshal.ReadInt32(lParam, 4);
                 uint flags = (uint)Marshal.ReadInt32(lParam, 8);
-                if ((flags & NativeMethods.LLKHF_INJECTED) != 0)
+                // Keys meant for this PC, another device's keyboard (which types as injected input) included.
+                if (!_remote || (flags & NativeMethods.LLKHF_INJECTED) != 0)
+                    AirBridge.Preview.QuickPreview.Key((int)(vk & 0xFF), (flags & NativeMethods.LLKHF_UP) != 0);
+                // A laptop's volume and media keys are often pressed by its maker's hotkey program, not by the keyboard itself:
+                // they go where the pointer is all the same. (While this PC types elsewhere nothing of ours is injected here.)
+                bool hotkey = (_remote || _lend != null) && KeyMap.ConsumerAction(vk & 0xFF) != null;
+                if ((flags & NativeMethods.LLKHF_INJECTED) != 0 && !hotkey)
                     return NativeMethods.CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
                 return HandleKey(vk, scan, flags) ? (IntPtr)1 : NativeMethods.CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
             }
@@ -1006,7 +1070,8 @@ namespace AirBridge.Input
                 }
             }
 
-            if (!_remote)
+            bool lend = !_remote && _lend != null;
+            if (!_remote && !lend)
             {
                 if (fakeShift) return false;
                 // Key whose down went to the target: swallow its auto-repeats and its final up.
@@ -1015,11 +1080,22 @@ namespace AirBridge.Input
                 return false;
             }
 
+            if (lend)
+            {
+                // Held since before: its release belongs here.
+                if (_localHeld[id]) { if (up) _localHeld[id] = false; return false; }
+                if (!up && !_lendTold)
+                {
+                    _lendTold = true;
+                    CaptureHud.ShowNotice($"Typing on {ControlState.NameOf(_lend!.To)}. Move this PC's mouse to type here.", null, 3500);
+                }
+            }
+
             // ---- controlling a remote peer ----
             if (!up && vk == KeyMap.VK_ESCAPE && (_physLCtrl || _physRCtrl) && (_physLAlt || _physRAlt))
             {
                 _suppressUp[id] = true;
-                DoReturn(null, sendLeave: true);
+                if (lend) EndLend(); else DoReturn(null, sendLeave: true);
                 return true;
             }
             if (!up && vk == KeyMap.VK_ESCAPE && !_remoteHeld[id])
@@ -1032,7 +1108,7 @@ namespace AirBridge.Input
                 {
                     _escDowns.Clear();
                     _suppressUp[id] = true;
-                    DoReturn(null, sendLeave: true);
+                    if (lend) EndLend(); else DoReturn(null, sendLeave: true);
                     return true;
                 }
             }
@@ -1047,7 +1123,7 @@ namespace AirBridge.Input
                 if (!up && !rep) _capsOn = !_capsOn;
                 if (up && !_remoteHeld[id]) return false;
                 _remoteHeld[id] = !up;
-                Enqueue(new Ev(K.Key, I: (int)vk, J: (int)scan, Flags: Kf(ext, up, rep, false), Mods: Mods()));
+                Enqueue(new Ev(K.Key, _lend?.To, I: (int)vk, J: (int)scan, Flags: Kf(ext, up, rep, false), Mods: Mods(), S: _lend?.For));
                 Enqueue(new Ev(K.CapsCheck));
                 return false;
             }
@@ -1055,7 +1131,7 @@ namespace AirBridge.Input
             string? action = KeyMap.ConsumerAction(vk);
             if (action != null)
             {
-                if (!up) Enqueue(new Ev(K.Action, S: action));
+                if (!up) Enqueue(new Ev(K.Action, _lend?.To, S: action, Ids: _lend == null ? null : new[] { _lend.For }));
                 return true;
             }
             if (KeyMap.IsSwallowOnlyVk(vk)) return true;
@@ -1063,7 +1139,7 @@ namespace AirBridge.Input
             if (up && !_remoteHeld[id]) return true; // down never went to the target
             bool repeat = !up && _remoteHeld[id];
             _remoteHeld[id] = !up;
-            Enqueue(new Ev(K.Key, I: (int)vk, J: (int)scan, Flags: Kf(ext, up, repeat, altGrCtrl), Mods: Mods()));
+            Enqueue(new Ev(K.Key, _lend?.To, I: (int)vk, J: (int)scan, Flags: Kf(ext, up, repeat, altGrCtrl), Mods: Mods(), S: _lend?.For));
             return true;
         }
 
@@ -1331,15 +1407,16 @@ namespace AirBridge.Input
                     break;
 
                 case K.Key:
-                    if (_peer == null) return;
+                    if (_peer == null && ev.Peer == null) return;
                     SendKey(ev);
                     break;
 
                 case K.Action:
-                    if (_peer == null) return;
+                    if (_peer == null && ev.Peer == null) return;
                     var act = Msg.Of("action");
                     act["name"] = ev.S;
-                    SendOrReturn(act);
+                    if (ev.Peer != null) { act["for"] = ev.Ids![0]; Send(ev.Peer, act); }
+                    else SendOrReturn(act);
                     break;
 
                 case K.CapsCheck:
@@ -1547,7 +1624,8 @@ namespace AirBridge.Input
             m["mods"] = WireMods(ev.Mods);
             if (rep) m["rep"] = true;
             if (!string.IsNullOrEmpty(text)) m["text"] = text;
-            SendOrReturn(m);
+            if (ev.Peer != null) { m["for"] = ev.S; Send(ev.Peer, m); } // a lent keyboard
+            else SendOrReturn(m);
         }
 
         private static bool IsModifierVk(uint vk) => vk is >= 0xA0 and <= 0xA5 || vk == KeyMap.VK_LWIN || vk == KeyMap.VK_RWIN

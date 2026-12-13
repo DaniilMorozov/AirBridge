@@ -216,13 +216,26 @@ namespace AirBridge.Input
                 if (PeerDirectory.Find(id)?.Caps.Contains("ctl_pass") != true) continue;
                 var side = Msg.Of("ctl_side");
                 side["edge"] = e.Opposite().ToWire();
-                side["start"] = Math.Round(p.Offset, 4);
-                side["end"] = Math.Round(p.Offset + p.Size, 4);
+                // A shared edge is this PC's own business: over there this PC keeps the part it has.
+                if (all.Count(kv => kv.Value.Edge == p.Edge) == 1)
+                {
+                    side["start"] = Math.Round(p.Offset, 4);
+                    side["end"] = Math.Round(p.Offset + p.Size, 4);
+                }
                 PeerBus.Send(id, side);
             }
         }
 
-        /// <summary>Assign a peer to an edge (null = unassign). A peer already there changes places with it (<see cref="Arrange"/>).</summary>
+        /// <summary>The user set how much of its edge a device gets (0.1 to 1).</summary>
+        public static void Resize(string peerId, string name, double size)
+        {
+            var all = Snapshot();
+            if (!all.TryGetValue(peerId, out var p) || EdgeExt.Parse(p.Edge) is not Edge edge) return;
+            var (o, s) = Arrange.Sized(all, peerId, size);
+            Place(peerId, name, edge, o, s);
+        }
+
+        /// <summary>Assign a peer to an edge (null = unassign). Others already there share the edge with it (<see cref="Arrange"/>).</summary>
         public static List<string> Assign(string peerId, string name, Edge? edge, double offset, double size)
         {
             List<string> moved;

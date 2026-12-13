@@ -113,6 +113,7 @@ namespace AirBridge
 
             DropShelfSwitch.IsChecked = AirBridge.Drop.DropSettings.ShelfEnabled;
             AutoHideSwitch.IsChecked = AirBridge.Drop.DropSettings.AutoHideFinished;
+            PreviewSwitch.IsChecked = UiSettings.SpacePreview;
             NotifsSwitch.IsChecked = Phone.PhoneSettings.ShowNotifs;
             CallsSwitch.IsChecked = Phone.PhoneSettings.ShowCalls;
             RingModeText.Text = Phone.PhoneSettings.RingMode switch
@@ -440,6 +441,12 @@ namespace AirBridge
             }
         }
 
+        private void OpenGuide_Click(object sender, RoutedEventArgs e)
+        {
+            ClosePopup();
+            GuideWindow.ShowNow();
+        }
+
         private void OpenSetup_Click(object sender, RoutedEventArgs e)
         {
             ClosePopup();
@@ -571,6 +578,12 @@ namespace AirBridge
         private void ToggleDropShelf_Click(object sender, RoutedEventArgs e)
         {
             AirBridge.Drop.DropSettings.ShelfEnabled = !AirBridge.Drop.DropSettings.ShelfEnabled;
+            Refresh();
+        }
+
+        private void TogglePreview_Click(object sender, RoutedEventArgs e)
+        {
+            UiSettings.SpacePreview = !UiSettings.SpacePreview;
             Refresh();
         }
 

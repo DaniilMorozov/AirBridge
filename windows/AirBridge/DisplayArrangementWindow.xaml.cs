@@ -166,8 +166,6 @@ namespace AirBridge
                 RefreshLease();
 
                 LayoutCanvas.Children.Clear();
-                PeerRows.Children.Clear();
-                EdgeRows.Children.Clear();
 
                 var mons = Monitors.Enumerate();
                 var u = Monitors.Union(mons);
@@ -214,8 +212,8 @@ namespace AirBridge
                 {
                     if (r.Placement is { } pl && EdgeExt.Parse(pl.Edge) is Edge e)
                         LayoutCanvas.Children.Add(MakeTile(r, e, pl.Offset, pl.Size, settings.EdgeCaptureEnabled(e)));
-                    PeerRows.Children.Add(MakeRow(r));
                 }
+                ShowRows(rows);
                 if (rows.Count == 0)
                 {
                     PeerRows.Children.Add(new TextBlock
@@ -224,7 +222,7 @@ namespace AirBridge
                         Style = (Style)FindResource("Hint"),
                     });
                 }
-                foreach (var edge in AllEdges) EdgeRows.Children.Add(MakeEdgeRow(edge, rows, settings));
+                foreach (var edge in AllEdges) ShowEdge(edge, rows, settings);
             }
             finally { _building = false; }
             if (focusKey is { Length: > 0 }) RestoreFocus(this, focusKey);
@@ -265,53 +263,65 @@ namespace AirBridge
             }
         }
 
-        private UIElement MakeEdgeRow(Edge edge, List<Row> rows, LayoutData settings)
-        {
-            var assigned = rows.FirstOrDefault(r => EdgeExt.Parse(r.Placement?.Edge) == edge);
-            var grid = new Grid { Margin = new Thickness(0, 4, 0, 4) };
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        // Rows stay and only their words change: a row made anew would play its switch's animation again on every change.
+        private readonly Dictionary<Edge, (TextBlock Line, TextBlock Sub, CheckBox Toggle)> _edgeRows = new();
 
-            var text = new StackPanel();
-            var line = new TextBlock { FontSize = 13, Foreground = Res("Foreground"), TextTrimming = TextTrimming.CharacterEllipsis };
-            line.Inlines.Add(new System.Windows.Documents.Run($"{edge} edge "));
-            line.Inlines.Add(new System.Windows.Documents.Run("→ ") { Foreground = Res("MutedForeground") });
-            line.Inlines.Add(new System.Windows.Documents.Run(assigned?.Name ?? "nothing")
+        private void ShowEdge(Edge edge, List<Row> rows, LayoutData settings)
+        {
+            var here = rows.Where(r => EdgeExt.Parse(r.Placement?.Edge) == edge).OrderBy(r => r.Placement!.Offset).ToList();
+            var assigned = here.FirstOrDefault(r => ControlState.ControllingId == r.Id) ?? here.FirstOrDefault(r => r.Online) ?? here.FirstOrDefault();
+            bool enabled = settings.EdgeCaptureEnabled(edge);
+            if (!_edgeRows.TryGetValue(edge, out var row))
+            {
+                var grid = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row = (new TextBlock { FontSize = 13, Foreground = Res("Foreground"), TextTrimming = TextTrimming.CharacterEllipsis },
+                       new TextBlock { FontSize = 11, Margin = new Thickness(0, 2, 0, 0) },
+                       new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = enabled, Tag = edge, VerticalAlignment = VerticalAlignment.Center });
+                grid.Children.Add(new StackPanel { Children = { row.Line, row.Sub } });
+                AutomationProperties.SetName(row.Toggle, $"Allow crossing through the {edge} edge");
+                AutomationProperties.SetAutomationId(row.Toggle, $"edge:{edge}");
+                row.Toggle.Checked += EdgeToggle_Changed;
+                row.Toggle.Unchecked += EdgeToggle_Changed;
+                Grid.SetColumn(row.Toggle, 1);
+                grid.Children.Add(row.Toggle);
+                EdgeRows.Children.Add(grid);
+                _edgeRows[edge] = row;
+            }
+            row.Line.Inlines.Clear();
+            row.Line.Inlines.Add(new System.Windows.Documents.Run($"{edge} edge "));
+            row.Line.Inlines.Add(new System.Windows.Documents.Run("→ ") { Foreground = Res("MutedForeground") });
+            row.Line.Inlines.Add(new System.Windows.Documents.Run(here.Count == 0 ? "nothing" : string.Join(", ", here.Select(r => here.Count == 1 ? r.Name : $"{r.Name} {r.Placement!.Size * 100:0}%")))
             {
                 Foreground = assigned == null ? Res("MutedForeground") : Res("Foreground"),
                 FontWeight = assigned == null ? FontWeights.Normal : FontWeights.SemiBold,
             });
-            text.Children.Add(line);
+            row.Sub.Text = assigned == null ? "No device on this edge"
+                : ControlState.ControllingId == assigned.Id ? "Controlling now"
+                : !assigned.Online ? "Offline · this edge does nothing"
+                : !enabled ? "Crossing turned off"
+                : here.Count > 1 ? "Shared · push through at the part that leads there" : "Online · push through to control";
+            row.Sub.Foreground = assigned != null && ControlState.ControllingId == assigned.Id ? Res("Accent") : Res("MutedForeground");
+            if (row.Toggle.IsChecked != enabled) row.Toggle.IsChecked = enabled;
+            row.Toggle.ToolTip = $"Crossing through the {edge.ToString().ToLowerInvariant()} edge is {(enabled ? "on" : "off")}";
+        }
 
-            string sub;
-            bool enabled = settings.EdgeCaptureEnabled(edge);
-            if (assigned == null) sub = "No device on this edge";
-            else if (ControlState.ControllingId == assigned.Id) sub = "Controlling now";
-            else if (!assigned.Online) sub = "Offline · this edge does nothing";
-            else if (!enabled) sub = "Crossing turned off";
-            else sub = "Online · push through to control";
-            text.Children.Add(new TextBlock
-            {
-                Text = sub, FontSize = 11, Margin = new Thickness(0, 2, 0, 0),
-                Foreground = ControlState.ControllingId == assigned?.Id && assigned != null ? Res("Accent") : Res("MutedForeground"),
-            });
-            grid.Children.Add(text);
+        private readonly Dictionary<string, (string What, UIElement Row)> _peerRows = new();
 
-            var toggle = new CheckBox
+        /// <summary>The device list: a row is made again only when that device changed.</summary>
+        private void ShowRows(List<Row> rows)
+        {
+            var now = new List<UIElement>();
+            foreach (var r in rows)
             {
-                Style = (Style)FindResource("Switch"),
-                IsChecked = enabled,
-                Tag = edge,
-                VerticalAlignment = VerticalAlignment.Center,
-                ToolTip = enabled ? $"Crossing through the {edge.ToString().ToLowerInvariant()} edge is on" : $"Crossing through the {edge.ToString().ToLowerInvariant()} edge is off",
-            };
-            AutomationProperties.SetName(toggle, $"Allow crossing through the {edge} edge");
-            AutomationProperties.SetAutomationId(toggle, $"edge:{edge}");
-            toggle.Checked += EdgeToggle_Changed;
-            toggle.Unchecked += EdgeToggle_Changed;
-            Grid.SetColumn(toggle, 1);
-            grid.Children.Add(toggle);
-            return grid;
+                string what = $"{r.Name}|{r.Online}|{r.Placement?.Edge}|{Math.Round((r.Placement?.Size ?? 0) * 100)}";
+                if (!_peerRows.TryGetValue(r.Id, out var have) || have.What != what) _peerRows[r.Id] = have = (what, MakeRow(r));
+                now.Add(have.Row);
+            }
+            if (now.Count == PeerRows.Children.Count && now.Select((x, i) => ReferenceEquals(x, PeerRows.Children[i])).All(x => x)) return;
+            PeerRows.Children.Clear();
+            foreach (var x in now) PeerRows.Children.Add(x);
         }
 
         private void EdgeToggle_Changed(object sender, RoutedEventArgs e)
@@ -388,6 +398,23 @@ namespace AirBridge
 
             var seg = new StackPanel { Orientation = Orientation.Horizontal };
             var current = EdgeExt.Parse(r.Placement?.Edge);
+            if (current != null)
+            {
+                // How much of the edge leads there.
+                int pct = (int)Math.Round(r.Placement!.Size * 100);
+                Button Step(string glyph, string label, int to)
+                {
+                    var b = new Button { Style = (Style)Application.Current.FindResource("AB.Button.Icon"), Content = glyph, Width = 26, Height = 26, MinWidth = 26, FontSize = 10, IsEnabled = to is >= 10 and <= 100, ToolTip = label };
+                    AutomationProperties.SetName(b, $"{r.Name}: {label}");
+                    AutomationProperties.SetAutomationId(b, $"size:{r.Id}:{label}");
+                    b.Click += (_, _) => Layout.Resize(r.Id, r.Name, to / 100.0);
+                    return b;
+                }
+                seg.Children.Add(Step("\uE738", "Less of the edge", Math.Max(10, (pct - 1) / 5 * 5)));
+                seg.Children.Add(new TextBlock { Text = pct + "%", Width = 38, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = Res("Foreground"), ToolTip = "How much of the edge leads there" });
+                seg.Children.Add(Step("\uE710", "More of the edge", Math.Min(100, pct / 5 * 5 + 5)));
+                seg.Children.Add(new Border { Width = 14 });
+            }
             foreach (var c in EdgeChoices)
             {
                 var rb = new RadioButton
@@ -412,12 +439,21 @@ namespace AirBridge
         {
             if (_building || sender is not RadioButton { Tag: ValueTuple<Row, Edge?> tag }) return;
             var (r, edge) = tag;
-            double size = r.Placement?.Size ?? 0.5;
-            double offset = r.Placement?.Edge != null ? r.Placement.Offset : (1 - size) / 2;
+            var at = Layout.Snapshot().GetValueOrDefault(r.Id);
+            double size = at?.Edge != null ? at.Size : 0.5;
+            double offset = at?.Edge != null ? at.Offset : 0.25;
             Layout.Place(r.Id, r.Name, edge, offset, size);
         }
 
         // ------------------------------------------------------------------ drag to assign
+
+        private int _dragEnd; // -1 = the near end (top, left), 1 = the far end, 0 = the whole tile
+
+        private static int EndAt(Border tile, Edge edge, Point p)
+        {
+            double at = edge.IsVertical() ? p.Y : p.X, len = edge.IsVertical() ? tile.Height : tile.Width, grip = Math.Min(11, len / 4);
+            return at < grip ? -1 : at > len - grip ? 1 : 0;
+        }
 
         private void Tile_MouseDown(object sender, MouseButtonEventArgs e)
         {
@@ -427,14 +463,29 @@ namespace AirBridge
             _dragEdge = EdgeExt.Parse(r.Placement.Edge) ?? Edge.Right;
             _dragOffset = r.Placement.Offset;
             _dragSize = r.Placement.Size;
+            _dragEnd = EndAt(tile, _dragEdge, e.GetPosition(tile));
             tile.CaptureMouse();
             e.Handled = true; // don't start a window drag
         }
 
         private void Tile_MouseMove(object sender, MouseEventArgs e)
         {
-            if (_dragId == null || _dragTile == null) return;
+            if (_dragId == null || _dragTile == null)
+            {
+                if (sender is Border { Tag: Row { Placement: { } at } } t && EdgeExt.Parse(at.Edge) is Edge side)
+                    t.Cursor = EndAt(t, side, e.GetPosition(t)) == 0 ? Cursors.SizeAll : side.IsVertical() ? Cursors.SizeNS : Cursors.SizeWE;
+                return;
+            }
             var p = e.GetPosition(LayoutCanvas);
+            if (_dragEnd != 0)
+            {
+                // Pulling an end: how much of the edge leads there.
+                double to = _dragEdge.IsVertical() ? (p.Y - _boxT) / _boxH : (p.X - _boxL) / _boxW, end = _dragOffset + _dragSize;
+                if (_dragEnd < 0) { _dragOffset = Math.Clamp(to, 0, end - 0.1); _dragSize = end - _dragOffset; }
+                else _dragSize = Math.Clamp(to, _dragOffset + 0.1, 1) - _dragOffset;
+                PlaceTile(_dragTile, _dragEdge, _dragOffset, _dragSize);
+                return;
+            }
             // The side the pointer is most "outside" of (or nearest to, when inside the desktop box).
             var candidates = new (Edge edge, double outside)[]
             {
@@ -463,10 +514,8 @@ namespace AirBridge
 
         private void Tile_MouseWheel(object sender, MouseWheelEventArgs e)
         {
-            if (_dragId != null || sender is not Border { Tag: Row r } || r.Placement is not { } pl || EdgeExt.Parse(pl.Edge) is not Edge edge) return;
-            double size = Math.Clamp(pl.Size + 0.05 * e.Delta / 120.0, 0.1, 1.0);
-            double centre = pl.Offset + pl.Size / 2;
-            Layout.Place(r.Id, r.Name, edge, Math.Clamp(centre - size / 2, 0, 1 - size), size);
+            if (_dragId != null || sender is not Border { Tag: Row r } || r.Placement is not { } pl || EdgeExt.Parse(pl.Edge) == null) return;
+            Layout.Resize(r.Id, r.Name, pl.Size + 0.05 * e.Delta / 120.0);
             e.Handled = true;
         }
     }

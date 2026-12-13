@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Security;
 using System.Security.Cryptography;
 using System.Text;
@@ -12,8 +13,9 @@ namespace AirBridge.Phone
 {
     /// <summary>
     /// Phone notifications as Windows toasts (WinRT ToastNotificationManager), with a reply box when the phone's
-    /// notification takes a reply. Toasts need a package identity (MSIX install); the unpackaged build falls back to
-    /// a tray balloon without buttons, and the "Phone notifications" window still offers reply and clear.
+    /// notification takes a reply. The one-file app has no package identity, so it registers itself for this user under
+    /// <see cref="AppId"/> with its name and icon. If Windows refuses even that: a tray balloon without buttons, and the
+    /// "Phone notifications" window still offers reply and clear.
     /// Activation is handled through the toast object's events while AirBridge runs (no COM activator).
     /// </summary>
     public static class PhoneToasts
@@ -24,9 +26,66 @@ namespace AirBridge.Phone
 
         public static void Init()
         {
-            if (!Win32.IsPackaged) return;
-            try { _notifier = ToastNotificationManager.CreateToastNotifier(); }
-            catch (Exception ex) { Log.Warn($"Toasts unavailable: {ex.Message}"); _notifier = null; }
+            try
+            {
+                if (Win32.IsPackaged) _notifier = ToastNotificationManager.CreateToastNotifier();
+                else
+                {
+                    Register();
+                    _notifier = ToastNotificationManager.CreateToastNotifier(AppId);
+                }
+                Log.Info("notifications: shown by Windows itself");
+            }
+            catch (Exception ex) { Log.Warn($"Toasts unavailable: {ex.GetType().Name} 0x{ex.HResult:X8} {ex.Message}"); _notifier = null; return; }
+            try
+            {
+                if (_notifier.Setting != NotificationSetting.Enabled) Log.Warn($"Windows doesn't show AirBridge's notifications: {_notifier.Setting}");
+            }
+            catch { } // not known before the first one
+        }
+
+        private const string AppId = "ShazanZaidii.AirBridge";
+
+        /// <summary>For the uninstaller.</summary>
+        public static void Unregister() => Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\AppUserModelId\" + AppId, throwOnMissingSubKey: false);
+
+        /// <summary>Tells Windows who the notifications are from (this user only, nothing outside AirBridge's own key).</summary>
+        private static void Register()
+        {
+            string icon = System.IO.Path.Combine(Log.Dir, "notification.png");
+            try
+            {
+                // The largest picture in the app's own icon.
+                using var s = typeof(PhoneToasts).Assembly.GetManifestResourceStream("icon.ico");
+                if (s != null)
+                {
+                    var frames = System.Windows.Media.Imaging.BitmapDecoder.Create(s, System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames;
+                    var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                    png.Frames.Add(frames.OrderByDescending(x => x.PixelWidth).First());
+                    using var f = System.IO.File.Create(icon);
+                    png.Save(f);
+                }
+                else if (Environment.ProcessPath is string exe && System.Drawing.Icon.ExtractAssociatedIcon(exe) is { } ico)
+                    using (ico) using (var bmp = ico.ToBitmap()) bmp.Save(icon, System.Drawing.Imaging.ImageFormat.Png);
+            }
+            catch (Exception ex) { Log.Info("notification icon: " + ex.Message); }
+            using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Classes\AppUserModelId\" + AppId);
+            key.SetValue("DisplayName", "AirBridge");
+            if (System.IO.File.Exists(icon)) key.SetValue("IconUri", icon);
+        }
+
+        /// <summary>A short message of AirBridge's own. False: Windows can't, use the tray balloon.</summary>
+        public static bool Plain(string title, string text)
+        {
+            if (_notifier == null) return false;
+            try
+            {
+                var doc = new XmlDocument();
+                doc.LoadXml($"<toast><visual><binding template=\"ToastGeneric\"><text>{X(title)}</text><text>{X(text)}</text></binding></visual></toast>");
+                _notifier.Show(new ToastNotification(doc) { ExpirationTime = DateTimeOffset.Now.AddHours(1) });
+                return true;
+            }
+            catch (Exception ex) { Log.Warn($"Toast failed: {ex.Message}"); return false; }
         }
 
         private static string Hash(string s)
@@ -49,7 +108,10 @@ namespace AirBridge.Phone
             try
             {
                 var xml = new StringBuilder();
-                xml.Append($"<toast launch=\"{Arg("open", n.Id)}\" activationType=\"foreground\">");
+                // The banner leaves by itself after a few seconds and waits in the notification centre. An alarm or a timer stays on
+                // screen until it is answered, as on the phone. (Calls have their own window.)
+                string stays = n.Cat == "alarm" ? " scenario=\"reminder\"" : "";
+                xml.Append($"<toast launch=\"{Arg("open", n.Id)}\" activationType=\"foreground\"{stays}>");
                 xml.Append("<visual><binding template=\"ToastGeneric\">");
                 xml.Append($"<text hint-maxLines=\"1\">{X(n.Headline)}</text>");
                 xml.Append($"<text>{X(n.Body)}</text>");
@@ -94,6 +156,7 @@ namespace AirBridge.Phone
                     }));
                 };
                 Live[id] = toast;
+                toast.Failed += (_, args) => Log.Warn($"Windows didn't show a notification: 0x{args.ErrorCode?.HResult:X8}");
                 _notifier.Show(toast);
             }
             catch (Exception ex)
@@ -107,7 +170,11 @@ namespace AirBridge.Phone
         public static void Remove(string id)
         {
             if (!Live.Remove(id, out var toast) || _notifier == null) return;
-            try { ToastNotificationManager.History.Remove(toast.Tag, toast.Group); }
+            try
+            {
+                if (Win32.IsPackaged) ToastNotificationManager.History.Remove(toast.Tag, toast.Group);
+                else ToastNotificationManager.History.Remove(toast.Tag, toast.Group, AppId);
+            }
             catch (Exception ex) { Log.Warn($"Toast removal failed: {ex.Message}"); }
         }
     }
