@@ -472,6 +472,9 @@ nonisolated final class Injector: @unchecked Sendable {
             leave["to"] = to
             leave["rel"] = Msg.round(rel, 10000)
             InputLog.shared.log("edge \(edge.rawValue): \(name(peer))'s pointer goes on to \(name(to))")
+            // §16: whoever's mouse it is, it went to the phone from here, and the finger for it is at this Mac's sensor.
+            let phone = name(to)
+            DispatchQueue.main.async { PhoneUnlocker.shared.offerOnCross(peerId: to, name: phone) }
         } else {
             leave["home"] = true
             // The edge it came in by lines up with where the controller's cursor left; any other with the side it has this Mac on.
