@@ -13,6 +13,7 @@ if [ ! -f "$D/mac-cert.p12" ]; then
   openssl pkcs12 -export $LEGACY -inkey "$D/k.pem" -in "$D/c.pem" -name AirBridge -out "$D/mac-cert.p12" -passout "file:$D/mac-cert.password"; rm "$D/k.pem" "$D/c.pem"
 fi
 [ "${1:-}" = --cert-only ] && exit 0
+if [ "${1:-}" != --without-android ]; then # or: the owner signs each APK (tools/release/signed_apk.sh) and keeps that key
 read -r -e -p "Android keystore (drag the .jks file here): " JKS; JKS=${JKS%"${JKS##*[![:space:]]}"}; JKS=${JKS#\'}; JKS=${JKS%\'}; JKS=${JKS//\\ / }
 [ -f "$JKS" ] || { echo "No such file: $JKS" >&2; exit 1; }
 read -r -p "Key alias: " ALIAS
@@ -22,6 +23,7 @@ base64 -i "$JKS" | gh secret set ANDROID_KEYSTORE_BASE64 -R $R
 printf %s "$SP" | gh secret set ANDROID_KEYSTORE_PASSWORD -R $R
 printf %s "$ALIAS" | gh secret set ANDROID_KEY_ALIAS -R $R
 printf %s "$KP" | gh secret set ANDROID_KEY_PASSWORD -R $R
+fi
 gh secret set UPDATE_KEY -R $R < "$D/update-key.pem"
 base64 -i "$D/mac-cert.p12" | gh secret set MAC_CERT_P12_BASE64 -R $R
 tr -d '\n' < "$D/mac-cert.password" | gh secret set MAC_CERT_PASSWORD -R $R

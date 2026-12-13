@@ -30,6 +30,10 @@ An app reads both from `releases/latest/download/` once when it starts and, on a
 
 `tools/release/secrets.sh` sets them, once, on the Mac that has the keys.
 
+The Android key can stay with its owner instead: `secrets.sh --without-android`, and before each release sign the APK
+(Android Studio › Generate Signed APK › `sideloadRelease`) and run `tools/release/signed_apk.sh <file.apk>`. It checks the key and the
+version and leaves the APK in a draft release, where the workflow takes it from.
+
 | Secret | |
 |---|---|
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | the key every AirBridge APK is signed with |

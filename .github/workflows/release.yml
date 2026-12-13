@@ -57,6 +57,7 @@ jobs:
   android:
     needs: version
     runs-on: ubuntu-latest
+    permissions: { contents: write } # a draft release (the APK its owner signed) is not visible with less
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -74,13 +75,21 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           # The certificate of the AirBridge already on people's phones: with another one Android refuses the update.
           CERT: 0e13b2dde1f0d898b9bd1220c356160b13cbfedc159c93da93deeb84376eb99b
+          V: ${{ needs.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           T=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); mkdir -p out
           APK=$(ls android/app/build/outputs/apk/sideload/release/*.apk)
           "$T/zipalign" -f -p 4 "$APK" aligned.apk
+          if [ -z "$KEYSTORE" ] && [ "${{ needs.version.outputs.publish }}" = true ]; then
+            # Signed by its owner, who keeps the key: waiting in the draft release (tools/release/signed_apk.sh).
+            gh release download "v$V" -R "$GITHUB_REPOSITORY" -p AirBridge-Android.apk -D out || { echo "::error::No signed APK in the draft release v$V"; exit 1; }
+            "$T/apksigner" verify --print-certs out/AirBridge-Android.apk | grep -q "$CERT" || { echo "::error::Signed with another key than the AirBridge people have"; exit 1; }
+            "$T/aapt2" dump badging out/AirBridge-Android.apk | grep -q "versionName='$V'" || { echo "::error::The signed APK is another version"; exit 1; }
+            exit 0
+          fi
           if [ -z "$KEYSTORE" ]; then
-            [ "${{ needs.version.outputs.publish }}" = false ] || { echo "::error::No signing key"; exit 1; }
             echo "::warning::No signing key yet: the APK of this dry run is unsigned"; cp aligned.apk out/AirBridge-Android.apk; exit 0
           fi
           trap 'rm -f release.jks' EXIT
@@ -242,6 +251,8 @@ jobs:
       - name: Publish
         run: |
           set -euo pipefail
+          # The draft that only carried the signed APK has done its work.
+          if [ "$(gh release view "v$V" --json isDraft -q .isDraft 2>/dev/null)" = true ]; then gh release delete "v$V" --yes; fi
           gh release create "v$V" --draft --target "$GITHUB_SHA" --title "$(sed -n 's/^# //p' .github/release-notes.md | head -1)" --notes-file page.md up/*
           # Everything is up before anybody sees it.
           gh release edit "v$V" --draft=false --latest
