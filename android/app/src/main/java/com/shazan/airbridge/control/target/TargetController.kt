@@ -55,7 +55,7 @@ class TargetController(internal val service: AccessibilityService) {
 
     private var controllerId: String? = null
     private var entryEdge: String? = null
-    private var overshoot = 0f
+    private val edgeLeave = EdgeLeave(36f * density)
 
     private var btnDown = false
     private var downX = 0f
@@ -423,7 +423,7 @@ class TargetController(internal val service: AccessibilityService) {
         val edge = if (edgeIn in setOf("left", "right", "top", "bottom")) edgeIn else "left"
         controllerId = peerId
         entryEdge = edge
-        overshoot = 0f
+        edgeLeave.entered(SystemClock.uptimeMillis())
         val w = screenW - 1f
         val h = screenH - 1f
         when (edge) {
@@ -453,7 +453,6 @@ class TargetController(internal val service: AccessibilityService) {
         releaseAll()
         controllerId = null
         entryEdge = null
-        overshoot = 0f
         fadeX = visX; fadeY = visY
         fadingFrom = c
         fadingAt = SystemClock.uptimeMillis()
@@ -480,7 +479,6 @@ class TargetController(internal val service: AccessibilityService) {
         fadingFrom = null
         controllerId = null
         entryEdge = null
-        overshoot = 0f
     }
 
     private fun leaveMsg(edge: String, rel: Float) = JSONObject()
@@ -529,8 +527,9 @@ class TargetController(internal val service: AccessibilityService) {
             val h = screenH - 1f
             val beyond = when (edge) { "left" -> -nx; "right" -> nx - w; "top" -> -ny; else -> ny - h }
             val towards = when (edge) { "left" -> -dx; "right" -> dx; "top" -> -dy; else -> dy }
-            if (beyond > 0f) overshoot += beyond else if (towards < 0f) overshoot = 0f
-            if (overshoot > LEAVE_PX) {
+            // A light but deliberate push leads back, as on the computers: the recoil of the push that brought the pointer here, or
+            // reaching for something at that edge, doesn't throw it out again.
+            if (edgeLeave.push(beyond, towards < 0f, SystemClock.uptimeMillis())) {
                 // Visual position continues past the edge (unclamped) so there is no snap.
                 leaveToController(clampX(x) + (nx - x).coerceIn(-LEAVE_PX * 4, LEAVE_PX * 4),
                     clampY(y) + (ny - y).coerceIn(-LEAVE_PX * 4, LEAVE_PX * 4))
