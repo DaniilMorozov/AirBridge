@@ -32,16 +32,20 @@ namespace AirBridge
 
         private readonly List<Step> _steps;
         private readonly ContentControl _page = new();
-        private readonly StackPanel _footer = new() { Orientation = Orientation.Horizontal };
-        private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromSeconds(1) };
+        private readonly ContentControl _footer = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch, Focusable = false };
+        private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromSeconds(3) };
         private int _index;
+        private int _asked;          // the newest ShowPage: an older one that is still waiting for an answer gives up
+        private string _shown = "";  // what the page shows, so that it is only drawn again when that changed
+        private bool _checking;
 
         private static Brush Res(string key) => (Brush)Application.Current.FindResource(key);
 
         public SetupWindow()
         {
             Title = "Set Up AirBridge";
-            Width = 760; Height = 560;
+            var area = SystemParameters.WorkArea; // a small or strongly scaled screen gets a smaller window
+            Width = Math.Min(776, area.Width); Height = Math.Min(576, area.Height);
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = Res("AB.Background");
@@ -52,16 +56,20 @@ namespace AirBridge
             var root = new Grid { Margin = new Thickness(48, 40, 48, 28) };
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            root.Children.Add(_page);
-            var footerGrid = new Grid();
-            Grid.SetRow(footerGrid, 1);
-            _footer.HorizontalAlignment = HorizontalAlignment.Stretch;
-            footerGrid.Children.Add(_footer);
-            root.Children.Add(footerGrid);
+            root.Children.Add(new ScrollViewer { Content = _page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
+            _footer.Margin = new Thickness(0, 16, 0, 0);
+            Grid.SetRow(_footer, 1);
+            root.Children.Add(_footer);
             Content = root;
 
-            Loaded += (_, _) => { try { UiKit.Dark(this); } catch { } _ = ShowPage(); };
-            _refresh.Tick += (_, _) => { if (_index >= Slides.Length) _ = ShowPage(); };
+            UiKit.Dark(this); // before the window exists: later is too late for the dark title bar
+            Loaded += (_, _) => _ = ShowPage();
+            _refresh.Tick += async (_, _) =>
+            {
+                if (_index < Slides.Length || _checking) return;
+                _checking = true;
+                try { await ShowPage(onlyIfChanged: true); } catch (Exception ex) { Log.Warn($"setup: {ex.Message}"); } finally { _checking = false; }
+            };
             _refresh.Start();
             Closed += (_, _) => _refresh.Stop();
         }
@@ -126,13 +134,19 @@ namespace AirBridge
 
         // MARK: Pages
 
-        private async Task ShowPage()
+        /// <summary>Draws the current page. The answers it needs are collected first, so the page and its buttons change in one go.</summary>
+        private async Task ShowPage(bool onlyIfChanged = false)
         {
-            int total = Slides.Length + _steps.Count + 1;
-            if (_index < Slides.Length) _page.Content = SlidePage(_index);
-            else if (_index < Slides.Length + _steps.Count) _page.Content = await StepPage(_steps[_index - Slides.Length], _index - Slides.Length + 1);
-            else _page.Content = PairPage();
-            await BuildFooter(total);
+            int ask = ++_asked, index = _index, total = Slides.Length + _steps.Count + 1;
+            bool step = index >= Slides.Length && index < total - 1;
+            var state = step ? await _steps[index - Slides.Length].State() : StepState.Optional;
+            if (ask != _asked || index != _index) return; // another page was asked for meanwhile
+            string now = step ? $"{index} {state}" : index < Slides.Length ? $"{index}"
+                : $"{index} {App.Peers?.PairingUri} {string.Join(",", App.Peers?.Peers().Where(x => x.Platform == "android").Select(x => x.Name) ?? Array.Empty<string>())}";
+            if (onlyIfChanged && now == _shown) return;
+            _shown = now;
+            _page.Content = index < Slides.Length ? SlidePage(index) : step ? StepPage(_steps[index - Slides.Length], index - Slides.Length + 1, state) : PairPage();
+            _footer.Content = Footer(total, state);
         }
 
         private UIElement SlidePage(int i)
@@ -145,9 +159,8 @@ namespace AirBridge
             return p;
         }
 
-        private async Task<UIElement> StepPage(Step s, int n)
+        private UIElement StepPage(Step s, int n, StepState state)
         {
-            var state = await s.State();
             var p = new StackPanel();
             p.Children.Add(new TextBlock { Text = $"STEP {n} OF {_steps.Count}", FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Res("AB.MutedForeground") });
             var head = new DockPanel { Margin = new Thickness(0, 14, 0, 0), LastChildFill = true };
@@ -195,10 +208,9 @@ namespace AirBridge
             return p;
         }
 
-        private async Task BuildFooter(int total)
+        private UIElement Footer(int total, StepState state)
         {
-            _footer.Children.Clear();
-            var grid = new Grid { Width = 664 };
+            var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -221,7 +233,6 @@ namespace AirBridge
             }
             else if (_index < total - 1)
             {
-                var state = await _steps[_index - Slides.Length].State();
                 var next = state == StepState.Done ? PrimaryButton("Next") : QuietButton("Skip");
                 next.Click += async (_, _) => { _index++; await ShowPage(); };
                 right.Children.Add(next);
@@ -233,7 +244,7 @@ namespace AirBridge
                 right.Children.Add(done);
             }
             grid.Children.Add(right);
-            _footer.Children.Add(grid);
+            return grid;
         }
 
         private Border Chip(StepState s)
