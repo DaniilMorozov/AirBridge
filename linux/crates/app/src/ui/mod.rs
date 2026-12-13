@@ -423,6 +423,10 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
         });
         // Any Settings switch by name, and the clipboard filters.
         let (w, s, c) = (window.as_weak(), state.clone(), commands.clone());
+        let updates = crate::update::Updater::start(window.as_weak());
+        let (go, later) = (updates.clone(), updates.clone());
+        window.on_update_go(move || go.update());
+        window.on_update_later(move || later.later());
         window.on_set_flag(move |name, on| {
             let dir = net::store::default_dir();
             let mut st = crate::settings::load(&dir);
@@ -433,6 +437,9 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             #[cfg(target_os = "linux")]
             if name == "desktop_widgets" {
                 crate::widgets::set_shown(on);
+            }
+            if name == "update_check" {
+                if on { updates.look_now() } else { updates.later() }
             }
             if let Some(w) = w.upgrade() {
                 draw_switches(&w, &st);
@@ -761,6 +768,7 @@ thread_local! {
 fn draw_switches(w: &MainWindow, st: &crate::settings::Settings) {
     w.set_drop_dock(st.drop_dock);
     w.set_tidy(st.tidy);
+    w.set_update_check(st.update_check);
     w.set_phone_notifs(st.phone_notifs);
     w.set_phone_calls(st.phone_calls);
     w.set_iphone_alerts(st.iphone_alerts);

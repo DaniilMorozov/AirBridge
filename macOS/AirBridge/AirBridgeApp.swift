@@ -44,6 +44,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
 
         AppModel.shared.startObservingControlStatus()
         TipsWindow.shared.decide(usedBefore: !PeerStore.shared.all().isEmpty)
+        Updater.shared.start()
         PeerManager.shared.start()
         WakeLink.shared.refresh() // only while an iPhone is paired (§17)
         ClipboardSync.shared.start()
@@ -385,6 +386,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             if url.path == "/phone_route", let dev = q.first(where: { $0.name == "dev" })?.value {
                 CallAudio.shared.selectPhoneRoute(dev)
             }
+            // airbridge://debug/update_go - presses "Update" on the card of a new version.
+            if url.path == "/update_go" { Updater.shared.update() }
             // airbridge://debug/ignore_keys?secs=60 - keys from other devices do nothing here meanwhile (tests with real work open).
             if url.path == "/ignore_keys" { Injector.ignoreKeysUntil = Date().addingTimeInterval(Double(q.first(where: { $0.name == "secs" })?.value ?? "") ?? 60) }
             if url.path == "/drop_send", let peer, let f = q.first(where: { $0.name == "file" })?.value {
@@ -631,6 +634,7 @@ struct MenuView: View {
     @State private var showSettings = false
     @AppStorage(DropSettings.dockEnabledKey) private var dockEnabled = true
     @AppStorage(DropSettings.autoHideKey) private var autoHideCards = true
+    @AppStorage(Updater.checkKey) private var updateCheck = true
     @ObservedObject private var phoneNotifs = PhoneNotifCenter.shared
     @ObservedObject private var airWeb = AirWebWindow.shared
     @ObservedObject private var hud = TransferHUD.shared
@@ -668,6 +672,8 @@ struct MenuView: View {
             header
 
             renameRow
+
+            UpdateCard()
 
             if let session = airWeb.session { AirWebRunningRow(session: session) }
 
@@ -1129,6 +1135,9 @@ struct MenuView: View {
                              hint: "Hide their cards after 5 seconds", isOn: $autoHideCards)
                 .onChange(of: autoHideCards) { TransferHUD.shared.settingsChanged() }
             TransferCornerRow()
+            SettingToggleRow(icon: "arrow.down.circle", title: "Tell me about new versions",
+                             hint: "Looks when AirBridge starts. Nothing about you or this Mac is sent", isOn: $updateCheck)
+                .onChange(of: updateCheck) { updateCheck ? Updater.shared.look() : Updater.shared.later() }
             SettingToggleRow(icon: "power", title: "Open at login", hint: "Phones reconnect and screen time counts from the start",
                              isOn: Binding(get: { LoginItem.isOn }, set: { LoginItem.set($0) }))
             SettingActionRow(icon: "keyboard", title: "Tips and shortcuts", hint: "What AirBridge can do, and the keys for it",

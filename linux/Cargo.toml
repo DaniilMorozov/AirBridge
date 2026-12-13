@@ -32,7 +32,9 @@ serde_json = { version = "1", features = ["preserve_order"] }
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 thiserror = "2"
-p256 = { version = "0.13", features = ["ecdh"] }
+p256 = { version = "0.13", features = ["ecdh", "ecdsa", "pkcs8"] }
+# Updates from inside the app: one small HTTPS client, its certificates from the system.
+ureq = { version = "2", default-features = false, features = ["tls", "native-certs"] }
 hkdf = "0.12"
 hmac = "0.12"
 sha2 = "0.10"

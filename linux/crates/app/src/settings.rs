@@ -58,6 +58,9 @@ pub struct Settings {
     /// Calls answered here use this computer's speakers and microphone over Bluetooth (§13.4).
     #[serde(default = "yes")]
     pub talk_here: bool,
+    /// Look for a new version at the start.
+    #[serde(default = "yes")]
+    pub update_check: bool,
 }
 
 impl Settings {
@@ -77,6 +80,7 @@ impl Settings {
             "capture_keyboard" => &mut self.capture_keyboard,
             "home_shortcuts" => &mut self.home_shortcuts,
             "talk_here" => &mut self.talk_here,
+            "update_check" => &mut self.update_check,
             _ => return false,
         };
         *f = on;
@@ -114,6 +118,7 @@ impl Default for Settings {
             desktop_widgets: false,
             call_ring: 0,
             talk_here: true,
+            update_check: true,
         }
     }
 }
