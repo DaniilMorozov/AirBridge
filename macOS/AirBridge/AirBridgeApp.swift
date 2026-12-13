@@ -43,6 +43,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { SetupGuideWindow.shared.showIfFirstRun() } // #15
 
         AppModel.shared.startObservingControlStatus()
+        TipsWindow.shared.decide(usedBefore: !PeerStore.shared.all().isEmpty)
         PeerManager.shared.start()
         WakeLink.shared.refresh() // only while an iPhone is paired (§17)
         ClipboardSync.shared.start()
