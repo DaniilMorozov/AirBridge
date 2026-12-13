@@ -13,7 +13,7 @@ nonisolated enum DropSettings {
         UserDefaults.standard.object(forKey: dockEnabledKey) as? Bool ?? true
     }
     /// Hide finished transfer cards after a few seconds (off: cards stay until dismissed).
-    static var autoHideFinished: Bool { UserDefaults.standard.bool(forKey: autoHideKey) }
+    static var autoHideFinished: Bool { UserDefaults.standard.object(forKey: autoHideKey) as? Bool ?? true }
 
     static let cornerKey = "TransferCardsCorner"
     /// Where the transfer cards sit on screen.

@@ -351,7 +351,9 @@ namespace AirBridge.Input
                     if (res.Failure) throw new InvalidOperationException($"encoder error 0x{res.Code:X8}");
                     var sample = odb.Sample ?? made!;
                     Emit(sample, encodeMs);
-                    if (odb.Sample != null && !ReferenceEquals(odb.Sample, made)) odb.Sample.Dispose();
+                    // Only a sample Media Foundation made is ours to let go of here. Ours comes back in another wrapper around the
+                    // same memory: letting go of both freed it twice, and a minute of mirroring ended in a crash.
+                    if (_providesSamples) odb.Sample?.Dispose();
                 }
                 finally { made?.Dispose(); }
             }
