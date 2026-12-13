@@ -7,6 +7,7 @@ import UserNotifications
 @MainActor enum TransferUI {
     static func update(_ s: TransferStatus) {
         AppModel.shared.updateTransfer(s)
+        LongSend.update(s)
     }
 
     static func receivedFiles(_ urls: [URL], from peer: String) {

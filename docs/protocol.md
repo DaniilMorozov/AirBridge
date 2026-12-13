@@ -1382,3 +1382,28 @@ S→K {"t":"unlock_result","id":"3f1c…","ok":true}
 - The computer side only offers Touch ID when the phone is locked and set up, offers it the moment the cursor crosses onto
   a locked device (no menu), and backs off after a failed read so it can never push the computer's own Touch ID — which
   macOS shares across the whole system — into a lockout. A wet-finger or lockout is reported to the user in words.
+
+
+## 17. Waking an iPhone over Bluetooth
+
+iOS suspends an app seconds after it leaves the screen, and its sockets with it. A Bluetooth subscription survives that: iOS
+starts the app for about ten seconds when a subscribed characteristic changes. A computer that has an iPhone among its paired
+devices runs this GATT service and advertises its UUID; the iPhone (switch "Reach this iPhone when AirBridge is closed", off
+by default) scans for it, connects and stays subscribed.
+
+| UUID | Properties | Value |
+|---|---|---|
+| `A17B0017-6E0B-4B52-9C1E-5D2A61B0E001` | service | |
+| `…E002` | read | the computer's tag |
+| `…E003` | write | the iPhone's tag, written right after connecting |
+| `…E004` | notify | one byte, changed whenever something is waiting |
+
+- A **tag** is the first 16 bytes of SHA-256(`"airbridge-wake|"` + device id). The iPhone leaves a computer whose tag matches
+  none of its paired devices and doesn't connect to it again; a computer ignores an unknown phone tag.
+- Nothing else goes over Bluetooth. A signal carries no content and proves nothing: the iPhone just connects over Wi-Fi with
+  the usual handshake (§3), so a forged one costs it a moment of battery and no more.
+- The computer holds for an iPhone that is not connected: the newest `clip` (only the last one), files the user sent to it, and which
+  notifications arrived meanwhile (posted with `alert` when it connects). It signals at most every 5 s and hands these over
+  after the iPhone's session is ready.
+- Before iOS suspends it the iPhone closes its sessions with `bye` reason `sleep`, so the computer knows at once and holds things
+  instead of sending them into a connection that no longer answers.

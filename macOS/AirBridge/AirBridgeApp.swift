@@ -44,6 +44,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
 
         AppModel.shared.startObservingControlStatus()
         PeerManager.shared.start()
+        WakeLink.shared.refresh() // only while an iPhone is paired (§17)
         ClipboardSync.shared.start()
         ShareInbox.purgeStale()
         DropItems.purgeStale()
@@ -753,6 +754,19 @@ struct MenuView: View {
     /// Connected Android phones (whether or not their AirBridge can show its screen yet).
     private var connectedPhones: [PeerInfo] { model.readyPeers.filter { $0.platform == "android" } }
 
+    /// Files for an iPhone. One that is asleep is woken and collects them (§17).
+    private func sendFiles(to d: DeviceRow) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.prompt = "Send"
+        panel.message = "Send to \(d.name)"
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        if !d.connected { model.notice("\(d.name) gets it as soon as it wakes up") }
+        WakeLink.shared.holdFiles(panel.urls, for: d.id, cleanup: nil)
+    }
+
     /// Mirror [p], or explain why it can't be mirrored yet (an older AirBridge on the phone).
     private func mirror(_ p: PeerInfo) {
         if PhoneMirrorHub.canMirror(p) || ProMirrorHub.isSetUp(p.id) { PhoneMirrorWindows.shared.show(p) }
@@ -981,6 +995,14 @@ struct MenuView: View {
             Menu {
                 if let pc = model.readyPeers.first(where: { $0.id == d.id && PhoneMirrorHub.canShowScreen($0) }) {
                     Button("Show Screen") { PhoneMirrorWindows.shared.show(pc) } // see and control it (#18)
+                    Divider()
+                }
+                if d.plat == "ios" {
+                    if d.connected || WakeLink.shared.reachable().contains(d.id) { Button("Send Files…") { sendFiles(to: d) } }
+                    // Apple's own app mirrors an iPhone better than any other can, when it is set up.
+                    if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.ScreenContinuity") {
+                        Button("Open iPhone Mirroring") { NSWorkspace.shared.openApplication(at: url, configuration: .init()) }
+                    }
                     Divider()
                 }
                 if let phone = connectedPhones.first(where: { $0.id == d.id }) {

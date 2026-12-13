@@ -56,6 +56,8 @@ nonisolated final class PeerManager: @unchecked Sendable {
     private var pathMonitor: NWPathMonitor?
     private var pathSignature: String?
     private var started = false
+    /// The app left the screen and said goodbye: nothing dials until it is back (or woken, §17).
+    private var asleep = false
     /// A device an extension of ours is talking to right now (the screen broadcast): the app must not dial it.
     private var held: String?
 
@@ -93,10 +95,21 @@ nonisolated final class PeerManager: @unchecked Sendable {
     func appBecameActive() {
         queue.async { [self] in
             guard started else { return }
+            asleep = false
             discovery.restart()
             for c in connectors.values { c.kick(resetBackoff: true) }
             for id in outboundIds where PeerStore.shared.hasKey(id) && connectors[id] == nil { connector(for: id).kick() }
             publishUI()
+        }
+    }
+
+    /// iOS is about to suspend the app: say goodbye, so the other devices know at once and hold what they have for later
+    /// instead of sending it into a connection that no longer answers.
+    func sleep() {
+        queue.async { [self] in
+            guard started else { return }
+            asleep = true
+            for s in ready.values { s.close(bye: "sleep") }
         }
     }
 
@@ -120,7 +133,7 @@ nonisolated final class PeerManager: @unchecked Sendable {
         }
     }
 
-    fileprivate func isHeld(_ id: String) -> Bool { held == id }
+    fileprivate func isHeld(_ id: String) -> Bool { asleep || held == id }
 
     // MARK: Sending (any thread)
 

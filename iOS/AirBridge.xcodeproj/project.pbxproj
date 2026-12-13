@@ -580,6 +580,7 @@
 				INFOPLIST_FILE = AirBridge/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AirBridge;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "So your computers can wake AirBridge for a moment when something is waiting for this iPhone.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "To unlock your Android phone from here, after checking it is you.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Only to read the pairing code on your computer's screen. Nothing is recorded or saved.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AirBridge finds your computers and phones on this network and talks to them directly.";
@@ -625,6 +626,7 @@
 				INFOPLIST_FILE = AirBridge/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AirBridge;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "So your computers can wake AirBridge for a moment when something is waiting for this iPhone.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "To unlock your Android phone from here, after checking it is you.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Only to read the pairing code on your computer's screen. Nothing is recorded or saved.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AirBridge finds your computers and phones on this network and talks to them directly.";
