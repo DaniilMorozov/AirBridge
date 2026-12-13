@@ -63,7 +63,8 @@ nonisolated final class InputInterceptor: @unchecked Sendable {
             let on = Msg.bool(msg["on"]) ?? false, holder = msg["for"] as? String
             Controller.shared.perform { Controller.shared.keyboardHere(peer: peer, holder: on ? holder : nil) }
         case "ctl_ack":
-            Controller.shared.perform { Controller.shared.remoteAck(peer: peer) }
+            let shared = Msg.bool(msg["shared"]) ?? false
+            Controller.shared.perform { shared ? Controller.shared.remoteShared(peer: peer) : Controller.shared.remoteAck(peer: peer) }
         case "ctl_enter":
             Controller.shared.perform { Controller.shared.peerTookOver(peer) }
             DispatchQueue.main.async { TipsWindow.shared.showFirstTime() }
