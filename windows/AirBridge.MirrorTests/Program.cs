@@ -144,7 +144,7 @@ Frame Deliver(FakePlatform p, FakeHost h, double advance = 0.016) { h.Clock += a
 { // an ack from another peer is ignored
     var (core, p, h) = Started(); h.Sinks.Add("other");
     for (int i = 0; i < 12; i++) Deliver(p, h);
-    core.Handle("other", "mirror_ack", Ack(long.MaxValue));
+    core.Handle("other", "mirror_ack", Ack(1L << 52));
     Deliver(p, h);
     Check("an ack from someone else frees nothing", p.Encoder!.Encoded.Count == 12);
 }
@@ -164,8 +164,8 @@ Frame Deliver(FakePlatform p, FakeHost h, double advance = 0.016) { h.Clock += a
     // cut once, then recover
     h.Clock += 1; p.OnFrame!(new Frame()); h.Clock += 0.4; core.Handle("phone", "mirror_ack", Ack(p.Encoder.Encoded.Last()));
     Check("a cut happened", p.Encoder.Bitrates.Count == 1 && p.Encoder.Bitrates[0] == 6_000_000);
-    h.Clock += 0.02; core.Handle("phone", "mirror_ack", Ack(long.MaxValue)); // keep acks flowing
-    for (int i = 0; i < 260; i++) { h.Clock += 0.1; core.Tick(); h.Clock += 0.01; core.Handle("phone", "mirror_ack", Ack(long.MaxValue)); } // a healthy sink: ack 10 ms after each frame
+    h.Clock += 0.02; core.Handle("phone", "mirror_ack", Ack(1L << 52)); // keep acks flowing
+    for (int i = 0; i < 260; i++) { h.Clock += 0.1; core.Tick(); h.Clock += 0.01; core.Handle("phone", "mirror_ack", Ack(1L << 52)); } // a healthy sink: ack 10 ms after each frame
     Check("healthy streaming raises the bitrate in 20% steps", p.Encoder.Bitrates.Count > 1 && p.Encoder.Bitrates[1] == 7_200_000);
     Check("it never goes above the request", p.Encoder.Bitrates.All(b => b <= 8_000_000) && p.Encoder.Bitrates.Last() == 8_000_000);
 }
