@@ -271,6 +271,7 @@ internal fun SettingsScreen(tab: Boolean, onBack: () -> Unit, onOpenLinkDebug: (
             AbCard {
                 InfoRow(title = stringResource(R.string.about_version, BuildConfig.VERSION_NAME), subtitle = stringResource(R.string.about_sub),
                     modifier = Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenLinkDebug() }) })
+                com.shazan.airbridge.update.UpdateSwitch()
             }
             Spacer(Modifier.height(Dimens.xl))
         }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_ready">AirBridge %1$s est prêt</string>
+    <string name="upd_loading">Téléchargement d\'AirBridge %1$s</string>
+    <string name="upd_installing">Installation d\'AirBridge %1$s</string>
+    <string name="upd_failed">La mise à jour n\'a pas marché</string>
+    <string name="upd_go">Mettre à jour (%1$s)</string>
+    <string name="upd_later">Pas maintenant</string>
+    <string name="upd_again">Réessayer</string>
+    <string name="upd_no_net">Pas de connexion au téléchargement. Réessayez dans un instant.</string>
+    <string name="upd_wrong">Le téléchargement était incomplet ou non authentique, il a été supprimé.</string>
+    <string name="upd_no_room">Il n\'y a pas assez de place sur ce téléphone.</string>
+    <string name="upd_no_install">Android ne l\'a pas installé. Votre version actuelle continue de marcher.</string>
+    <string name="upd_switch">Me signaler les nouvelles versions</string>
+    <string name="upd_switch_sub">Vérifie une fois au démarrage d\'AirBridge. Rien sur vous ni sur ce téléphone n\'est envoyé.</string>
+</resources>

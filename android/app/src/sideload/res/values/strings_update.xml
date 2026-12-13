@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upd_ready">AirBridge %1$s is ready</string>
+    <string name="upd_loading">Getting AirBridge %1$s</string>
+    <string name="upd_installing">Installing AirBridge %1$s</string>
+    <string name="upd_failed">The update didn\'t work</string>
+    <string name="upd_go">Update (%1$s)</string>
+    <string name="upd_later">Not now</string>
+    <string name="upd_again">Try again</string>
+    <string name="upd_no_net">No connection to the download. Try again in a moment.</string>
+    <string name="upd_wrong">The download was not complete or not genuine, so it was thrown away.</string>
+    <string name="upd_no_room">There isn\'t enough room on this phone.</string>
+    <string name="upd_no_install">Android didn\'t install it. Your current version keeps working.</string>
+    <string name="upd_switch">Tell me about new versions</string>
+    <string name="upd_switch_sub">Looks once when AirBridge starts. Nothing about you or this phone is sent.</string>
+</resources>

@@ -1453,7 +1453,7 @@ S→K {"t":"unlock_result","id":"3f1c…","ok":true}
   that is up), `rejected` (the credential was entered but the lock refused it — e.g. the user changed it), `replay_failed`,
   `service_off` (the accessibility service is off), `already_open`, `failed`. On `ok` the lock is open.
 - The computer side only offers Touch ID when the phone is locked and set up, offers it the moment the cursor crosses onto
-  a locked device (no menu), and backs off after a failed read so it can never push the computer's own Touch ID — which
+  a locked device (no menu), its own cursor or one passing on through it (§8.6), and backs off after a failed read so it can never push the computer's own Touch ID — which
   macOS shares across the whole system — into a lockout. A wet-finger or lockout is reported to the user in words.
 
 

@@ -76,6 +76,7 @@ dependencies {
     implementation(libs.androidx.fragment) // Nearby asks for 1.1, too old for the activity library's permission requests
 
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303") // Android's own is an empty shell in unit tests
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
