@@ -72,7 +72,8 @@ private fun QrImage(text: String, size: androidx.compose.ui.unit.Dp) {
     val bmp = remember(text) {
         val m = com.google.zxing.qrcode.QRCodeWriter().encode(
             text, com.google.zxing.BarcodeFormat.QR_CODE, 600, 600,
-            mapOf(com.google.zxing.EncodeHintType.MARGIN to 2),
+            mapOf(com.google.zxing.EncodeHintType.MARGIN to 2,
+                com.google.zxing.EncodeHintType.ERROR_CORRECTION to com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.L), // fewer, larger squares: read from further away
         )
         val px = IntArray(m.width * m.height) { i -> if (m.get(i % m.width, i / m.width)) android.graphics.Color.BLACK else android.graphics.Color.WHITE }
         android.graphics.Bitmap.createBitmap(px, m.width, m.height, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()

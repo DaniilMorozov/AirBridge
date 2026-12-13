@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -14,6 +15,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -73,6 +75,8 @@ import com.shazan.airbridge.ui.theme.Dimens
 import com.shazan.airbridge.ui.theme.PrimaryButton
 import com.shazan.airbridge.ui.theme.SecondaryButton
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -95,6 +99,7 @@ fun QrScannerScreen(onCancel: () -> Unit, onPair: (String) -> Boolean) {
     val preview = remember { Preview.Builder().build() }
     val capture = remember { ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build() }
     val cameraHolder = remember { arrayOfNulls<Camera>(1) }
+    val viewHolder = remember { arrayOfNulls<PreviewView>(1) }
     val analyzerHolder = remember { arrayOfNulls<QrCodeAnalyzer>(1) }
     var note by remember { mutableStateOf<QrKind?>(null) }
     var torch by remember { mutableStateOf(false) }
@@ -122,12 +127,13 @@ fun QrScannerScreen(onCancel: () -> Unit, onPair: (String) -> Boolean) {
                 val max = cam?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f
                 if (cam != null && max > 1f) { cam.cameraControl.setZoomRatio(r.coerceIn(1f, max)); true } else false
             },
+            focus = { seen -> viewHolder[0]?.let { v -> v.post { cameraHolder[0]?.focusOn(v, v.width * seen.at.x, v.height * seen.at.y) } } },
             onCodes = { codes -> ContextCompat.getMainExecutor(ctx).execute { handle(codes, false) } },
         )
         analyzerHolder[0] = analyzer
         ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
             .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(
-                ResolutionStrategy(android.util.Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build())
+                ResolutionStrategy(android.util.Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build())
             .build()
             .also { it.setAnalyzer(executor, analyzer) }
     }
@@ -136,11 +142,7 @@ fun QrScannerScreen(onCancel: () -> Unit, onPair: (String) -> Boolean) {
     fun decode(load: () -> Bitmap?) {
         executor.execute {
             val codes = try {
-                load()?.let { b ->
-                    val px = IntArray(b.width * b.height)
-                    b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
-                    QrReader().read(px, b.width, b.height).texts
-                }
+                load()?.let { b -> QrReader().read(if (b.config == Bitmap.Config.ARGB_8888) b else b.copy(Bitmap.Config.ARGB_8888, false)).texts }
             } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
             ContextCompat.getMainExecutor(ctx).execute { busy = false; handle(codes ?: emptyList(), true) }
         }
@@ -185,6 +187,12 @@ fun QrScannerScreen(onCancel: () -> Unit, onPair: (String) -> Boolean) {
         AndroidView(
             factory = { c ->
                 val view = PreviewView(c)
+                viewHolder[0] = view
+                // Touch anything to focus on it.
+                view.setOnTouchListener { v, e ->
+                    if (e.action == MotionEvent.ACTION_UP) { cameraHolder[0]?.focusOn(view, e.x, e.y); v.performClick() }
+                    true
+                }
                 preview.setSurfaceProvider(view.surfaceProvider)
                 providerFuture.addListener({
                     try {
@@ -192,6 +200,9 @@ fun QrScannerScreen(onCancel: () -> Unit, onPair: (String) -> Boolean) {
                             val cam = providerFuture.get().bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis, capture)
                             cameraHolder[0] = cam
                             hasTorch = cam.cameraInfo.hasFlashUnit()
+                            cam.darker()
+                            // Straight to what is in the frame, instead of waiting for the camera to choose.
+                            view.post { cam.focusOn(view, view.width / 2f, view.height / 2f) }
                         }
                     } catch (_: Exception) {
                         Toast.makeText(c, c.getString(R.string.camera_unavailable), Toast.LENGTH_SHORT).show()
@@ -289,6 +300,21 @@ private fun ScanNote(kind: QrKind, onAgain: () -> Unit) {
             }
         }
     }
+}
+
+/** Codes are mostly on glowing screens: a little darker keeps the white from swallowing the black, and a shorter exposure smears less. */
+private fun Camera.darker() {
+    val e = cameraInfo.exposureState
+    if (!e.isExposureCompensationSupported || e.exposureCompensationStep.toFloat() <= 0f) return
+    cameraControl.setExposureCompensationIndex((-1f / e.exposureCompensationStep.toFloat()).roundToInt().coerceIn(e.exposureCompensationRange.lower, 0))
+}
+
+/** Focus and set the brightness for one place in the picture, then leave it to the camera again after 2 seconds. */
+private fun Camera.focusOn(view: PreviewView, x: Float, y: Float) {
+    if (view.width == 0) return
+    val action = FocusMeteringAction.Builder(view.meteringPointFactory.createPoint(x, y))
+        .setAutoCancelDuration(2, TimeUnit.SECONDS).build()
+    try { if (cameraInfo.isFocusMeteringSupported(action)) cameraControl.startFocusAndMetering(action) } catch (_: Exception) {}
 }
 
 /** The longest side a still is read at: plenty for a dense code, and a 50-megapixel photo doesn't fill the memory. */
