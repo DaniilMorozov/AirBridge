@@ -188,7 +188,7 @@ nonisolated final class Controller: @unchecked Sendable {
                     hop(to: to, out: edge, rel: rel ?? 0.5, sendLeave: false)
                 } else {
                     // The device beyond that edge isn't connected to this Mac: stay where we were.
-                    ControlStatus.shared.showNotice("The device on that side isn't connected to this Mac")
+                    ControlStatus.shared.showNotice(tr("The device on that side isn't connected to this Mac"))
                     hop(to: peer, out: edge.opposite, rel: rel ?? 0.5, sendLeave: false, again: true)
                 }
                 return

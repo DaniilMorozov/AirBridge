@@ -348,7 +348,7 @@ private struct DevicePicker: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                chip("All devices", id: nil)
+                chip(tr("Every device together"), id: nil)
                 ForEach(center.notifDevices, id: \.id) { d in chip(d.name, id: d.id) }
             }
         }
@@ -551,7 +551,7 @@ private struct NotifRow: View {
                 }
                 .buttonStyle(.plain)
                 .opacity(hovering ? 1 : 0)
-                .help("Don't show this exact notification on this Mac again (it still shows on the phone)")
+                .help(tr("Don't show this exact notification on this Mac again (it still shows on the phone)"))
                 .accessibilityLabel(tr("Don't show this again"))
                 Button { center.dismiss(n) } label: {
                     Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.secondary)
@@ -714,7 +714,7 @@ private struct BlockedSection: View {
                 Button { withAnimation(.easeOut(duration: 0.2)) { open.toggle() } } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "eye.slash").font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.secondary)
-                        Text("Blocked on this Mac").font(.system(size: 12.5, weight: .medium))
+                        Text(tr("Blocked on this Mac")).font(.system(size: 12.5, weight: .medium))
                         Text("\(center.blocks.count)").font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.tertiary).monospacedDigit()
                         Spacer()
                         Image(systemName: "chevron.down").font(.system(size: 9.5, weight: .bold)).foregroundStyle(Ink.tertiary)

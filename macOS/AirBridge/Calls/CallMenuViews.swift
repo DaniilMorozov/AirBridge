@@ -69,7 +69,7 @@ struct RingModeSetting: View {
             }
             .frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 5) {
-                Text("Ring on this Mac").font(.callout)
+                Text(tr("Ring on this Mac")).font(.callout)
                 // Three-way switch: the highlight slides between choices.
                 HStack(spacing: 2) {
                     ForEach([RingMode.smart, .always, .never], id: \.rawValue) { m in

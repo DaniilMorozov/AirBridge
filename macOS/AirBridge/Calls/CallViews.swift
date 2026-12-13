@@ -58,7 +58,7 @@ import SwiftUI
     }
 
     var audioCaption: String {
-        if route == .mac { return "This Mac" }
+        if route == .mac { return tr("This Mac") }
         if let r = phoneRoute { return RouteText.name(r, phoneName: phoneName) }
         return call.speaker ? tr("Speaker") : phoneName
     }

@@ -47,7 +47,7 @@ final class Updater: ObservableObject {
             state = .ready
             let c = UNMutableNotificationContent()
             c.title = tr("AirBridge {0} is ready", r.version)
-            c.body = "Open AirBridge in the menu bar to update. It takes a moment."
+            c.body = tr("Open AirBridge to update. It takes a moment.")
             try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "airbridge-update", content: c, trigger: nil))
         }
     }
@@ -89,7 +89,7 @@ final class Updater: ObservableObject {
             } catch let e as URLError where e.code == .cancelled { state = .none
             } catch Trouble.wrong { state = .failed(tr("The download was not complete or not genuine, so it was thrown away."))
             } catch Trouble.place(let why) { state = .failed(why)
-            } catch let e as CocoaError where e.code == .fileWriteOutOfSpace { state = .failed("There isn't enough room on this Mac.")
+            } catch let e as CocoaError where e.code == .fileWriteOutOfSpace { state = .failed(tr("There isn't enough room on this Mac."))
             } catch { NSLog("[AirBridge] update: %@", "\(error)"); state = .failed(error is URLError ? "No connection to the download. Try again in a moment." : "It couldn't be put in place. Your current version keeps working.") }
         }
     }

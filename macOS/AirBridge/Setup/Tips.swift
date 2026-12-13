@@ -72,10 +72,10 @@ private struct Topic: Identifiable {
             Tip(tr("Come back from anywhere"), "esc esc esc", tr("Quickly, one after the other.")),
             Tip(tr("Any keyboard works"), nil, "Went through the PC to the phone? Both keyboards type on the phone. Move the PC's own mouse and its keyboard is back there."),
             Tip(tr("Choose the sides"), nil, "Displays in AirBridge's menu. Two devices can share a side; pull the end of a tile to divide it."),
-            Tip(tr("Hold on to things"), nil, "With the button held the pointer stays, so a selection or a screenshot can go right up to the edge."),
+            Tip(tr("Hold on to things"), nil, tr("With the mouse button held the pointer stays, so a selection can go right up to the edge.")),
         ]),
         Topic(icon: "iphone", title: tr("Your phone from this keyboard"),
-              intro: "With the pointer on your Android phone, the keyboard is the phone's too. Click a text field and just type.", tips: [
+              intro: tr("With the pointer on the phone, the keyboard is the phone's too. Tap a text field and just type."), tips: [
             Tip(tr("Home"), "⌘", tr("Tap the left one on its own."), pc: "Win", pcMore: tr("Tap it on its own.")),
             Tip(tr("Back"), "esc", pc: "Esc|Alt ←"),
             Tip(tr("Open apps"), "⌫", tr("While you aren't typing. F3 works too."), pc: "Win Tab"),
@@ -98,7 +98,7 @@ private struct Topic: Identifiable {
             Tip(tr("A part of the screen"), "⌃ ⇧ ⌘ 4", tr("Straight to the clipboard, so you can paste it on the phone.")),
             Tip(tr("From an Android phone by itself"), nil, tr("Switch on Typing & Clipboard in AirBridge on the phone.")),
             Tip(tr("From an iPhone"), nil, tr("Open AirBridge on it, or use its keyboard or Back Tap.")),
-            Tip(tr("Keep something back"), nil, "Clipboard filters: text that fits a rule is never sent. Passwords from password managers never are."),
+            Tip(tr("Keep something back"), nil, tr("AirBridge › Clipboard: text that fits a filter is never sent.")),
         ]),
         Topic(icon: "paperplane", title: tr("Send files"),
               intro: tr("Straight over your own Wi-Fi, at full speed, no size limit."), tips: [
@@ -108,7 +108,7 @@ private struct Topic: Identifiable {
             Tip(tr("To a device without AirBridge"), nil, tr("AirWeb shows a code. Any phone or computer opens it in its browser.")),
         ]),
         Topic(icon: "rectangle.on.rectangle", title: tr("See a screen, take a call"),
-              intro: "Other devices in a window on this Mac.", tips: [
+              intro: tr("Other devices in a window on this Mac."), tips: [
             Tip(tr("The phone's screen"), nil, tr("The … next to it › Mirror Screen. Click, type and scroll in it.")),
             Tip(tr("Another computer's screen"), nil, tr("The … next to it › Show Screen.")),
             Tip(tr("Notifications"), nil, tr("Answer, reply or clear them here; they go from the phone too.")),

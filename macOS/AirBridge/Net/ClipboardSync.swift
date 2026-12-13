@@ -141,7 +141,7 @@ import CryptoKit
             if data == nil, let tiff { data = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) }
             guard let data, !data.isEmpty else { return }
             guard data.count <= Proto.clipImageMaxBytes else {
-                await MainActor.run { ClipboardSync.shared.notice("That image is too big to sync (over 25 MB)") }
+                await MainActor.run { ClipboardSync.shared.notice(tr("That image is too big to sync (over 25 MB)")) }
                 return
             }
             let h = Data(SHA256.hash(data: data))

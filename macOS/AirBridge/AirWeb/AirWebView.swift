@@ -71,7 +71,7 @@ struct AirWebView: View {
                 }
                 linkRow(link)
                 shortLinkRow
-                Text("Scan this with a camera and open the link. Everyone who joins shares the same files. All devices must be on the same Wi-Fi.")
+                Text(tr("Scan or open this on a phone or computer on the same Wi-Fi. No app needed."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -213,7 +213,7 @@ struct AirWebView: View {
 
     private func offeredSection(now: Date) -> some View {
         VStack(alignment: .leading, spacing: Theme.sm) {
-            SectionHeader(title: "Shared by this Mac")
+            SectionHeader(title: tr("Shared by this Mac"))
             card {
                 if session.offered.isEmpty {
                     emptyRow("Nothing added", "Everyone connected can add files too. Add some here to share them.")

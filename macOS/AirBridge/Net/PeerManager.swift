@@ -588,7 +588,7 @@ nonisolated final class OutboundConnector: @unchecked Sendable {
             case .needsPairing:
                 stop("Pairing required. Pair again from Connect to host…", wasPairing: true)
             case .pairFailed("cancelled"):
-                stop("Pairing cancelled", wasPairing: true)
+                stop(tr("Pairing cancelled"), wasPairing: true)
             case .pairFailed(let reason):
                 let text: String
                 switch reason {
@@ -602,7 +602,7 @@ nonisolated final class OutboundConnector: @unchecked Sendable {
             case .badHost(let why):
                 if wasPairing { stop(why, wasPairing: true) } else { status = why; scheduleRetry() }
             case .busy, .network:
-                if wasPairing { stop("Could not reach the device", wasPairing: true) } else { scheduleRetry() }
+                if wasPairing { stop(tr("Could not reach that device."), wasPairing: true) } else { scheduleRetry() }
             }
             return
         }

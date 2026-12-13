@@ -156,7 +156,7 @@ nonisolated enum DropItems {
     static var screenshotFolder: URL {
         let loc = UserDefaults(suiteName: "com.apple.screencapture")?.string(forKey: "location")
         let path = (loc.map { ($0 as NSString).expandingTildeInPath }) ?? ""
-        return path.isEmpty ? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(tr("Desktop")) : URL(fileURLWithPath: path)
+        return path.isEmpty ? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop") : URL(fileURLWithPath: path)
     }
 
     /// A short-lived file that could not be copied: what is still reachable. First the picture on the pasteboard, if any;
