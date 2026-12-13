@@ -152,7 +152,7 @@ namespace AirBridge.AirWeb
             var t = new string((raw ?? "").Where(c => c >= ' ' && c != '\u007f' && c != '\u2028' && c != '\u2029').ToArray());
             t = System.Text.RegularExpressions.Regex.Replace(t, @"\s+", " ").Trim();
             if (t.Length > 40) t = t[..40].TrimEnd();
-            return t.Length == 0 ? "Browser" : t;
+            return t.Length == 0 ? Words.T("Browser") : t;
         }
 
         /// <summary>A short fingerprint of the pool: the page sends it back to skip an unchanged list.</summary>

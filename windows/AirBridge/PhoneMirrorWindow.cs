@@ -58,7 +58,7 @@ namespace AirBridge
         private readonly TextBlock _title = new(), _sub = new(), _hint = new();
         private readonly StackPanel _center = new() { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         private readonly Border _hintPill = new();
-        private readonly Button _retry = new() { Content = "Try Again" };
+        private readonly Button _retry = new() { Content = Words.T("Try Again") };
         private readonly Border _bar = new();
         private readonly Ellipse _pointer = new() { Width = 22, Height = 22, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
         private readonly Canvas _pointerLayer = new() { IsHitTestVisible = false };
@@ -165,21 +165,21 @@ namespace AirBridge
             bg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             bg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var left = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 0, 0, 0) };
-            left.Children.Add(BarButton("", "Close", Close));
-            left.Children.Add(BarButton("", "Minimise", () => WindowState = WindowState.Minimized));
-            _maxButton = BarButton("\uE740", "Maximise", ToggleMaximize);
+            left.Children.Add(BarButton("", Words.T("Close"), Close));
+            left.Children.Add(BarButton("", Words.T("Minimise"), () => WindowState = WindowState.Minimized));
+            _maxButton = BarButton("\uE740", Words.T("Maximise"), ToggleMaximize);
             left.Children.Add(_maxButton);
             var name = new TextBlock { Text = _peer.Name, Foreground = new SolidColorBrush(Color.FromRgb(0xB0, 0xB0, 0xB5)), FontSize = 12, FontWeight = FontWeights.Medium,
                 VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
             Grid.SetColumn(name, 1);
             var right = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 6, 0) };
             if (PhoneMirrorHub.IsComputer(_peer))
-                right.Children.Add(BarButton("\uE765", "Keyboard", ShowKeyboardMenu));
+                right.Children.Add(BarButton("\uE765", Words.T("Keyboard"), ShowKeyboardMenu));
             else if (_peer.Platform != "ios") // a computer has its own; these are an Android phone's
             {
-                right.Children.Add(BarButton("", "Back", () => SendAction("back")));
-                right.Children.Add(BarButton("", "Home", () => SendAction("home")));
-                right.Children.Add(BarButton("", "Recent apps", () => SendAction("recents")));
+                right.Children.Add(BarButton("", Words.T("Back"), () => SendAction("back")));
+                right.Children.Add(BarButton("", Words.T("Home"), () => SendAction("home")));
+                right.Children.Add(BarButton("", Words.T("Recent apps"), () => SendAction("recents")));
             }
             Grid.SetColumn(right, 2);
             bg.Children.Add(left); bg.Children.Add(name); bg.Children.Add(right);
@@ -300,15 +300,15 @@ namespace AirBridge
             _sub.Visibility = Visibility.Visible;
             switch (s.Phase)
             {
-                case PhoneMirrorPhase.Connecting: _title.Text = $"Connecting to {_peer.Name}…"; _sub.Visibility = Visibility.Collapsed; break;
-                case PhoneMirrorPhase.WaitingForConsent: _title.Text = "Allow on your phone"; _sub.Text = $"Tap Allow on {_peer.Name} to show its screen here."; break;
+                case PhoneMirrorPhase.Connecting: _title.Text = Words.T("Connecting to {0}…", _peer.Name); _sub.Visibility = Visibility.Collapsed; break;
+                case PhoneMirrorPhase.WaitingForConsent: _title.Text = Words.T("Allow on your phone"); _sub.Text = Words.T("Tap Allow on {0} to show its screen here.", _peer.Name); break;
                 case PhoneMirrorPhase.Streaming:
-                    if (s.Locked) { _title.Text = "Phone is locked"; _sub.Text = $"Unlock {_peer.Name} to continue."; }
-                    else if (!s.HasPicture) { _title.Text = "Starting…"; _sub.Visibility = Visibility.Collapsed; }
+                    if (s.Locked) { _title.Text = Words.T("Phone is locked"); _sub.Text = Words.T("Unlock {0} to continue.", _peer.Name); }
+                    else if (!s.HasPicture) { _title.Text = Words.T("Starting…"); _sub.Visibility = Visibility.Collapsed; }
                     else overlay = false;
                     break;
                 case PhoneMirrorPhase.Stopped:
-                    _title.Text = s.StopText ?? "Stopped"; _sub.Visibility = Visibility.Collapsed; _retry.Visibility = Visibility.Visible;
+                    _title.Text = s.StopText ?? Words.T("Stopped"); _sub.Visibility = Visibility.Collapsed; _retry.Visibility = Visibility.Visible;
                     break;
             }
             _center.Visibility = overlay ? Visibility.Visible : Visibility.Collapsed;
@@ -322,7 +322,7 @@ namespace AirBridge
         {
             string? text = transient;
             if (text == null && _state.Phase == PhoneMirrorPhase.Streaming && _state.HasPicture && !_state.Control && !_state.Locked && _peer.Platform != "ios")
-                text = "Turn on AirBridge Universal Control on the phone to control it";
+                text = Words.T("Turn on AirBridge Universal Control on the phone to control it");
             _hint.Text = text ?? "";
             _hintPill.Visibility = text == null ? Visibility.Collapsed : Visibility.Visible;
         }
@@ -491,10 +491,10 @@ namespace AirBridge
                     {
                         StopCapture();
                         _keysSuspended = true;
-                        Flash("Keyboard given back to this PC. Click the screen to capture it again.");
+                        Flash(Words.T("Keyboard given back to this PC. Click the screen to capture it again."));
                     }));
-                if (c.Ok) { _capture = c; Flash($"Every key goes to {_peer.Name}. Esc three times leaves full screen."); }
-                else { c.Dispose(); Flash("Couldn't capture the keyboard; shortcuts stay on this PC."); }
+                if (c.Ok) { _capture = c; Flash(Words.T("Every key goes to {0}. Esc three times leaves full screen.", _peer.Name)); }
+                else { c.Dispose(); Flash(Words.T("Couldn't capture the keyboard; shortcuts stay on this PC.")); }
             }
             else if (!want && _capture != null) StopCapture();
         }
@@ -519,7 +519,7 @@ namespace AirBridge
                 if (_escapes.Count >= 3)
                 {
                     _escapes.Clear();
-                    Dispatcher.BeginInvoke(() => { if (_full) ToggleFull(); Flash("Out of full screen. Your keyboard and mouse are this PC's again."); });
+                    Dispatcher.BeginInvoke(() => { if (_full) ToggleFull(); Flash(Words.T("Out of full screen. Your keyboard and mouse are this PC's again.")); });
                     return;
                 }
             }
@@ -557,13 +557,13 @@ namespace AirBridge
         private void ShowKeyboardMenu()
         {
             var menu = new ContextMenu { PlacementTarget = this };
-            var capture = new MenuItem { Header = "Capture keyboard in full screen", IsCheckable = true, IsChecked = UiSettings.CaptureKeyboard };
+            var capture = new MenuItem { Header = Words.T("Capture keyboard in full screen"), IsCheckable = true, IsChecked = UiSettings.CaptureKeyboard };
             capture.Click += (_, _) => UiSettings.CaptureKeyboard = capture.IsChecked;
-            var home = new MenuItem { Header = "Shortcuts like this PC", IsCheckable = true, IsChecked = UiSettings.ShortcutsLikeThisPc };
+            var home = new MenuItem { Header = Words.T("Shortcuts like this PC"), IsCheckable = true, IsChecked = UiSettings.ShortcutsLikeThisPc };
             home.Click += (_, _) => UiSettings.ShortcutsLikeThisPc = true;
-            var printed = new MenuItem { Header = "Keys as printed", IsCheckable = true, IsChecked = !UiSettings.ShortcutsLikeThisPc };
+            var printed = new MenuItem { Header = Words.T("Keys as printed"), IsCheckable = true, IsChecked = !UiSettings.ShortcutsLikeThisPc };
             printed.Click += (_, _) => UiSettings.ShortcutsLikeThisPc = false;
-            var cad = new MenuItem { Header = "Send Ctrl+Alt+Del" };
+            var cad = new MenuItem { Header = Words.T("Send Ctrl+Alt+Del") };
             cad.Click += (_, _) =>
             {
                 if (!CanControl) return;
@@ -573,7 +573,7 @@ namespace AirBridge
                 for (int i = keys.Length - 1; i >= 0; i--) Send(new JsonObject { ["t"] = "key", ["hid"] = keys[i], ["down"] = false, ["mods"] = 0 });
             };
             if (_peer.Platform == "macos") cad.Header = "Send Force Quit (⌥⌘Esc)";
-            var guide = new MenuItem { Header = "Keyboard guide…" };
+            var guide = new MenuItem { Header = Words.T("Keyboard guide…") };
             guide.Click += (_, _) => ShowKeyboardGuide();
             menu.Items.Add(capture); menu.Items.Add(new Separator()); menu.Items.Add(home); menu.Items.Add(printed);
             menu.Items.Add(new Separator()); menu.Items.Add(cad); menu.Items.Add(guide);
@@ -584,7 +584,7 @@ namespace AirBridge
         {
             if (_maxButton == null) return;
             if (_maxButton.Content is TextBlock t) t.Text = _restore == null ? "\uE740" : "\uE73F";
-            string label = _restore == null ? "Maximise" : "Restore";
+            string label = _restore == null ? Words.T("Maximise") : Words.T("Restore");
             _maxButton.ToolTip = label;
             AutomationProperties_SetName(_maxButton, label);
         }
@@ -727,7 +727,7 @@ namespace AirBridge
         private void ViewOnlyHint()
         {
             if (_state.Phase == PhoneMirrorPhase.Streaming && _state.HasPicture && !_state.Control && _peer.Platform != "ios")
-                Flash("Turn on AirBridge Universal Control on the phone to control it");
+                Flash(Words.T("Turn on AirBridge Universal Control on the phone to control it"));
         }
 
         private (double x, double y) Point(MouseEventArgs e)
@@ -850,7 +850,7 @@ namespace AirBridge
             if (text != null)
             {
                 msg["text"] = text;
-                if (!_state.Typing) Flash("Turn on AirBridge Typing & Clipboard on the phone to type here");
+                if (!_state.Typing) Flash(Words.T("Turn on AirBridge Typing & Clipboard on the phone to type here"));
             }
             _heldHids.Add(hid);
             Send(msg);

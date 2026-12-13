@@ -11,6 +11,7 @@
 		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 	</PropertyGroup>
 	<ItemGroup>
+		<Compile Include="../TestShared/Words.cs" Link="Shared/Words.cs" />
 		<Compile Include="../AirBridge/Input/Edge.cs" Link="Shared/Edge.cs" />
 		<Compile Include="../AirBridge/Input/KeyChords.cs" Link="Shared/KeyChords.cs" />
 		<Compile Include="../AirBridge/Input/EdgePush.cs" Link="Shared/EdgePush.cs" />

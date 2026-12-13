@@ -18,6 +18,7 @@ namespace AirBridge
             public bool GuideSeen { get; set; }
             public bool GuideDecided { get; set; }
             public bool UpdateCheck { get; set; } = true;
+            public string Language { get; set; } = "";
             /// <summary>The first-run setup (SetupWindow) has been shown once.</summary>
             public bool SetupShown { get; set; }
             /// <summary>Full screen on another computer's screen takes the whole keyboard (Windows key, Alt+Tab).</summary>
@@ -58,6 +59,13 @@ namespace AirBridge
         {
             get { lock (Gate) return Load().Glass; }
             set { lock (Gate) { Load().Glass = value; Save(); } }
+        }
+
+        /// <summary>The chosen language (Words.Choices), "" = as Windows is set.</summary>
+        public static string Language
+        {
+            get { lock (Gate) return Load().Language ?? ""; }
+            set { lock (Gate) { Load().Language = value; Save(); } }
         }
 
         /// <summary>Look for a new version at the start (Update/Updater.cs).</summary>

@@ -11,6 +11,7 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 	</PropertyGroup>
 	<ItemGroup>
+		<Compile Include="../TestShared/Words.cs" Link="Shared/Words.cs" />
 		<Compile Include="../AirBridge/AirWeb/AirWebServer.cs" Link="Shared/AirWebServer.cs" />
 		<Compile Include="../AirBridge/AirWeb/AirWebHttp.cs" Link="Shared/AirWebHttp.cs" />
 		<Compile Include="../AirBridge/AirWeb/AirWebShortLink.cs" Link="Shared/AirWebShortLink.cs" />

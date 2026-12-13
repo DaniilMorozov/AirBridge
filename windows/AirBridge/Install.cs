@@ -205,7 +205,7 @@ namespace AirBridge
         private static void Uninstall()
         {
             var answer = MessageBox.Show("Remove AirBridge from this PC?\n\nYour paired devices and settings are kept, in case you install it again.",
-                                         "Uninstall AirBridge", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+                                         Words.T("Uninstall AirBridge"), MessageBoxButton.OKCancel, MessageBoxImage.Question);
             if (answer != MessageBoxResult.OK) return;
             StopInstalled();
             Startup.Enabled = false;

@@ -31,7 +31,7 @@ namespace AirBridge.Input
             if (p != null && !string.IsNullOrEmpty(p.Name)) return p.Name;
             var pl = Layout.Snapshot().GetValueOrDefault(id);
             if (pl != null && !string.IsNullOrEmpty(pl.Name)) return pl.Name;
-            return "another device";
+            return Words.T("another device");
         }
 
         public static void SetControlling(string? peerId)
@@ -78,8 +78,8 @@ namespace AirBridge.Input
             lock (Gate)
             {
                 string? status;
-                if (_controllingId != null) status = $"Controlling {NameOf(_controllingId)} · move back through the edge or press Esc 3×";
-                else if (_controlledById != null) status = $"Controlled by {NameOf(_controlledById)}";
+                if (_controllingId != null) status = Words.T("Controlling {0} · move back through the edge or press Esc 3×", NameOf(_controllingId));
+                else if (_controlledById != null) status = Words.T("Controlled by {0}", NameOf(_controlledById));
                 else status = _notice;
                 if (status != _lastStatus) { _lastStatus = status; _pending = status; _pubSeq++; deliver = true; }
             }

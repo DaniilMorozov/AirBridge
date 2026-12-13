@@ -41,7 +41,7 @@ namespace AirBridge.Net
             if (ClipboardManager.ShouldIgnore(text)) return;
             if (Encoding.UTF8.GetByteCount(text) > Protocol.MaxClipBytes)
             {
-                App.Notify("Clipboard not synced", "The copied text is larger than 512 KiB.");
+                App.Notify(Words.T("Clipboard not synced"), Words.T("The copied text is larger than 512 KiB."));
                 return;
             }
             var msg = Protocol.Msg("clip");
@@ -104,12 +104,12 @@ namespace AirBridge.Net
             }
             if (files.Count == 0)
             {
-                if (folders > 0) App.Notify("Clipboard not synced", "Folders can't go through the clipboard yet. Send them with AirBridge instead.");
+                if (folders > 0) App.Notify(Words.T("Clipboard not synced"), Words.T("Folders can't go through the clipboard yet. Send them with AirBridge instead."));
                 return;
             }
             if (!ClipboardMedia.Allowed(sizes, image: false))
             {
-                App.Notify("Clipboard not synced", "The copied files are too big to sync (over 100 MB or 20 files).");
+                App.Notify(Words.T("Clipboard not synced"), Words.T("The copied files are too big to sync (over 100 MB or 20 files)."));
                 return;
             }
             var key = SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", files.Select(f => $"{f}|{new FileInfo(f).Length}|{File.GetLastWriteTimeUtc(f).Ticks}"))));
@@ -123,7 +123,7 @@ namespace AirBridge.Net
             if (!HasMediaPeer()) return;
             if (!ClipboardMedia.Allowed(new List<long> { png.LongLength }, image: true))
             {
-                App.Notify("Clipboard not synced", "That image is too big to sync (over 25 MB).");
+                App.Notify(Words.T("Clipboard not synced"), Words.T("That image is too big to sync (over 25 MB)."));
                 return;
             }
             if (!NewMedia(SHA256.HashData(png))) return;

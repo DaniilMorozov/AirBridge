@@ -189,9 +189,9 @@ namespace AirBridge.Phone
         public static string? ServerFailure(string line)
         {
             if (line.Contains("does not match the client") || line.Contains("ClassNotFoundException") || line.Contains("Unable to open zip") || line.Contains("No such file"))
-                return "The mirroring helper on the phone is out of date. Try again to replace it.";
+                return Words.T("The mirroring helper on the phone is out of date. Try again to replace it.");
             int i = line.IndexOf("ERROR:", StringComparison.Ordinal);
-            return i < 0 ? null : "The phone couldn't start screen capture (" + line[(i + 6)..].Trim() + ").";
+            return i < 0 ? null : Words.T("The phone couldn't start screen capture (") + line[(i + 6)..].Trim() + ").";
         }
 
         /// <summary>One adb mDNS service from <c>adb mdns services</c>.</summary>

@@ -75,7 +75,7 @@ namespace AirBridge.AirWeb
         {
             lock (Gate) _session = null;
             StateChanged?.Invoke();
-            App.Notify("AirWeb stopped", "Nobody was connected for two hours, so AirWeb turned itself off.");
+            App.Notify(Words.T("AirWeb stopped"), Words.T("Nobody was connected for two hours, so AirWeb turned itself off."));
         }
 
         /// <summary>Shows the AirWeb window (any thread), offering <paramref name="files"/> if given.</summary>

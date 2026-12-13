@@ -31,21 +31,21 @@ namespace AirBridge
 
             var root = new StackPanel { Margin = new Thickness(24) };
             root.Children.Add(new TextBlock { Text = "Your keyboard on " + name, FontSize = 20, FontWeight = FontWeights.SemiBold });
-            root.Children.Add(new TextBlock { Text = $"This PC's keys, working the {system} way.", Foreground = muted, FontSize = 13, Margin = new Thickness(0, 4, 0, 16) });
+            root.Children.Add(new TextBlock { Text = Words.T("This PC's keys, working the {0} way.", system), Foreground = muted, FontSize = 13, Margin = new Thickness(0, 4, 0, 16) });
 
             var capture = new CheckBox { IsChecked = UiSettings.CaptureKeyboard, Foreground = Brushes.White, FontSize = 13, Margin = new Thickness(0, 0, 0, 4),
-                Content = "Capture the keyboard in full screen" };
+                Content = Words.T("Capture the keyboard in full screen") };
             var captureHint = new TextBlock { Foreground = muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(22, 0, 0, 14) };
             void CaptureText() => captureHint.Text = capture.IsChecked == true
-                ? $"The Windows key, Alt+Tab and every other shortcut go to {name}."
-                : "Typing works; shortcuts this PC uses itself (the Windows key, Alt+Tab) stay on this PC.";
+                ? Words.T("The Windows key, Alt+Tab and every other shortcut go to {0}.", name)
+                : Words.T("Typing works; shortcuts this PC uses itself (the Windows key, Alt+Tab) stay on this PC.");
             CaptureText();
             capture.Click += (_, _) => { UiSettings.CaptureKeyboard = capture.IsChecked == true; CaptureText(); };
             root.Children.Add(capture);
             root.Children.Add(captureHint);
 
-            var home = new RadioButton { Content = "Shortcuts like this PC", IsChecked = UiSettings.ShortcutsLikeThisPc, Foreground = Brushes.White, Margin = new Thickness(0, 0, 18, 0) };
-            var printed = new RadioButton { Content = "Keys as printed", IsChecked = !UiSettings.ShortcutsLikeThisPc, Foreground = Brushes.White };
+            var home = new RadioButton { Content = Words.T("Shortcuts like this PC"), IsChecked = UiSettings.ShortcutsLikeThisPc, Foreground = Brushes.White, Margin = new Thickness(0, 0, 18, 0) };
+            var printed = new RadioButton { Content = Words.T("Keys as printed"), IsChecked = !UiSettings.ShortcutsLikeThisPc, Foreground = Brushes.White };
             home.Checked += (_, _) => { UiSettings.ShortcutsLikeThisPc = true; FillRows(); };
             printed.Checked += (_, _) => { UiSettings.ShortcutsLikeThisPc = false; FillRows(); };
             var style = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
@@ -58,7 +58,7 @@ namespace AirBridge
 
             root.Children.Add(new TextBlock { Foreground = muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16),
                 Text = "Press Esc three times to leave full screen. Ctrl+Alt on their own only give the keyboard back to this PC; click the screen to capture it again. Leaving full screen gives it back too. Ctrl+Alt+Del can't be captured: the keyboard menu on the window's bar sends it. These choices are also in AirBridge's settings." });
-            var done = new Button { Content = "Done", IsDefault = true, Padding = new Thickness(18, 6, 18, 6), HorizontalAlignment = HorizontalAlignment.Right };
+            var done = new Button { Content = Words.T("Done"), IsDefault = true, Padding = new Thickness(18, 6, 18, 6), HorizontalAlignment = HorizontalAlignment.Right };
             done.Click += (_, _) => Close();
             root.Children.Add(done);
             Content = root;

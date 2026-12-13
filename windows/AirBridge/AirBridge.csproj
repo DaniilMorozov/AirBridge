@@ -54,6 +54,7 @@
 	<ItemGroup>
 		<!-- the browser page: identical to the phone's and the Mac's -->
 		<EmbeddedResource Include="icon.ico" LogicalName="icon.ico" />
+		<EmbeddedResource Include="..\..\i18n\*.json" Exclude="..\..\i18n\keys.json" LogicalName="i18n/%(Filename).json" />
 		<EmbeddedResource Include="AirWeb\airweb.html" LogicalName="airweb.html" />
 	</ItemGroup>
 

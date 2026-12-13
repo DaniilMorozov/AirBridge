@@ -52,7 +52,7 @@ namespace AirBridge.Net
             }).ToList();
             try { await Task.WhenAll(hellos).ConfigureAwait(false); } catch { }
             Log.Info($"Network scan: {targets.Count} addresses, {open.Count} answered, found: " +
-                     (found.Count == 0 ? "none" : string.Join(", ", found.Select(f => $"{f.Name} ({f.Plat}) at {f.Addresses.FirstOrDefault()}"))));
+                     (found.Count == 0 ? "none" : string.Join(", ", found.Select(f => Words.T("{0} ({1}) at {2}", f.Name, f.Plat, f.Addresses.FirstOrDefault())))));
             return found.GroupBy(f => f.Id).Select(g => g.First()).ToList();
         }
 
@@ -91,7 +91,7 @@ namespace AirBridge.Net
                 string id = (Protocol.Str(o, "id") ?? "").ToLowerInvariant();
                 if (id.Length == 0 || id == app.Identity.Id) return null;
                 try { await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None).ConfigureAwait(false); } catch { }
-                return new DiscoveredHost(id, Protocol.Str(o, "name") ?? "Device", Protocol.Str(o, "plat") ?? "", port,
+                return new DiscoveredHost(id, Protocol.Str(o, "name") ?? Words.T("Device"), Protocol.Str(o, "plat") ?? "", port,
                     new List<IPAddress> { IPAddress.Parse(ip) }, DateTime.UtcNow);
             }
             catch { return null; }

@@ -57,20 +57,20 @@ namespace AirBridge
 
         private ScreenTimeWindow()
         {
-            Title = "Screen Time";
+            Title = Words.T("Screen Time");
             MinWidth = 720; MinHeight = 420;
             UiKit.Dark(this);
             UiKit.Standard(this);
 
-            _dayBtn = Seg("Day", () => { _week = false; _offset = 0; Rebuild(); });
-            _weekBtn = Seg("Week", () => { _week = true; _offset = 0; Rebuild(); });
-            _earlier = Step("", "Earlier", () => { _offset--; Rebuild(); });
-            _later = Step("", "Later", () => { if (_offset < 0) { _offset++; Rebuild(); } });
-            var today = new Button { Content = _dateLabel, Background = Brushes.Transparent, BorderThickness = new Thickness(0), MinWidth = 90, Cursor = Cursors.Hand, ToolTip = "Back to today", Focusable = true, Template = SegTemplate, Padding = new Thickness(0, 4, 0, 5) };
+            _dayBtn = Seg(Words.T("Day"), () => { _week = false; _offset = 0; Rebuild(); });
+            _weekBtn = Seg(Words.T("Week"), () => { _week = true; _offset = 0; Rebuild(); });
+            _earlier = Step("", Words.T("Earlier"), () => { _offset--; Rebuild(); });
+            _later = Step("", Words.T("Later"), () => { if (_offset < 0) { _offset++; Rebuild(); } });
+            var today = new Button { Content = _dateLabel, Background = Brushes.Transparent, BorderThickness = new Thickness(0), MinWidth = 90, Cursor = Cursors.Hand, ToolTip = Words.T("Back to today"), Focusable = true, Template = SegTemplate, Padding = new Thickness(0, 4, 0, 5) };
             today.Click += (_, _) => { _offset = 0; Rebuild(); };
 
             var title = new StackPanel();
-            title.Children.Add(Txt("Screen Time", 26, null, FontWeights.SemiBold));
+            title.Children.Add(Txt(Words.T("Screen Time"), 26, null, FontWeights.SemiBold));
             _subtitle.Margin = new Thickness(0, 3, 0, 0);
             title.Children.Add(_subtitle);
             var controls = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -171,8 +171,8 @@ namespace AirBridge
             bool earlier = (_week ? -_offset * 7 + 7 : -_offset + 1) < ScreenTimeBoard.KeepDays;
             _earlier.IsEnabled = earlier; _earlier.Opacity = earlier ? 1 : 0.35;
             _dateLabel.Text = _week
-                ? (_offset == 0 ? "This week" : _offset == -1 ? "Last week" : end.AddDays(-6).ToString("d MMM"))
-                : (_offset == 0 ? "Today" : _offset == -1 ? "Yesterday" : end.ToString("ddd d"));
+                ? (_offset == 0 ? Words.T("This week") : _offset == -1 ? Words.T("Last week") : end.AddDays(-6).ToString("d MMM"))
+                : (_offset == 0 ? Words.T("Today") : _offset == -1 ? Words.T("Yesterday") : end.ToString("ddd d"));
             string range = _week ? $"{end.AddDays(-6):d MMM} – {end:d MMM}" : end.ToString("dddd d MMMM");
             _subtitle.Text = _device != null && board.Devices.TryGetValue(_device, out var dv) ? $"{range} · {dv.Name}" : range;
 
@@ -193,7 +193,7 @@ namespace AirBridge
             columns.Children.Add(_left);
             columns.Children.Add(_right);
             _body.Children.Add(columns);
-            var foot = Txt("Counted on your own devices. Nothing leaves them.", 11.5, Muted);
+            var foot = Txt(Words.T("Counted on your own devices. Nothing leaves them."), 11.5, Muted);
             foot.Margin = new Thickness(2, 6, 0, 0);
             _body.Children.Add(foot);
         }
@@ -207,7 +207,7 @@ namespace AirBridge
         private UIElement Empty()
         {
             var s = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(20, 60, 20, 60) };
-            var h = Txt("No screen time yet", 18, null, FontWeights.SemiBold); h.TextAlignment = TextAlignment.Center;
+            var h = Txt(Words.T("No screen time yet"), 18, null, FontWeights.SemiBold); h.TextAlignment = TextAlignment.Center;
             s.Children.Add(h);
             var t = Txt("Your phone sends its screen time once AirBridge on it has Usage access. This PC counts its own while AirBridge runs.", 13, Muted);
             t.TextAlignment = TextAlignment.Center; t.MaxWidth = 420; t.Margin = new Thickness(0, 8, 0, 0);
@@ -220,7 +220,7 @@ namespace AirBridge
             var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
             row.Children.Add(Chip("All devices", null));
             foreach (var (id, d) in board.Devices.OrderBy(kv => kv.Key == ScreenTimeShown.OwnId ? 0 : 1).ThenBy(kv => kv.Value.Name))
-                row.Children.Add(Chip(d.Name.Length > 0 ? d.Name : "Device", id));
+                row.Children.Add(Chip(d.Name.Length > 0 ? d.Name : Words.T("Device"), id));
             return row;
         }
 
@@ -260,7 +260,7 @@ namespace AirBridge
             int counted = week.Count(x => x.Seconds > 0);
             var top = new StackPanel();
             top.Children.Add(Txt(ScreenTimeText.Duration(total), 34, null, FontWeights.SemiBold));
-            if (counted > 0) top.Children.Add(Txt($"Avg {ScreenTimeText.Duration(total / counted)} a day", 12.5, Muted));
+            if (counted > 0) top.Children.Add(Txt(Words.T("Avg {0} a day", ScreenTimeText.Duration(total / counted)), 12.5, Muted));
             var labels = week.Select(x => DateTime.ParseExact(x.Day, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture).ToString("ddd")).ToArray();
             double max = Math.Max(3600, week.Max(x => x.Seconds));
             top.Children.Add(Bars(week.Select(x => (double)x.Seconds).ToArray(), labels, max, i => $"{labels[i]}: {ScreenTimeText.Duration(week[i].Seconds)}"));
@@ -311,9 +311,9 @@ namespace AirBridge
         private static UIElement AppsCard(IReadOnlyList<ScreenTimeBoard.AppUse> apps)
         {
             var s = new StackPanel();
-            s.Children.Add(Txt("Most used", 15, null, FontWeights.SemiBold));
+            s.Children.Add(Txt(Words.T("Most used"), 15, null, FontWeights.SemiBold));
             var shown = apps.Where(a => a.Seconds > 0).Take(12).ToList();
-            if (shown.Count == 0) { var none = Txt("Nothing used yet.", 13, Muted); none.Margin = new Thickness(0, 8, 0, 0); s.Children.Add(none); return Card(s); }
+            if (shown.Count == 0) { var none = Txt(Words.T("Nothing used yet."), 13, Muted); none.Margin = new Thickness(0, 8, 0, 0); s.Children.Add(none); return Card(s); }
             double max = shown[0].Seconds;
             foreach (var a in shown)
             {
@@ -361,7 +361,7 @@ namespace AirBridge
         private UIElement DevicesCard(ScreenTimeBoard board, DateTime end)
         {
             var s = new StackPanel();
-            s.Children.Add(Txt("Devices", 15, null, FontWeights.SemiBold));
+            s.Children.Add(Txt(Words.T("Devices"), 15, null, FontWeights.SemiBold));
             foreach (var (id, d) in board.Devices.OrderBy(kv => kv.Key == ScreenTimeShown.OwnId ? 0 : 1).ThenBy(kv => kv.Value.Name))
             {
                 long secs = _week ? board.Week(end, new[] { id }).Sum(x => x.Seconds) : board.Day(ScreenTimeAccumulator.DayKey(end), new[] { id }).Seconds;
@@ -370,8 +370,8 @@ namespace AirBridge
                 DockPanel.SetDock(time, Dock.Right);
                 row.Children.Add(time);
                 var names = new StackPanel();
-                names.Children.Add(Txt(d.Name.Length > 0 ? d.Name : "Device", 13, null, FontWeights.Medium));
-                if (id != ScreenTimeShown.OwnId) names.Children.Add(Txt($"Updated {Ago(d.UpdatedUtc)}", 11.5, Muted));
+                names.Children.Add(Txt(d.Name.Length > 0 ? d.Name : Words.T("Device"), 13, null, FontWeights.Medium));
+                if (id != ScreenTimeShown.OwnId) names.Children.Add(Txt(Words.T("Updated {0}", Ago(d.UpdatedUtc)), 11.5, Muted));
                 row.Children.Add(names);
                 s.Children.Add(row);
             }
@@ -381,9 +381,9 @@ namespace AirBridge
         private static string Ago(DateTime utc)
         {
             var dt = DateTime.UtcNow - utc;
-            if (dt.TotalMinutes < 1) return "just now";
-            if (dt.TotalHours < 1) return $"{(int)dt.TotalMinutes} min ago";
-            if (dt.TotalDays < 1) return $"{(int)dt.TotalHours} h ago";
+            if (dt.TotalMinutes < 1) return Words.T("just now");
+            if (dt.TotalHours < 1) return Words.T("{0} min ago", (int)dt.TotalMinutes);
+            if (dt.TotalDays < 1) return Words.T("{0} h ago", (int)dt.TotalHours);
             return utc.ToLocalTime().ToString("d MMM");
         }
     }

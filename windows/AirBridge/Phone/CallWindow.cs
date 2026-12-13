@@ -118,7 +118,7 @@ namespace AirBridge.Phone
         private CallWindow(PhoneCall c)
         {
             _call = c;
-            Title = "Call";
+            Title = Words.T("Call");
             WindowStyle = WindowStyle.None;
             AllowsTransparency = true;
             Background = Brushes.Transparent;
@@ -141,9 +141,9 @@ namespace AirBridge.Phone
                 Content = new TextBlock { Text = "", FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 9 },
                 Width = 20, Height = 20, Padding = new Thickness(0), Style = Ui.Style("AB.Button.Ghost"),
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(4, 4, 0, 0), ToolTip = "Close",
+                Margin = new Thickness(4, 4, 0, 0), ToolTip = Words.T("Close"),
             };
-            System.Windows.Automation.AutomationProperties.SetName(_close, "Close");
+            System.Windows.Automation.AutomationProperties.SetName(_close, Words.T("Close"));
             _close.Click += (_, _) =>
             {
                 // Hides the window; the call keeps ringing on the phone.
@@ -294,7 +294,7 @@ namespace AirBridge.Phone
             }
             else Item(c.Muted ? "Unmute" : "Mute", c.Can.Contains("mute"), () => PhoneNotifHub.CallAction(_call, _call.Muted ? "unmute" : "mute"));
             m.Items.Add(new Separator());
-            Item(c.State == PhoneCallState.Ringing ? "Hide and Silence" : "Hide (Keep in Notifications)", true, () => ToBackground(_call.PhoneId));
+            Item(c.State == PhoneCallState.Ringing ? Words.T("Hide and Silence") : Words.T("Hide (Keep in Notifications)"), true, () => ToBackground(_call.PhoneId));
             if (c.State != PhoneCallState.Ringing)
             {
                 m.Items.Add(new Separator());
@@ -309,7 +309,7 @@ namespace AirBridge.Phone
             _call = c;
             _ended = false;
             _caller.Text = c.Caller;
-            System.Windows.Automation.AutomationProperties.SetName(this, c.State == PhoneCallState.Ringing ? $"Incoming call from {c.Caller}" : $"Call with {c.Caller}");
+            System.Windows.Automation.AutomationProperties.SetName(this, c.State == PhoneCallState.Ringing ? Words.T("Incoming call from {0}", c.Caller) : Words.T("Call with {0}", c.Caller));
             if (newCall) _note.Visibility = Visibility.Collapsed;
             RenderAvatar();
             RenderSub();
@@ -354,14 +354,14 @@ namespace AirBridge.Phone
         private void RenderSub()
         {
             string phone = PhoneNotifHub.PhoneName(_call.PhoneId);
-            if (_ended) { _sub.Text = "Call ended"; return; }
+            if (_ended) { _sub.Text = Words.T("Call ended"); return; }
             string who = CallerText.Subtitle(string.IsNullOrEmpty(_call.Name) ? null : _call.Label, phone);
             _sub.Text = _call.State switch
             {
                 PhoneCallState.Ringing => who,
-                PhoneCallState.Held => $"On hold · {phone}",
+                PhoneCallState.Held => Words.T("On hold · {0}", phone),
                 _ when _call.Since is DateTimeOffset s => $"{CallerText.Duration(DateTimeOffset.Now - s)} · {phone}",
-                _ => $"On a call · {phone}",
+                _ => Words.T("On a call · {0}", phone),
             };
         }
 
@@ -411,7 +411,7 @@ namespace AirBridge.Phone
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             });
             var b = Plain(face, label, enabled, onClick);
-            System.Windows.Automation.AutomationProperties.SetItemStatus(b, on ? "On" : "Off");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(b, on ? Words.T("On") : Words.T("Off"));
             return b;
         }
 
@@ -444,7 +444,7 @@ namespace AirBridge.Phone
                     var pc = _call.Routes.FirstOrDefault(r => r.Computer);
                     var here = new MenuItem
                     {
-                        Header = "This PC", IsChecked = pc != null && pc.Id == _call.Route,
+                        Header = Words.T("This PC"), IsChecked = pc != null && pc.Id == _call.Route,
                         Icon = new TextBlock { Text = "\uE7F8", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 13 },
                     };
                     here.Click += (_, _) => { if (pc != null) PhoneNotifHub.CallRoute(_call, pc.Id); else PhoneNotifHub.MoveHere(_call); };

@@ -56,11 +56,11 @@ namespace AirBridge.Phone
         public static string Name(PhoneRoute r, string phoneName) => r.Kind switch
         {
             "earpiece" => phoneName,
-            "speaker" => "Speaker",
-            "wired" => r.Name ?? "Headphones",
-            "usb" => r.Name ?? "USB Headset",
-            "hearing_aid" => r.Name ?? "Hearing Aid",
-            _ => r.Name ?? "Bluetooth Headset",
+            "speaker" => Words.T("Speaker"),
+            "wired" => r.Name ?? Words.T("Headphones"),
+            "usb" => r.Name ?? Words.T("USB Headset"),
+            "hearing_aid" => r.Name ?? Words.T("Hearing Aid"),
+            _ => r.Name ?? Words.T("Bluetooth Headset"),
         };
 
         /// <summary>A Segoe MDL2 / Fluent glyph for the route.</summary>

@@ -33,7 +33,7 @@ namespace AirBridge.Net
 
         private string InKey(uint id) => $"{_keyPrefix}:in:{id}";
         private string OutKey(uint id) => $"{_keyPrefix}:out:{id}";
-        private static string Label(IReadOnlyList<string> names) => names.Count == 1 ? names[0] : $"{names.Count} files";
+        private static string Label(IReadOnlyList<string> names) => names.Count == 1 ? names[0] : Words.T("{0} files", names.Count);
 
         public FileTransferSession(Session session, PeerService svc) { _session = session; _svc = svc; }
 
@@ -295,7 +295,7 @@ namespace AirBridge.Net
         {
             inc.Queue.Writer.TryComplete();
             try { inc.Cts.Cancel(); } catch { }
-            _svc.Transfers.Finish(InKey(inc.Id), false, message ?? (sendCancel == null ? "Cancelled" : "Failed"));
+            _svc.Transfers.Finish(InKey(inc.Id), false, message ?? (sendCancel == null ? "Cancelled" : Words.T("Failed")));
             // Drain queued chunks back to the pool.
             while (inc.Queue.Reader.TryRead(out var w)) if (w.Buffer != null) ArrayPool<byte>.Shared.Return(w.Buffer);
             // The writer may still hold a stream briefly; delete after it observes cancellation.
@@ -488,7 +488,7 @@ namespace AirBridge.Net
             finally
             {
                 _outgoing.TryRemove(id, out _);
-                _svc.Transfers.Finish(OutKey(id), false, "Failed"); // no-op if already finished
+                _svc.Transfers.Finish(OutKey(id), false, Words.T("Failed")); // no-op if already finished
             }
         }
 
