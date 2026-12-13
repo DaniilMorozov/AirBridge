@@ -40,8 +40,8 @@ needs, one at a time.
 ## What it does
 
 **Clipboard.** Copy text, a picture or a few files on one device and paste on another. Between computers it just happens.
-Android only lets apps read the clipboard while they're in front, so the phone also has a floating bubble and a quick
-settings tile for the times it can't send by itself.
+The Android phone sends what you copy by itself too, once you switch on Typing & Clipboard in its settings. The floating
+bubble and a quick settings tile are there for an app that copies without showing it.
 
 **Files.** Send anything, any size, to any paired device. Or drag files off the edge of your screen and drop them on the
 next one. About 60–87 MB/s between a Mac and a phone on Wi-Fi 6, encrypted ([numbers](#how-fast-it-is)).
@@ -66,7 +66,8 @@ leaves it. Only in the APK from here, not in a Play Store build.
 AirBridge keyboard, which also puts what your computer copied into any app. Send and receive files and photos from any
 share sheet. Use the iPhone as a trackpad, keyboard and slide clicker, see and control any computer's screen on it, or show
 its own screen on a computer. Your computers can wake AirBridge over Bluetooth when something is waiting, and Linux and
-Windows can show the iPhone's own notifications and calls, with Answer and Decline.
+Windows can show the iPhone's own notifications and calls, with Answer and Decline. Much of this is new in 3.4 and hasn't
+been on a real iPhone yet (marked ⁶ and ⁷ below): please [say how it goes](https://github.com/ShazanZaidii/AirBridge/issues).
 
 **Screen time and batteries.** Your Android phone's battery shows in macOS's own Batteries widget and in the menu bar's
 battery list, next to your Mac and headphones, and so do your Windows and Linux computers. Screen time from the phone and
@@ -84,18 +85,18 @@ their side.
 | Shared clipboard (text, pictures, files) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Lead the keyboard and mouse onto other screens | | | ✓ | ✓ | ✓ |
 | Be controlled by another device | ✓ | | ✓ | ✓ | ✓ |
-| Phone as a trackpad and keyboard | ✓ | ✓ | | | |
+| Phone as a trackpad and keyboard | ✓ | ✓ ⁶ | | | |
 | Show your Android phone's notifications and calls | | ✓ | ✓ | ✓ | ✓ |
 | Talk on the computer during a call | | | ² | ⁴ | ✓ ³ |
 | Its own notifications on your other devices | ✓ | | ✓ | ⁴ | ✓ |
 | Mirror an Android phone and control it, Pro mirroring | | | ✓ | ✓ | ✓ |
-| See and control a computer's screen | ✓ | ✓ | ✓ | ✓ | ✓ |
+| See and control a computer's screen | ✓ | ✓ ⁶ | ✓ | ✓ | ✓ |
 | Share its screen with other devices | ✓ | ✓ ⁶ | ✓ | ✓ | ✓ |
 | Show an iPhone's own notifications and calls | | | ⁷ | ✓ ⁷ | ✓ ⁷ |
-| Unlock an Android phone with Touch ID or Face ID | | ✓ ⁸ | ✓ | | |
+| Unlock an Android phone with Touch ID or Face ID | | ✓ ⁶ | ✓ | | |
 | Its screen time on every device | ✓ | | ✓ | ✓ | ✓ |
-| Battery widgets for all your devices | | ✓ | ✓ | ⁴ | ✓ |
-| AirWeb (files with any browser) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Battery widgets for all your devices | | ✓ ⁶ | ✓ | ⁴ | ✓ |
+| AirWeb (files with any browser) | ✓ | ✓ ⁶ | ✓ | ✓ | ✓ |
 
 ¹ On Wayland a drag can't follow the pointer onto another screen (Wayland doesn't let apps see a drag outside their own windows); you drop on AirBridge's dock instead.
 
@@ -107,11 +108,9 @@ their side.
 
 ⁵ iOS pauses apps you leave. Switch on "Reach this iPhone when AirBridge is closed" and your computers can wake it over Bluetooth for a few seconds when something is waiting (Mac, Windows and Linux). New in 3.4, not yet tried on a real iPhone.
 
-⁶ View only, to a computer, through iOS's own screen broadcast. New in 3.4, not yet tried on a real iPhone.
+⁶ New in 3.4, not yet tried on a real iPhone. An iPhone's screen is view only, through iOS's own screen broadcast. AirWeb works while AirBridge is open.
 
 ⁷ Over Bluetooth, like a smartwatch; the call's sound stays on the iPhone. New in 3.4, not yet tried with a real iPhone. macOS doesn't let apps do this.
-
-⁸ New in 3.4, not yet tried on a real iPhone.
 
 ## Privacy and security
 
@@ -162,9 +161,10 @@ this too and is at its best on Linux. Phone Link does calls, notifications and t
 AirBridge does those across Android, iPhone, Mac, Windows and Linux, and adds one mouse and keyboard across screens,
 dragging files from one screen to the next, and Touch ID unlock.
 
-**What about iPhone?** There's an iPhone app now: clipboard, files and photos, and your other devices' notifications and
-calls. iOS keeps apps from running in the background, from reading other apps' notifications and from controlling the
-phone, so it does less than the Android app. It's sideloaded for now; an App Store version comes later.
+**What about iPhone?** There's an iPhone app: clipboard, files and photos, your other devices' notifications and calls, and,
+new in 3.4, a trackpad and keyboard, your computers' screens, widgets and AirWeb. iOS pauses apps you leave and doesn't let
+another device control the iPhone through an app, so it does less than the Android app. It's sideloaded for now; an App
+Store version comes later.
 
 **Is it free?** Yes, and it stays open: it's licensed under the [GNU AGPL v3](LICENSE.md).
 

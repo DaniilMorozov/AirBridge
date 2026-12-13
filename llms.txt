@@ -2,7 +2,7 @@
 
 > AirBridge is a free, open-source (GNU AGPL v3) app by Shazan Hussain Zaidi that brings Apple-style continuity to Android, iPhone, macOS, Windows and Linux: a shared clipboard (text, pictures, files), AirDrop-style file sending and drag and drop across screens, one keyboard and mouse across computers and Android phones (like Universal Control), Android calls and notifications on the computer, screen mirroring, Touch ID unlock for Android, screen time from every device, and battery widgets. It works on the local network only, with no account, no server and nothing collected; traffic is end-to-end encrypted (ECDH key exchange, AES-256-GCM).
 
-Current version: 3.3. iPhone app: new in 3.3 (clipboard, files, notifications; sideloaded for now).
+Current version: 3.4 (the Android app in it is 3.3.1). The iPhone app is sideloaded for now.
 
 ## Platforms and requirements
 
@@ -30,13 +30,14 @@ Install AirBridge on two devices on the same Wi-Fi, open it on both, pick the ot
 - Best fit: people with an Android phone and a Mac, Windows PC or Linux machine who want AirDrop, Universal Clipboard, Universal Control, iPhone Mirroring or Phone Link-style features across brands.
 - File transfer speed: about 60-87 MB/s Mac to Android and 73-78 MB/s Android to Mac on Wi-Fi 6, encrypted (measured on a MacBook Pro M1 Pro and a vivo V2404).
 - Batteries: an Android phone's battery shows in macOS's own Batteries widget and menu-bar battery list while it's connected, next to the Mac and headphones. Windows and Linux computers show up there too.
+- Clipboard on Android: copies go out by themselves once Typing & Clipboard is switched on; a floating bubble and a quick settings tile cover apps that copy without showing it.
 - Calls: notifications and calls show on Mac, Windows and Linux; talking through the computer's mic and speakers is built for Linux (not yet tried on real Bluetooth hardware; macOS doesn't allow apps to carry Bluetooth call audio; the one-file Windows download can't until it is signed, and for the same reason it doesn't share the PC's own notifications or show widgets yet).
 - Touch ID unlock: touch the Mac's fingerprint sensor and the locked Android phone opens. The phone learns your pattern or PIN once; it is kept encrypted on the phone and never leaves it. Only in the APK from GitHub, not in a Play Store build.
 - AirWeb shares files with any device that has a browser, through a QR code, without installing anything.
-- iPhone app: clipboard both ways (copy, then double-tap the back of the iPhone to send), files and photos from any share sheet, and the other devices' notifications and calls. iOS doesn't let apps run in the background, read other apps' notifications or see who is calling, so the iPhone's own notifications and calls stay on the iPhone.
+- iPhone app: clipboard both ways (copy, then double-tap the back of the iPhone to send), files and photos from any share sheet, and the other devices' notifications and calls. New in 3.4 and not yet tried on a real iPhone: trackpad and keyboard for a computer, seeing and controlling a computer's screen, showing the iPhone's screen on a computer (view only), Face ID unlock for an Android phone, widgets, an AirBridge keyboard, hosting AirWeb, waking AirBridge over Bluetooth, and the iPhone's own notifications and calls on Windows and Linux.
 - Compared with others: LocalSend sends files and text; KDE Connect also does clipboard, notifications and remote input and is strongest on Linux; Phone Link does calls, notifications and the phone's screen, only on Windows; AirDrop and Universal Control are Apple only. AirBridge covers Android, iPhone, Mac, Windows and Linux together, and adds one mouse and keyboard across screens and dragging files between screens.
 - Privacy: nothing is collected. No server, no account, no tracking. There has been no outside security audit yet.
-- Not possible on an iPhone in 3.3: being controlled, sharing its screen, hosting AirWeb, or working while the app is closed.
+- Not possible on an iPhone in 3.4: being controlled by another device, or sending a copy by itself while AirBridge is closed.
 - Not affiliated with Apple.
 
 ## Source

@@ -15,6 +15,7 @@ the same protocol as the other apps ([docs/protocol.md](../docs/protocol.md)).
 - **Files and photos both ways**, from the app or any share sheet. Big ones keep going after you leave (iOS 26). Received
   files are in the Files app under On My iPhone › AirBridge, and in Photos if you switch that on.
 - **Notifications and calls** from your Android phone and your computers, with reply, buttons and dismiss.
+- **AirWeb.** A QR code that lets anyone on the same Wi-Fi swap files with the iPhone from a browser, while AirBridge is open.
 - **Batteries and screen time** of your other devices, and Face ID to unlock an Android phone.
 - **In the background**, if you switch it on: computers signal over Bluetooth and AirBridge wakes for a few seconds
   ([protocol §17](../docs/protocol.md)).
