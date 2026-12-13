@@ -19,6 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,6 +85,7 @@ import com.shazan.airbridge.ui.theme.AbScaffold
 import com.shazan.airbridge.ui.theme.AbTheme
 import com.shazan.airbridge.ui.theme.Dimens
 import com.shazan.airbridge.ui.theme.EmptyState
+import com.shazan.airbridge.ui.theme.LocalBarRoom
 import com.shazan.airbridge.ui.theme.SecondaryButton
 import com.shazan.airbridge.ui.theme.SectionHeader
 import kotlinx.coroutines.Dispatchers
@@ -133,7 +135,7 @@ internal fun FilesScreen(onBack: () -> Unit) {
     }
 
     AbScaffold(title = stringResource(R.string.files)) {
-        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalBarRoom.current), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
             // What has arrived is in the list below.
             val now = transfers.values.filter { it.received == null }.sortedBy { it.key }
             if (now.isNotEmpty()) {
