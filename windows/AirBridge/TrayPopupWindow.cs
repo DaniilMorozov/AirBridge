@@ -43,9 +43,9 @@ namespace AirBridge
             Topmost = true;
             ShowActivated = true;
             SizeToContent = SizeToContent.Height;
-            Width = 372;
+            Width = 364;
             UseLayoutRounding = true;
-            Background = (Brush)Application.Current.FindResource("AB.Background");
+            Background = (Brush)Application.Current.FindResource("AB.Charcoal");
             var wa = SystemParameters.WorkArea;
             MaxHeight = Math.Max(320, wa.Height - 16);
             _content = new TrayPopupControl();
@@ -53,7 +53,7 @@ namespace AirBridge
             var scroll = new ScrollViewer { Style = (Style)Application.Current.FindResource("AB.ScrollViewer"), Content = _content };
             Content = new Border
             {
-                BorderBrush = (Brush)Application.Current.FindResource("AB.Secondary"), BorderThickness = new Thickness(1), Child = scroll,
+                BorderBrush = (Brush)Application.Current.FindResource("AB.Hairline"), BorderThickness = new Thickness(1), Child = scroll,
             };
             UiKit.Glass(this, acrylic: true);
             SourceInitialized += (_, _) =>

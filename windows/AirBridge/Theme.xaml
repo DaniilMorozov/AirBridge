@@ -42,6 +42,19 @@
     <!-- white primary button, as on the phone and the Mac -->
     <SolidColorBrush x:Key="AB.Primary" Color="#F4F4F6"/>
     <SolidColorBrush x:Key="AB.RowHover" Color="#0FFFFFFF"/>
+    <!-- charcoal over the glass, lighter at the top, as on the Mac and Linux -->
+    <LinearGradientBrush x:Key="AB.GlassTint" StartPoint="0,0" EndPoint="0.25,1">
+        <GradientStop Color="#D4262629" Offset="0"/>
+        <GradientStop Color="#E0141416" Offset="0.45"/>
+        <GradientStop Color="#EA0B0B0C" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="AB.Charcoal" StartPoint="0,0" EndPoint="0.25,1">
+        <GradientStop Color="#242427" Offset="0"/>
+        <GradientStop Color="#151517" Offset="0.45"/>
+        <GradientStop Color="#0C0C0D" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="AB.Fill" Color="#0FFFFFFF"/>
+    <SolidColorBrush x:Key="AB.Hairline" Color="#1EFFFFFF"/>
 
     <!-- type -->
     <FontFamily x:Key="AB.Font">Segoe UI Variable Text, Segoe UI</FontFamily>
@@ -180,7 +193,7 @@
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource AB.MutedForeground}"/>
-        <Setter Property="Margin" Value="2,0,0,6"/>
+        <Setter Property="Margin" Value="1,0,0,4"/>
     </Style>
     <Style x:Key="AB.Text.Caption" TargetType="TextBlock" BasedOn="{StaticResource AB.Text}">
         <Setter Property="FontSize" Value="12"/>
@@ -225,7 +238,7 @@
     <!-- Thin accent progress bar for transfers. -->
     <Style x:Key="AB.Progress" TargetType="ProgressBar">
         <Setter Property="Height" Value="4"/>
-        <Setter Property="Foreground" Value="{StaticResource AB.Accent}"/>
+        <Setter Property="Foreground" Value="{StaticResource AB.Foreground}"/>
         <Setter Property="Background" Value="{StaticResource AB.Muted}"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Minimum" Value="0"/>
@@ -239,23 +252,39 @@
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="CornerRadius" Value="0"/>
     </Style>
+    <!-- Tiles and pills: a faint fill with a hairline edge. -->
+    <ControlTemplate x:Key="AB.T.Tile" TargetType="Button">
+        <Grid SnapsToDevicePixels="True">
+            <Border x:Name="Bd" Background="{StaticResource AB.Fill}" BorderBrush="{StaticResource AB.Hairline}" BorderThickness="1" CornerRadius="10"/>
+            <Border x:Name="Hover" Background="#12FFFFFF" CornerRadius="10" Opacity="0"/>
+            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="#24FFFFFF"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
     <!-- Action tile: icon over a short label (the Mac's ActionTile). -->
     <Style x:Key="AB.Tile" TargetType="Button" BasedOn="{StaticResource AB.Button}">
-        <Setter Property="Background" Value="{StaticResource AB.Card}"/>
-        <Setter Property="Padding" Value="4,10"/>
+        <Setter Property="Template" Value="{StaticResource AB.T.Tile}"/>
+        <Setter Property="Padding" Value="2,9"/>
         <Setter Property="FontWeight" Value="Normal"/>
-        <Setter Property="FontSize" Value="12"/>
-        <Setter Property="MinHeight" Value="64"/>
+        <Setter Property="FontSize" Value="11.5"/>
+        <Setter Property="MinHeight" Value="62"/>
     </Style>
 
     <!-- A full-width row that is one button: icon tile, two lines, a pencil. -->
     <Style x:Key="AB.Button.Row" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource AB.Font}"/>
         <Setter Property="Foreground" Value="{StaticResource AB.Foreground}"/>
-        <Setter Property="Background" Value="{StaticResource AB.Card}"/>
+        <Setter Property="Background" Value="{StaticResource AB.Fill}"/>
         <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Padding" Value="10,8"/>
-        <Setter Property="MinHeight" Value="48"/>
+        <Setter Property="Padding" Value="9,7"/>
+        <Setter Property="MinHeight" Value="44"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -280,7 +309,8 @@
 
     <!-- Small rounded pill button for secondary tools. -->
     <Style x:Key="AB.Button.Pill" TargetType="Button" BasedOn="{StaticResource AB.Button}">
-        <Setter Property="Background" Value="{StaticResource AB.Card}"/>
+        <Setter Property="Template" Value="{StaticResource AB.T.Tile}"/>
+        <Setter Property="Padding" Value="8,0"/>
         <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="MinHeight" Value="32"/>
@@ -412,5 +442,76 @@
                 </Setter>
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- A row of the panel's foot (Settings, Quit): glyph, words, all of it clickable. -->
+    <Style x:Key="AB.Button.MenuRow" TargetType="Button" BasedOn="{StaticResource AB.Button.Row}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="MinHeight" Value="34"/>
+        <Setter Property="Padding" Value="8,0"/>
+        <Setter Property="FontSize" Value="13"/>
+    </Style>
+
+    <!-- One of the tabs on the Settings page. -->
+    <Style x:Key="AB.Tab" TargetType="RadioButton">
+        <Setter Property="FontFamily" Value="{StaticResource AB.Font}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="{StaticResource AB.MutedForeground}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource AB.FocusVisual}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="7" Height="26"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource AB.Foreground}"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Bd" Property="Background" Value="#22FFFFFF"/><Setter Property="Foreground" Value="{StaticResource AB.Foreground}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The "…" menus: Windows' own are white on a light-mode PC. -->
+    <Style TargetType="ContextMenu">
+        <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="HasDropShadow" Value="False"/>
+        <Setter Property="FontFamily" Value="{StaticResource AB.Font}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Foreground" Value="{StaticResource AB.Foreground}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Margin="10" Background="#FF232326" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="9" Padding="4">
+                        <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.5" Color="Black"/></Border.Effect>
+                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="MenuItem">
+        <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="Foreground" Value="{StaticResource AB.Foreground}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="10,0" Height="30" MinWidth="170">
+                        <DockPanel LastChildFill="True">
+                            <TextBlock x:Name="Check" DockPanel.Dock="Right" Style="{StaticResource AB.Glyph}" Text="&#xE73E;" FontSize="12" Margin="14,0,0,0" Visibility="Collapsed"/>
+                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Bd" Property="Background" Value="#1CFFFFFF"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Check" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Separator"><Rectangle Height="1" Margin="8,4" Fill="#20FFFFFF"/></ControlTemplate></Setter.Value></Setter>
     </Style>
 </ResourceDictionary>
