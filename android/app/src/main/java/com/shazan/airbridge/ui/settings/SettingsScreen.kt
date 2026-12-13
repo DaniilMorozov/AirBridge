@@ -71,7 +71,7 @@ import kotlinx.coroutines.launch
 // ---- Settings ----
 
 @Composable
-internal fun SettingsScreen(onBack: () -> Unit, onOpenLinkDebug: () -> Unit, onOpenSetup: () -> Unit, onOpenGuide: () -> Unit) {
+internal fun SettingsScreen(tab: Boolean, onBack: () -> Unit, onOpenLinkDebug: () -> Unit, onOpenSetup: () -> Unit, onOpenGuide: () -> Unit) {
     BackHandler(onBack = onBack)
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("AirBridgePrefs", Context.MODE_PRIVATE) }
@@ -148,7 +148,7 @@ internal fun SettingsScreen(onBack: () -> Unit, onOpenLinkDebug: () -> Unit, onO
     }
 
     // Long-press the title: hidden Wi-Fi Direct test screen (device tests S-W2/S-W3/S-W4).
-    AbScaffold(title = stringResource(R.string.settings), onBack = onBack, onTitleLongPress = onOpenLinkDebug) {
+    AbScaffold(title = stringResource(R.string.settings), onBack = if (tab) null else onBack, onTitleLongPress = onOpenLinkDebug) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(Dimens.sm))
             SetupEntryCard(onOpenSetup)

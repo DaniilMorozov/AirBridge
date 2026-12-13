@@ -15,10 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.QrCode2
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,7 +60,6 @@ import com.shazan.airbridge.ui.theme.SectionHeader
 @Composable
 internal fun DevicesScreen(
     paired: List<PairedPeer>,
-    onOpenSettings: () -> Unit,
     onAddDevice: () -> Unit,
     onForget: (PairedPeer) -> Unit,
 ) {
@@ -97,7 +93,6 @@ internal fun DevicesScreen(
 
     AbScaffold(
         title = stringResource(R.string.app_brand),
-        actions = { IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings)) } },
         bottomBar = {
             val ctx = LocalContext.current
             Row(Modifier.navigationBarsPadding().padding(Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
