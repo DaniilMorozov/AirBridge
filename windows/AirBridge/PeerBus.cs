@@ -78,8 +78,14 @@ namespace AirBridge
         public static void SetLocal(PeerInfo p, Func<JsonObject, bool> send) => Local[p.Id] = (p, send);
         public static void RemoveLocal(string id) => Local.TryRemove(id, out _);
 
-        public static bool Send(string peerId, JsonObject msg) =>
-            Local.TryGetValue(peerId, out var l) ? l.Send(msg) : Transport?.Send(peerId, msg) ?? false;
+        public static bool Send(string peerId, JsonObject msg)
+        {
+            AirBridge.Net.InputActivity.Note(Type(msg));
+            return Local.TryGetValue(peerId, out var l) ? l.Send(msg) : Transport?.Send(peerId, msg) ?? false;
+        }
+
+        private static string? Type(JsonObject m) => m["t"] is JsonValue v && v.TryGetValue(out string? t) ? t : null;
+
         public static void Broadcast(JsonObject msg) => Transport?.Broadcast(msg);
         public static bool SendBinary(string peerId, ReadOnlyMemory<byte> frame) => Transport?.SendBinary(peerId, frame) ?? false;
         public static IReadOnlyList<PeerInfo> Peers()
@@ -92,7 +98,11 @@ namespace AirBridge
         }
         public static long LastReceivedTick(string peerId) => Transport?.LastReceivedTick(peerId) ?? -1;
 
-        public static void DispatchControl(string peerId, JsonObject msg) => ControlHandler?.Invoke(peerId, msg);
+        public static void DispatchControl(string peerId, JsonObject msg)
+        {
+            AirBridge.Net.InputActivity.Note(Type(msg));
+            ControlHandler?.Invoke(peerId, msg);
+        }
         public static void DispatchBinary(string peerId, ReadOnlyMemory<byte> frame) => BinaryHandler?.Invoke(peerId, frame);
         public static void NotifyPeers(IReadOnlyList<PeerInfo> peers) => PeersHandler?.Invoke(peers);
         public static void NotifySessionEnded(string peerId) => SessionEndedHandler?.Invoke(peerId);

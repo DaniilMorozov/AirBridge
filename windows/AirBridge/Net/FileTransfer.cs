@@ -62,6 +62,7 @@ namespace AirBridge.Net
             public readonly CancellationTokenSource Cts = new();
             public long Received;
             public long LastAck;
+            public long AckEvery = Protocol.AckEvery;
             /// <summary>A clipboard transfer (§5.1): kept in the cache folder, quiet, and put on the clipboard when done.</summary>
             public bool Clip;
         }
@@ -91,6 +92,7 @@ namespace AirBridge.Net
                     {
                         long w = Protocol.Long(o, "window") ?? Protocol.DefaultWindow;
                         a.Window = Math.Clamp(w, Protocol.ChunkSize, 256L * 1024 * 1024);
+                        a.Pace.Fine = (Protocol.Long(o, "ack") ?? long.MaxValue) <= Pacer.AckEvery;
                         a.Accepted.TrySetResult(null);
                     }
                     break;
@@ -103,6 +105,7 @@ namespace AirBridge.Net
                         long rcv = Protocol.Long(o, "received") ?? 0;
                         if (rcv > Interlocked.Read(ref ak.Acked)) Interlocked.Exchange(ref ak.Acked, rcv);
                         ak.LastAckAt = Environment.TickCount64;
+                        ak.Pace.Acked(rcv, Seconds());
                         ak.Progress?.Report(ak.Total == 0 ? 1 : Math.Min(1.0, (double)rcv / ak.Total));
                         _svc.Transfers.Progress(OutKey(id), rcv);
                         ak.Signal();
@@ -164,13 +167,14 @@ namespace AirBridge.Net
                 return;
             }
 
-            var inc = new Incoming { Id = id, Files = reserved, Total = total, Clip = clip };
+            var inc = new Incoming { Id = id, Files = reserved, Total = total, Clip = clip, AckEvery = Math.Clamp(Protocol.Long(o, "ack") ?? Protocol.AckEvery, 64 * 1024, Protocol.AckEvery) };
             _incoming[id] = inc;
             _ = Task.Run(() => WriterLoopAsync(inc));
 
             var accept = Protocol.Msg("xfer_accept");
             accept["id"] = id;
             accept["window"] = Protocol.ReceiveWindow;
+            accept["ack"] = inc.AckEvery;
             _session.EnqueueJson(accept);
             if (!clip) // a clipboard transfer is quiet: no card on the board
             {
@@ -239,7 +243,7 @@ namespace AirBridge.Net
                             f.Stream = null;
                             f.Complete = true;
                         }
-                        if (fileDone || inc.Received - inc.LastAck >= Protocol.AckEvery)
+                        if (fileDone || inc.Received - inc.LastAck >= inc.AckEvery)
                         {
                             inc.LastAck = inc.Received;
                             var ack = Protocol.Msg("xfer_ack"); ack["id"] = inc.Id; ack["received"] = inc.Received;
@@ -326,6 +330,8 @@ namespace AirBridge.Net
 
         // ================================================================== sending
 
+        private static double Seconds() => System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
+
         private sealed class Outgoing
         {
             public required uint Id;
@@ -333,6 +339,7 @@ namespace AirBridge.Net
             public IProgress<double>? Progress;
             public long Window = Protocol.DefaultWindow;
             public long Acked;
+            public readonly Pacer Pace = new();
             public long LastAckAt = Environment.TickCount64;
             public readonly TaskCompletionSource<string?> Accepted = new(TaskCreationOptions.RunContinuationsAsynchronously);
             public readonly TaskCompletionSource<TransferResult> Completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -383,6 +390,7 @@ namespace AirBridge.Net
                     arr.Add(new JsonObject { ["i"] = i, ["name"] = files[i].Name, ["size"] = files[i].Size, ["mime"] = MimeFor(files[i].Name) });
                 offer["files"] = arr;
                 offer["total"] = og.Total;
+                offer["ack"] = Pacer.AckEvery; // small steps: the pace follows them (§6.1)
                 if (clip) offer["clip"] = true; // §5.1
                 if (!_session.EnqueueJson(offer)) return new TransferResult(false, "Disconnected", Array.Empty<string>());
                 if (!clip) // a clipboard transfer is quiet: no card on the board
@@ -412,9 +420,9 @@ namespace AirBridge.Net
                     long offset = 0;
                     while (offset < size)
                     {
-                        int want = (int)Math.Min(Protocol.ChunkSize, size - offset);
+                        int want = (int)Math.Min(InputActivity.Busy ? Pacer.SmallChunk : Protocol.ChunkSize, size - offset);
                         // Flow control: never more than `window` unacknowledged bytes in flight.
-                        while (sent + want - Interlocked.Read(ref og.Acked) > og.Window)
+                        while (sent + want - Interlocked.Read(ref og.Acked) > Math.Min(og.Window, og.Pace.Limit(InputActivity.Busy)))
                         {
                             ct.ThrowIfCancellationRequested();
                             if (!await og.WaitAckAsync(TimeSpan.FromSeconds(1), ct).ConfigureAwait(false)
@@ -442,6 +450,7 @@ namespace AirBridge.Net
                         await _session.SendBinaryAsync(buf, Protocol.ChunkHeader + want, pooled: true, ct).ConfigureAwait(false);
                         offset += want;
                         sent += want;
+                        og.Pace.Sent(sent, Seconds());
                     }
                 }
 
