@@ -83,11 +83,12 @@ class FileTransfer(private val s: Session) {
             "xfer_accept" -> outgoing[id]?.update {
                 accepted = true
                 window = m.optLong("window", Protocol.RECV_WINDOW).coerceIn(1L, MAX_WINDOW)
+                pace.fine = m.optLong("ack", Long.MAX_VALUE) <= Pacer.ACK_EVERY
             }
             "xfer_reject" -> outgoing[id]?.update { rejected = m.str("reason") ?: "user" }
             "xfer_ack" -> outgoing[id]?.update {
                 val r = m.optLong("received", 0)
-                if (r > acked) { acked = r; lastProgressAt = System.currentTimeMillis() }
+                if (r > acked) { acked = r; lastProgressAt = System.currentTimeMillis(); pace.acked(r, System.nanoTime() / 1e9) }
             }
             "xfer_complete" -> outgoing[id]?.update { complete = m }
             // `dir` is from the canceller's view: its "out" is our incoming. Missing → match either.
@@ -197,6 +198,7 @@ class FileTransfer(private val s: Session) {
         var accepted = false
         var rejected: String? = null
         var window = Protocol.RECV_WINDOW
+        val pace = Pacer()
         var acked = 0L
         var lastProgressAt = System.currentTimeMillis()
         var complete: JSONObject? = null
@@ -218,7 +220,7 @@ class FileTransfer(private val s: Session) {
             srcs.forEachIndexed { i, f ->
                 files.put(JSONObject().put("i", i).put("name", f.name).put("size", f.size).apply { f.mime?.let { put("mime", it) } })
             }
-            val offer = Protocol.msg("xfer_offer").put("id", id).put("files", files).put("total", total)
+            val offer = Protocol.msg("xfer_offer").put("id", id).put("files", files).put("total", total).put("ack", Pacer.ACK_EVERY)
             if (clip) offer.put("clip", true) // docs/protocol.md 5.1
             if (!s.send(offer)) throw XferError("not connected")
             val started = System.currentTimeMillis()
@@ -256,13 +258,13 @@ class FileTransfer(private val s: Session) {
                 openSrc(f).use { input ->
                     var off = 0L
                     while (off < f.size) {
-                        val want = minOf(chunkSize.toLong(), f.size - off).toInt()
+                        val want = minOf(if (InputActivity.busy) minOf(chunkSize, Pacer.SMALL_CHUNK).toLong() else chunkSize.toLong(), f.size - off).toInt()
                         val n = readFully(input, buf, want)
                         if (n < want) throw XferError(ConnectionHub.app.getString(com.shazan.airbridge.R.string.xf_changed, f.name))
                         synchronized(o.lock) {
                             while (true) {
                                 checkAlive(o)
-                                val windowOk = sent + n - o.acked <= o.window
+                                val windowOk = sent + n - o.acked <= minOf(o.window, maxOf(o.pace.limit(InputActivity.busy), n.toLong()))
                                 if (windowOk && s.link.queuedBytes() < QUEUE_HIGH_WATER) break
                                 if (System.currentTimeMillis() - o.lastProgressAt > STALL_MS) throw XferError(ConnectionHub.app.getString(com.shazan.airbridge.R.string.xf_stopped, peerName))
                                 o.lock.wait(if (windowOk) 10 else 200)
@@ -271,6 +273,7 @@ class FileTransfer(private val s: Session) {
                         if (!s.sendBinary(Protocol.chunkFrame(id, i, off, buf, n))) throw XferError("connection lost")
                         off += n
                         sent += n
+                        o.pace.sent(sent, System.nanoTime() / 1e9)
                         ui(i, f.name)
                     }
                 }
@@ -385,7 +388,8 @@ class FileTransfer(private val s: Session) {
         val inc = Incoming(id, metas, total, m.optBoolean("clip", false)) // 5.1: a clipboard transfer
         incoming[id] = inc
         TransferLocks.acquire(ctx)
-        s.send(Protocol.msg("xfer_accept").put("id", id).put("window", Protocol.RECV_WINDOW))
+        inc.ackEvery = m.optLong("ack", Protocol.ACK_EVERY / 2).coerceIn(64L * 1024, Protocol.ACK_EVERY / 2)
+        s.send(Protocol.msg("xfer_accept").put("id", id).put("window", Protocol.RECV_WINDOW).put("ack", inc.ackEvery))
         Thread(inc, "airbridge-xfer-write-$id").apply { isDaemon = true }.start()
     }
 
@@ -396,6 +400,8 @@ class FileTransfer(private val s: Session) {
         private val queuedBytes = AtomicLong()
         @Volatile var cancelled: String? = null
         private val key = "${s.peerId}:in:$id"
+        /** How much is written between two acks; the sender may ask for small steps (it paces itself by them, §6.1). */
+        var ackEvery = Protocol.ACK_EVERY / 2
         val notifId = notifIds.incrementAndGet()
         // reader-thread validation state
         private var rxIndex = 0
@@ -522,7 +528,7 @@ class FileTransfer(private val s: Session) {
                 publishNs += System.nanoTime() - tp
                 ack()
                 advanceZeroSize()
-            } else if (written - lastAck >= Protocol.ACK_EVERY / 2) ack() // keeps every gap ≤ 1 MiB for chunks ≤ 1 MiB
+            } else if (written - lastAck >= ackEvery) ack() // keeps every gap ≤ 1 MiB for chunks ≤ 1 MiB
             ui()
         }
 
