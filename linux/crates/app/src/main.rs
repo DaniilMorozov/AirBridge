@@ -9,6 +9,8 @@
 //!   this computer through forwarding (a VM, a router); by default the link names the port this computer listens on.
 
 #[cfg(target_os = "linux")]
+#[cfg(target_os = "linux")]
+mod iphone;
 mod instance;
 #[cfg(target_os = "linux")]
 mod tray;

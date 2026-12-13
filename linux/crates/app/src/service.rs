@@ -219,6 +219,16 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
     tokio::spawn(crate::control::run(injector, sessions.clone(), notify.clone(), control_rx, to_control.clone(), files.clone()));
     let (to_notif, notif_rx) = mpsc::unbounded_channel();
     tokio::spawn(crate::notif::run(sessions.clone(), notify.clone(), notif_rx));
+    // §17: iPhones over Bluetooth. What the notification code sends to one goes there, not to a session.
+    #[cfg(target_os = "linux")]
+    let (to_iphone, iphone_rx) = mpsc::unbounded_channel();
+    #[cfg(target_os = "linux")]
+    {
+        let me = store.lock().unwrap().me.id.clone();
+        tokio::spawn(crate::iphone::run(me, store.clone(), sessions.clone(), to_notif.clone(), iphone_rx));
+        let tx = to_iphone.clone();
+        sessions.set_local(Box::new(move |peer, m| peer.ends_with("/bt") && tx.send(crate::iphone::ToPhone::Command { peer: peer.to_string(), msg: m.clone() }).is_ok()));
+    }
     #[cfg(target_os = "linux")]
     let (to_pro, pro_rx) = mpsc::unbounded_channel();
     #[cfg(target_os = "linux")]
@@ -246,6 +256,8 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
     }
     {
         let (sessions, peer_caps, peer_names, files) = (sessions.clone(), peer_caps.clone(), peer_names.clone(), files.clone());
+        #[cfg(target_os = "linux")]
+        let to_iphone = to_iphone.clone();
         tokio::spawn(async move {
             let with = |cap: &str| -> Vec<String> { peer_caps.lock().unwrap().iter().filter(|(_, c)| c.iter().any(|x| x == cap)).map(|(id, _)| id.clone()).collect() };
             while let Some(out) = clip_rx.recv().await {
@@ -254,6 +266,8 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
                         for id in with(caps::CLIP) {
                             sessions.send(&id, m.clone());
                         }
+                        #[cfg(target_os = "linux")]
+                        let _ = to_iphone.send(crate::iphone::ToPhone::Clip(m));
                     }
                     crate::clip::Out::Answer(peer, m) => {
                         sessions.send(&peer, m);
@@ -307,6 +321,8 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
                         #[cfg(target_os = "linux")]
                         let _ = to_desk.send(crate::deskshare::ToDesk::Ready { peer: peer.id.clone(), caps: peer.caps.clone() });
                         let _ = to_control.send(crate::control::ToControl::Ready { peer: peer.id.clone(), name: peer.name.clone(), plat: peer.plat.clone(), caps: peer.caps.clone() });
+                        #[cfg(target_os = "linux")]
+                        let _ = to_iphone.send(crate::iphone::ToPhone::Ready(peer.id.clone()));
                         notify(Notice::Ready { id: peer.id, name: peer.name, plat: peer.plat, caps: peer.caps });
                     }
                     Event::Message { msg, .. } if msg.get("t").and_then(|t| t.as_str()) == Some("clip") => clip.received(msg),
@@ -500,6 +516,8 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
                     Some(Command::SettingsChanged) => {
                         clip.reload();
                         let _ = to_notif.send(crate::notif::ToNotif::Settings);
+                        #[cfg(target_os = "linux")]
+                        let _ = to_iphone.send(crate::iphone::ToPhone::Refresh);
                         #[cfg(target_os = "linux")]
                         let _ = to_desk.send(crate::deskshare::ToDesk::Settings);
                         let _ = to_st.send(crate::screentime::ToSt::Settings);
