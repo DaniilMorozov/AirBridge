@@ -384,6 +384,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             if url.path == "/phone_route", let dev = q.first(where: { $0.name == "dev" })?.value {
                 CallAudio.shared.selectPhoneRoute(dev)
             }
+            // airbridge://debug/ignore_keys?secs=60 - keys from other devices do nothing here meanwhile (tests with real work open).
+            if url.path == "/ignore_keys" { Injector.ignoreKeysUntil = Date().addingTimeInterval(Double(q.first(where: { $0.name == "secs" })?.value ?? "") ?? 60) }
             if url.path == "/drop_send", let peer, let f = q.first(where: { $0.name == "file" })?.value {
                 TransferHUD.shared.queueSend([URL(fileURLWithPath: f)], to: peer)
             }

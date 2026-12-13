@@ -6,6 +6,13 @@ import SwiftUI
     static let shared = TipsWindow()
     private var window: NSWindow?
 
+    /// The first time another computer's pointer comes to this Mac: what it can do here. Once.
+    func showFirstTime() {
+        guard !UserDefaults.standard.bool(forKey: "AirBridge.tipsShown") else { return }
+        UserDefaults.standard.set(true, forKey: "AirBridge.tipsShown")
+        show()
+    }
+
     func show() {
         AppWindows.closeMenuPanel()
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
@@ -37,8 +44,13 @@ private struct Tip: Identifiable {
     /// "⌘ C|⌘ V" = either; spaces join keys pressed together.
     var keys: String?
     var more: String?
+    /// The same from a Windows or Linux keyboard.
+    var pc: String?
+    var pcMore: String?
     var id: String { what }
-    init(_ what: String, _ keys: String? = nil, _ more: String? = nil) { self.what = what; self.keys = keys; self.more = more }
+    init(_ what: String, _ keys: String? = nil, _ more: String? = nil, pc: String? = nil, pcMore: String? = nil) {
+        self.what = what; self.keys = keys; self.more = more; self.pc = pc; self.pcMore = pcMore
+    }
 }
 
 private struct Topic: Identifiable {
@@ -56,17 +68,21 @@ private struct Topic: Identifiable {
         ]),
         Topic(icon: "iphone", title: "Your phone from this keyboard",
               intro: "With the pointer on your Android phone, the keyboard is the phone's too. Click a text field and just type.", tips: [
-            Tip("Home", "⌘", "Tap the left one on its own."),
-            Tip("Back", "esc"),
-            Tip("Notifications, quick settings", "right⌘", "Once for notifications, twice for quick settings, again to close."),
-            Tip("Open apps", "⌫", "While you aren't typing. F3 works too."),
-            Tip("The app before this one", "⌘ tab"),
-            Tip("All apps", "⌘ space"),
+            Tip("Home", "⌘", "Tap the left one on its own.", pc: "Win", pcMore: "Tap it on its own."),
+            Tip("Back", "esc", pc: "Esc|Alt ←"),
+            Tip("Open apps", "⌫", "While you aren't typing. F3 works too.", pc: "Win Tab"),
+            Tip("The app before this one", "⌘ tab", pc: "Alt Tab"),
+            Tip("All apps", "⌘ space", pc: "Win S"),
+            Tip("Notifications", "right⌘", "Again for quick settings, again to close.", pc: "Win N", pcMore: "Again for quick settings, again to close."),
+            Tip("Volume", "F11/F12", pc: "Vol−/Vol+", pcMore: "The keyboard's own keys."),
+            Tip("Brightness", "F1/F2", pc: "Win F5/Win F6"),
+            Tip("Music: back, play, next", "F7/F8/F9", pc: "Win F7/Win F8/Win F9"),
+            Tip("Do Not Disturb", "F6", pc: "Win F10"),
             Tip("Scroll, swipe pages", nil, "Two fingers. Flick and lift, and the phone glides on."),
-            Tip("Long press", "H", "While you aren't typing. Or click with two fingers."),
-            Tip("Drag", "D", "While you aren't typing. Or click and hold."),
-            Tip("A word away, the line away", "⌥ ⌫|⌘ ⌫"),
-            Tip("Volume, brightness, music", nil, "The keys in the top row work on the phone while the pointer is there."),
+            Tip("Long press", "H", "While you aren't typing. Or click with two fingers.", pc: "H", pcMore: "While you aren't typing. Or right-click."),
+            Tip("Drag", "D", "While you aren't typing. Or click and hold.", pc: "D", pcMore: "While you aren't typing. Or hold the left button."),
+            Tip("Delete a word", "⌥ ⌫", pc: "Ctrl ⌫"),
+            Tip("Delete the line", "⌘ ⌫", pc: "Shift Home ⌫"),
         ]),
         Topic(icon: "doc.on.clipboard", title: "Copy here, paste there",
               intro: "What you copy on one device is ready to paste on the others. It stays between your devices.", tips: [
@@ -95,6 +111,7 @@ private struct Topic: Identifiable {
 
 struct TipsView: View {
     @State var topic = 0
+    @State var pc = false
     /// Off for drawing the page into a picture.
     var scrolls = true
 
@@ -120,7 +137,7 @@ struct TipsView: View {
                 Spacer(minLength: 0)
             }
             .padding(EdgeInsets(top: 44, leading: 12, bottom: 12, trailing: 12))
-            .frame(width: 274)
+            .frame(width: 292)
             .background(Ink.surface)
             if scrolls { ScrollView { page }.id(topic) } else { page.frame(maxHeight: .infinity, alignment: .top) }
         }
@@ -135,7 +152,12 @@ struct TipsView: View {
             Text(t.intro).font(.system(size: 13)).foregroundStyle(Ink.secondary).lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6).padding(.bottom, 16)
-            ForEach(t.tips) { tip in
+            if t.tips.contains(where: { $0.pc != nil }) {
+                // The phone takes either, whichever computer the pointer comes from.
+                Picker("", selection: $pc) { Text("Mac keyboard").tag(false); Text("Windows keyboard").tag(true) }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 300).padding(.bottom, 12)
+            }
+            ForEach(t.tips.map { pc && $0.pc != nil ? Tip($0.what, $0.pc, $0.pcMore) : $0 }) { tip in
                 Rectangle().fill(Ink.hairline).frame(height: 1)
                 HStack(alignment: .center, spacing: 20) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -157,9 +179,10 @@ struct TipsView: View {
     }
 
     private func caps(_ keys: String) -> some View {
-        HStack(spacing: 4) {
-            ForEach(Array(keys.split(separator: "|").enumerated()), id: \.offset) { i, way in
-                if i > 0 { Text("or").font(.system(size: 11)).foregroundStyle(Ink.secondary).padding(.horizontal, 4) }
+        let each = keys.contains("/") // one key for each thing named, not a choice
+        return HStack(spacing: 4) {
+            ForEach(Array(keys.split(separator: each ? "/" : "|").enumerated()), id: \.offset) { i, way in
+                if i > 0 { Text(each ? "·" : "or").font(.system(size: 11)).foregroundStyle(Ink.secondary).padding(.horizontal, 4) }
                 ForEach(Array(way.split(separator: " ").enumerated()), id: \.offset) { _, k in
                     Text(k == "right⌘" ? "right ⌘" : String(k))
                         .font(.system(size: 12, weight: .medium))
