@@ -66,6 +66,7 @@ namespace AirBridge
             // 1. Local services first: IPC, clipboard hook, tray. Nothing here touches the network.
             IpcManager.StartServer(_ipcCts.Token);
             Peers = new PeerService();
+            UiSettings.DecideGuide(Peers.Store.All().Count > 0);
             try { Phone.PhoneNotifHub.Start(Peers); } catch (Exception ex) { Log.Error("Phone notifications failed to start", ex); }
             try { Phone.IPhoneLink.Start(Peers); } catch (Exception ex) { Log.Error("The iPhone link failed to start", ex); }
             try { Phone.PcNotifSource.Start(Peers); } catch (Exception ex) { Log.Error("This PC's notifications failed to start", ex); }

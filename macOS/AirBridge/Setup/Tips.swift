@@ -6,6 +6,14 @@ import SwiftUI
     static let shared = TipsWindow()
     private var window: NSWindow?
 
+    /// Once, at the first start of a version that opens the tips by itself: whoever had devices paired before doesn't need them.
+    func decide(usedBefore: Bool) {
+        let d = UserDefaults.standard
+        guard !d.bool(forKey: "AirBridge.tipsDecided") else { return }
+        d.set(true, forKey: "AirBridge.tipsDecided")
+        if usedBefore { d.set(true, forKey: "AirBridge.tipsShown") }
+    }
+
     /// The first time another computer's pointer comes to this Mac: what it can do here. Once.
     func showFirstTime() {
         guard !UserDefaults.standard.bool(forKey: "AirBridge.tipsShown") else { return }
