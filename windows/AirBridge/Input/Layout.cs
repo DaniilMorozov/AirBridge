@@ -204,6 +204,26 @@ namespace AirBridge.Input
             Changed?.Invoke();
         }
 
+        /// <summary>A phone has no arrangement of its own: it is told where this PC sits around it (ctl_map), so a pointer can go on
+        /// from there, round the ring. On connecting and after every change.</summary>
+        public static void TellPhones()
+        {
+            var all = Snapshot();
+            var settings = Settings();
+            foreach (var p in PeerDirectory.Current)
+            {
+                if (!p.Caps.Contains("ctl_map")) continue;
+                var m = Msg.Of("ctl_map");
+                if (all.TryGetValue(p.Id, out var pl) && EdgeExt.Parse(pl.Edge) is Edge e && settings.EdgeCaptureEnabled(e))
+                {
+                    m["edge"] = e.Opposite().ToWire();
+                    m["start"] = Math.Round(pl.Offset, 4);
+                    m["end"] = Math.Round(pl.Offset + pl.Size, 4);
+                }
+                PeerBus.Send(p.Id, m);
+            }
+        }
+
         /// <summary>The user put a device somewhere: it is saved, and every computer whose side changed is told where this PC is now
         /// (ctl_side), so both arrangements agree.</summary>
         public static void Place(string peerId, string name, Edge? edge, double offset, double size)

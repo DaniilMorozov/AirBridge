@@ -18,6 +18,7 @@
 		<Compile Include="../AirBridge/Input/Layout.cs" Link="Shared/Layout.cs" />
 		<Compile Include="../AirBridge/PeerBus.cs" Link="Shared/PeerBus.cs" />
 		<Compile Include="../AirBridge/Net/Pacer.cs" Link="Shared/Pacer.cs" />
+		<Compile Include="../AirBridge/Net/Log.cs" Link="Shared/Log.cs" />
 		<Compile Include="../AirBridge/Input/Msg.cs" Link="Shared/Msg.cs" />
 		<Compile Include="../AirBridge/Input/DragCarry.cs" Link="Shared/DragCarry.cs" />
 		<Compile Include="../AirBridge/Input/PhoneMirrorLogic.cs" Link="Shared/PhoneMirrorLogic.cs" />

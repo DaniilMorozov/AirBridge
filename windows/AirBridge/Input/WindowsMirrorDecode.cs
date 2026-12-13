@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Vortice.MediaFoundation;
@@ -78,7 +79,12 @@ namespace AirBridge.Input
         private bool _providesSamples;
         private int _outSize;
         private int _w, _h, _stride;
+        /// <summary>The picture itself. Video is stored in blocks of 16, so the rest of _w x _h is filling, which shows as green.</summary>
+        private int _seenW, _seenH;
+        private static readonly Guid DisplayAperture = new("d7388766-18fe-48c6-a177-ee894867c8c4"); // MF_MT_MINIMUM_DISPLAY_APERTURE
         private bool _gotKey, _disposed;
+        private bool _bt709;
+        private static readonly Guid YuvMatrix = new("3e23d450-2c75-4d25-a00e-b91670d12327"); // MF_MT_YUV_MATRIX
         public event Action<int, int, int, byte[]>? FrameReady;
 
         private MfH264Decoder(IMFTransform mft) { _mft = mft; }
@@ -130,6 +136,22 @@ namespace AirBridge.Input
             }
         }
 
+        /// <summary>The library keeps this call to itself.</summary>
+        [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "GetBlob")]
+        private static extern unsafe SharpGen.Runtime.Result GetBlob(IMFAttributes of, Guid key, void* to, uint size, IntPtr read);
+
+        private void ReadAperture(IMFMediaType t)
+        {
+            try
+            {
+                // MFVideoArea: the offset (two fixed-point numbers, 0 here), then width and height.
+                var area = new int[4];
+                unsafe { fixed (int* at = area) if (GetBlob(t, DisplayAperture, at, 16, IntPtr.Zero).Failure) return; }
+                if (area[0] == 0 && area[1] == 0 && area[2] > 1 && area[3] > 1 && area[2] <= _w && area[3] <= _h) (_seenW, _seenH) = (area[2], area[3]);
+            }
+            catch { } // not said: all of it is picture
+        }
+
         private void ReadFormat(IMFMediaType t)
         {
             try
@@ -138,6 +160,9 @@ namespace AirBridge.Input
                 _w = (int)w; _h = (int)h;
             }
             catch { _w = _h = 0; }
+            (_seenW, _seenH) = (_w, _h);
+            ReadAperture(t);
+            try { _bt709 = t.GetUInt32(YuvMatrix) == 1; } catch { _bt709 = false; } // 1 = BT.709, 2 = BT.601; absent = not said
             _stride = _w;
             try { _stride = (int)t.GetUInt32(MediaTypeAttributeKeys.DefaultStride); } catch { }
             if (_stride < _w) _stride = _w;
@@ -218,35 +243,48 @@ namespace AirBridge.Input
                 if (len < need) return;
                 var nv12 = new byte[need];
                 Marshal.Copy(ptr, nv12, 0, need);
-                int outStride = _w * 4;
-                var bgra = new byte[outStride * _h];
-                Nv12ToBgra(nv12, _stride, _w, _h, bgra, outStride);
-                FrameReady?.Invoke(_w, _h, outStride, bgra);
+                int outStride = _seenW * 4;
+                var bgra = new byte[outStride * _seenH];
+                Nv12ToBgra(nv12, _stride, _seenW, _seenH, bgra, outStride, _bt709, rows: _h);
+                FrameReady?.Invoke(_seenW, _seenH, outStride, bgra);
             }
             finally { buf.Unlock(); }
         }
 
-        /// <summary>BT.601 limited range, like the encoder's input.</summary>
-        internal static void Nv12ToBgra(byte[] nv12, int stride, int w, int h, byte[] bgra, int outStride)
+        /// <summary>Limited range, with the colour matrix the stream names (a Mac and most phones: BT.709; computers: BT.601).
+        /// On all processor cores: this is most of the work of showing a picture.</summary>
+        internal static void Nv12ToBgra(byte[] nv12, int stride, int w, int h, byte[] bgra, int outStride, bool bt709 = false, int rows = 0)
         {
-            int uvBase = stride * h;
-            for (int y = 0; y < h; y++)
+            int rv = bt709 ? 459 : 409, gu = bt709 ? 55 : 100, gv = bt709 ? 136 : 208, bu = bt709 ? 541 : 516;
+            int uvBase = stride * Math.Max(rows, h), pairs = (h + 1) / 2, bands = Math.Clamp(Environment.ProcessorCount, 1, 8);
+            System.Threading.Tasks.Parallel.For(0, bands, band =>
             {
-                int yRow = y * stride, uvRow = uvBase + (y >> 1) * stride, o = y * outStride;
-                for (int x = 0; x < w; x++)
+                ref byte src = ref MemoryMarshal.GetArrayDataReference(nv12);
+                ref byte dst = ref MemoryMarshal.GetArrayDataReference(bgra);
+                for (int pair = pairs * band / bands; pair < pairs * (band + 1) / bands; pair++)
                 {
-                    int c = nv12[yRow + x] - 16;
-                    int uv = uvRow + (x & ~1);
-                    int d = nv12[uv] - 128, e = nv12[uv + 1] - 128;
-                    int r = (298 * c + 409 * e + 128) >> 8;
-                    int g = (298 * c - 100 * d - 208 * e + 128) >> 8;
-                    int b = (298 * c + 516 * d + 128) >> 8;
-                    bgra[o++] = (byte)Math.Clamp(b, 0, 255);
-                    bgra[o++] = (byte)Math.Clamp(g, 0, 255);
-                    bgra[o++] = (byte)Math.Clamp(r, 0, 255);
-                    bgra[o++] = 255;
+                    ref byte uv = ref Unsafe.Add(ref src, uvBase + pair * stride);
+                    for (int y = pair * 2; y < Math.Min(h, pair * 2 + 2); y++)
+                    {
+                        ref byte line = ref Unsafe.Add(ref src, y * stride);
+                        ref uint to = ref Unsafe.As<byte, uint>(ref Unsafe.Add(ref dst, y * outStride));
+                        for (int x = 0; x < w; x += 2)
+                        {
+                            int d = Unsafe.Add(ref uv, x) - 128, e = Unsafe.Add(ref uv, x + 1) - 128;
+                            int r = rv * e + 128, g = 128 - gu * d - gv * e, b = bu * d + 128;
+                            for (int k = x; k < x + 2 && k < w; k++)
+                            {
+                                int c = 298 * (Unsafe.Add(ref line, k) - 16);
+                                int rr = (c + r) >> 8, gg = (c + g) >> 8, bb = (c + b) >> 8;
+                                if ((uint)rr > 255) rr = rr < 0 ? 0 : 255;
+                                if ((uint)gg > 255) gg = gg < 0 ? 0 : 255;
+                                if ((uint)bb > 255) bb = bb < 0 ? 0 : 255;
+                                Unsafe.Add(ref to, k) = 0xFF000000u | (uint)rr << 16 | (uint)gg << 8 | (uint)bb;
+                            }
+                        }
+                    }
                 }
-            }
+            });
         }
 
         public void Dispose()
