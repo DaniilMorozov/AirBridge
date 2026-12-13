@@ -23,7 +23,7 @@ struct GlanceProvider: TimelineProvider {
         var g = Glance()
         g.pct = 78
         g.devices = [.init(id: "1", name: "MacBook Pro", plat: "macos", connected: true, pct: 86, charging: true),
-                     .init(id: "2", name: "Pixel", plat: "android", connected: true, pct: 54),
+                     .init(id: "2", name: tr("Pixel"), plat: "android", connected: true, pct: 54),
                      .init(id: "3", name: "Windows PC", plat: "windows", connected: false, pct: nil)]
         return g
     }()
@@ -182,7 +182,7 @@ struct SendControl: ControlWidget {
         StaticControlConfiguration(kind: "com.shazan.AirBridge.iOS.send") {
             ControlWidgetButton(action: OpenAndSendIntent()) { Label(tr("Send Clipboard"), systemImage: "doc.on.clipboard") }
         }
-        .displayName("Send Clipboard")
+        .displayName(tr("Send Clipboard"))
         .description("Sends what you copied to your devices.")
     }
 }
@@ -192,7 +192,7 @@ struct TrackpadControl: ControlWidget {
         StaticControlConfiguration(kind: "com.shazan.AirBridge.iOS.trackpad") {
             ControlWidgetButton(action: OpenTrackpadIntent()) { Label(tr("Trackpad"), systemImage: "rectangle.and.hand.point.up.left") }
         }
-        .displayName("Trackpad")
+        .displayName(tr("Trackpad"))
         .description("This iPhone as your computer's trackpad.")
     }
 }

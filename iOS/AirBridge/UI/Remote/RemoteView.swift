@@ -266,8 +266,8 @@ private struct KeyRow: View {
                 mod("control", KeyTable.Mod.ctrl, "Control")
                 mod(platform == "macos" ? "option" : "alt", KeyTable.Mod.alt, platform == "macos" ? "Option" : "Alt")
                 mod(platform == "macos" ? "command" : "win", KeyTable.Mod.gui, platform == "macos" ? "Command" : "Windows")
-                arrow("arrow.left", "Left", KeyTable.left); arrow("arrow.down", "Down", KeyTable.down)
-                arrow("arrow.up", "Up", KeyTable.up); arrow("arrow.right", "Right", KeyTable.right)
+                arrow("arrow.left", tr("Left"), KeyTable.left); arrow("arrow.down", "Down", KeyTable.down)
+                arrow("arrow.up", "Up", KeyTable.up); arrow("arrow.right", tr("Right"), KeyTable.right)
                 key("del") { press(KeyTable.forwardDelete) }
                 key("home") { press(KeyTable.home) }
                 key("end") { press(KeyTable.end) }
