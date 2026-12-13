@@ -273,9 +273,10 @@ namespace AirBridge.Input
         }
 
         /// <summary>ctl_ack from the target (§8.1): its cursor is up and it injects; now hide ours.</summary>
-        public void OnCtlAck(string peerId)
+        public void OnCtlAck(string peerId, bool shared = false)
         {
             if (_activePeer != peerId) return;
+            if (shared) { Post(() => { if (_remote && _portal?.PeerId == peerId && _esc != null) _esc.Shared = true; }); return; }
             Post(() => Acked(peerId));
         }
 

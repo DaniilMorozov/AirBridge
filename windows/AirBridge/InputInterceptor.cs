@@ -140,7 +140,7 @@ namespace AirBridge
                 if (t == "kb_here") { _controller.OnKeyboardHere(peerId, msg); return; } // §8.6 "Any keyboard"
                 if (t == "ctl_leave") _controller.OnCtlLeave(peerId, msg);
                 else if (t == "ctl_busy") { _controller.OnCtlBusy(peerId, msg); return; }
-                else if (t == "ctl_ack") { _controller.OnCtlAck(peerId); return; }
+                else if (t == "ctl_ack") { _controller.OnCtlAck(peerId, Msg.Bool(msg, "shared") == true); return; }
                 _target.Handle(peerId, msg);
             }
             catch (Exception ex) { Debug.WriteLine($"input control handler: {ex}"); }
