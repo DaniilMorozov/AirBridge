@@ -32,6 +32,9 @@ namespace AirBridge
         private static bool IsOneFile => string.IsNullOrEmpty(typeof(Install).Assembly.Location)
                                          && typeof(Install).Assembly.GetManifestResourceNames().Any(n => n.StartsWith(ExtraPrefix, StringComparison.Ordinal));
 
+        /// <summary>This is the installed copy, the one a newer download replaces.</summary>
+        public static bool IsInstalled => IsOneFile && Environment.ProcessPath is { } me && string.Equals(Path.GetFullPath(me), Path.GetFullPath(Exe), StringComparison.OrdinalIgnoreCase);
+
         private static Version MyVersion => typeof(Install).Assembly.GetName().Version ?? new Version(0, 0);
 
         /// <summary>

@@ -20,6 +20,9 @@
                 <TextBlock x:Name="NetGlyph" DockPanel.Dock="Right" Style="{StaticResource AB.Glyph}" Text="&#xE701;" FontSize="11" Margin="0,0,5,0" Foreground="{StaticResource AB.MutedForeground}"/>
             </DockPanel>
 
+            <!-- a new version -->
+            <ContentControl x:Name="UpdatePanel" Focusable="False"/>
+
             <!-- devices that want to pair -->
             <StackPanel x:Name="PairPanel"/>
 
@@ -293,6 +296,13 @@
                         <TextBlock Style="{StaticResource AB.Text.Caption}" Text="Hide their cards after 5 seconds"/></StackPanel>
                     <CheckBox Grid.Column="1" x:Name="AutoHideSwitch" Style="{StaticResource AB.Switch}" Click="ToggleCardAutoHide_Click" VerticalAlignment="Center"
                               AutomationProperties.Name="Tidy up finished transfers"/>
+                </Grid>
+                <Grid Margin="1,0,0,14">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel><TextBlock Style="{StaticResource AB.Text}" Text="Tell me about new versions"/>
+                        <TextBlock Style="{StaticResource AB.Text.Caption}" Text="Looks when AirBridge starts. Nothing about you or this PC is sent"/></StackPanel>
+                    <CheckBox Grid.Column="1" x:Name="UpdateSwitch" Style="{StaticResource AB.Switch}" VerticalAlignment="Center"
+                              AutomationProperties.Name="Tell me about new versions"/>
                 </Grid>
                 <Button Style="{StaticResource AB.Button.Pill}" Margin="0,0,0,6" Click="OpenNetworkCheck_Click" HorizontalAlignment="Stretch"
                         AutomationProperties.Name="Can't find a device? Network check">

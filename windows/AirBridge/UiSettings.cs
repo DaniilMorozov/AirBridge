@@ -17,6 +17,7 @@ namespace AirBridge
             /// <summary>Tips and shortcuts have opened by themselves once (GuideWindow).</summary>
             public bool GuideSeen { get; set; }
             public bool GuideDecided { get; set; }
+            public bool UpdateCheck { get; set; } = true;
             /// <summary>The first-run setup (SetupWindow) has been shown once.</summary>
             public bool SetupShown { get; set; }
             /// <summary>Full screen on another computer's screen takes the whole keyboard (Windows key, Alt+Tab).</summary>
@@ -57,6 +58,13 @@ namespace AirBridge
         {
             get { lock (Gate) return Load().Glass; }
             set { lock (Gate) { Load().Glass = value; Save(); } }
+        }
+
+        /// <summary>Look for a new version at the start (Update/Updater.cs).</summary>
+        public static bool UpdateCheck
+        {
+            get { lock (Gate) return Load().UpdateCheck; }
+            set { lock (Gate) { Load().UpdateCheck = value; Save(); } }
         }
 
         /// <summary>Once, at the first start of a version that opens the tips by itself: whoever had devices paired before doesn't

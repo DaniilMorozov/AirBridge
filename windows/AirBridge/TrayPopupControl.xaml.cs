@@ -59,6 +59,57 @@ namespace AirBridge
             }
             AirBridge.AirWeb.AirWebHost.StateChanged += QueueRefresh;
             App.PairRequestsChanged += QueueRefresh;
+            Update.Updater.Changed += QueueUpdate;
+            UpdateSwitch.IsChecked = UiSettings.UpdateCheck;
+            UpdateSwitch.Click += (_, _) =>
+            {
+                UiSettings.UpdateCheck = UpdateSwitch.IsChecked == true;
+                if (UiSettings.UpdateCheck) _ = Update.Updater.Look(); else Update.Updater.Later();
+            };
+            ShowUpdate();
+        }
+
+        private void QueueUpdate() => Dispatcher.BeginInvoke(new Action(ShowUpdate));
+
+        private ProgressBar? _updateBar;
+
+        /// <summary>"AirBridge 3.5 is ready": a small card above everything else, gone with its ✕ until the next start.</summary>
+        private void ShowUpdate()
+        {
+            var s = Update.Updater.Now;
+            if (s.Phase == Update.Updater.Phase.Loading && _updateBar != null) { _updateBar.Value = s.Part; return; }
+            _updateBar = null;
+            if (s.Phase == Update.Updater.Phase.None || s.Release == null) { UpdatePanel.Content = null; return; }
+            var sp = new StackPanel();
+            var head = new DockPanel();
+            var x = new Button { Content = "\uE711", Style = St("AB.Button.Icon"), FontSize = 10, Width = 26, Height = 26, MinHeight = 26, Margin = new Thickness(6, -6, -8, -4), ToolTip = "Not now" };
+            System.Windows.Automation.AutomationProperties.SetName(x, "Not now");
+            x.Click += (_, _) => Update.Updater.Later();
+            DockPanel.SetDock(x, Dock.Right);
+            if (s.Phase != Update.Updater.Phase.Installing) head.Children.Add(x);
+            head.Children.Add(new TextBlock
+            {
+                Style = St("AB.Text"), FontWeight = FontWeights.SemiBold,
+                Text = s.Phase switch
+                {
+                    Update.Updater.Phase.Loading => $"Getting AirBridge {s.Release.Version}",
+                    Update.Updater.Phase.Installing => $"Installing AirBridge {s.Release.Version}. It opens again by itself.",
+                    Update.Updater.Phase.Failed => "The update didn't work",
+                    _ => $"AirBridge {s.Release.Version} is ready",
+                },
+            });
+            sp.Children.Add(head);
+            string text = s.Phase == Update.Updater.Phase.Failed ? s.Why : s.Phase == Update.Updater.Phase.Ready ? s.Release.Notes : "";
+            if (text.Length > 0) sp.Children.Add(new TextBlock { Text = text, Style = St("AB.Text.Caption"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+            if (s.Phase == Update.Updater.Phase.Loading)
+                sp.Children.Add(_updateBar = new ProgressBar { Style = St("AB.Progress"), Maximum = 1, Value = s.Part, Margin = new Thickness(0, 10, 0, 2) });
+            else if (s.Phase != Update.Updater.Phase.Installing)
+            {
+                var go = new Button { Content = s.Phase == Update.Updater.Phase.Failed ? "Try again" : $"Update ({s.Release.Size / 1048576} MB)", Style = St("AB.Button.Primary"), MinHeight = 30, Padding = new Thickness(14, 0, 14, 0), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+                go.Click += (_, _) => _ = Update.Updater.Update();
+                sp.Children.Add(go);
+            }
+            UpdatePanel.Content = new Border { Background = Res("AB.Fill"), BorderBrush = Res("AB.Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 12, 14, 14), Margin = new Thickness(0, 0, 0, 12), Child = sp };
         }
 
         /// <summary>Lets go of the services' events, so a thrown-away popup can be freed (it is built on demand).</summary>
@@ -67,6 +118,7 @@ namespace AirBridge
             if (App.Peers != null) { App.Peers.StateChanged -= QueueRefresh; App.Peers.TransfersChanged -= QueueRefresh; }
             AirBridge.AirWeb.AirWebHost.StateChanged -= QueueRefresh;
             App.PairRequestsChanged -= QueueRefresh;
+            Update.Updater.Changed -= QueueUpdate;
         }
 
         /// <summary>Any thread: coalesces bursts into one refresh on the dispatcher.</summary>
