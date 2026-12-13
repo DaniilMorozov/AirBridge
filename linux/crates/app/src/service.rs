@@ -43,6 +43,8 @@ pub enum Notice {
     /// The panel's Pro mirroring setup (`None` = closed).
     #[cfg(target_os = "linux")]
     ProSetup(Option<crate::promirror::SetupView>),
+    /// A device offers its screen: open its window.
+    MirrorOffer { id: String },
     /// Connect by address didn't work.
     ConnectFailed { text: String },
     /// This computer has a new name.
@@ -253,6 +255,9 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
                             sessions.send(&id, m.clone());
                         }
                     }
+                    crate::clip::Out::Answer(peer, m) => {
+                        sessions.send(&peer, m);
+                    }
                     crate::clip::Out::Files(paths) => {
                         for id in with(caps::CLIP_MEDIA) {
                             let name = peer_names.lock().unwrap().get(&id).cloned().unwrap_or_default();
@@ -305,6 +310,14 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
                         notify(Notice::Ready { id: peer.id, name: peer.name, plat: peer.plat, caps: peer.caps });
                     }
                     Event::Message { msg, .. } if msg.get("t").and_then(|t| t.as_str()) == Some("clip") => clip.received(msg),
+                    Event::Message { peer, msg } if msg.get("t").and_then(|t| t.as_str()) == Some("clip_request") => clip.asked(peer),
+                    // §8.7: an iPhone's user started a screen broadcast for this computer; its window opens by itself.
+                    Event::Message { peer, msg } if msg.get("t").and_then(|t| t.as_str()) == Some("mirror_offer") => {
+                        let sends = peer_caps.lock().unwrap().get(&peer).is_some_and(|c| c.iter().any(|x| x == "mirror_source"));
+                        if sends {
+                            notify(Notice::MirrorOffer { id: peer });
+                        }
+                    }
                     // §8.10: the phone asks for "Mirror without asking".
                     #[cfg(target_os = "linux")]
                     Event::Message { peer, msg } if msg.get("t").and_then(|t| t.as_str()) == Some("mirror_trust") => {

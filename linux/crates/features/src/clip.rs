@@ -79,6 +79,12 @@ impl ClipSync {
         Local::Send(msg("clip").str("kind", "text").str("text", text).num("ts", now_ms).build())
     }
 
+    /// The message for what is on the clipboard now, asked for by a device (§5 `clip_request`); `None` when it isn't sent.
+    pub fn current(&self, text: &str, now_ms: u64) -> Option<Value> {
+        (!text.trim().is_empty() && text.len() <= MAX_CLIP_TEXT && passes(&self.filters, text))
+            .then(|| msg("clip").str("kind", "text").str("text", text).num("ts", now_ms).build())
+    }
+
     /// The clipboard holds media with this fingerprint: true when it's a new copy to send (not unchanged, not ours).
     pub fn local_media(&mut self, key: [u8; 32]) -> bool {
         if self.last_media == Some(key) {
@@ -118,6 +124,14 @@ mod tests {
         assert_eq!(m.to_string(), r#"{"t":"clip","kind":"text","text":"hello","ts":5}"#);
         assert_eq!(c.local("hello", 6), Local::Nothing, "polling the same text again sends nothing");
         assert!(matches!(c.local("world", 7), Local::Send(_)));
+    }
+
+    #[test]
+    fn the_clipboard_is_answered_under_the_same_rules() {
+        let c = ClipSync::default();
+        assert_eq!(c.current("hi", 5).unwrap().to_string(), r#"{"t":"clip","kind":"text","text":"hi","ts":5}"#);
+        assert!(c.current("  ", 5).is_none());
+        assert!(c.current(&"x".repeat(MAX_CLIP_TEXT + 1), 5).is_none());
     }
 
     #[test]
