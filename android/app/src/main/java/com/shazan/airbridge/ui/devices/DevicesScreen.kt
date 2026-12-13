@@ -94,6 +94,7 @@ internal fun DevicesScreen(
         actions = { IconButton(onClick = { ctx.startActivity(AirWebActivity.intent(ctx, emptyList())) }) { Icon(Icons.Outlined.QrCode2, contentDescription = stringResource(R.string.airweb)) } },
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalBarRoom.current), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+            item(key = "update") { com.shazan.airbridge.update.UpdateCard() }
             // Only nag when a computer is paired: phone-to-phone file transfer never needs remote control
             // (it is still in Settings for anyone who wants one phone to drive another).
             if (accessibilityOff && !setupDismissed && paired.any { it.plat != "android" }) item(key = "a11y") {
