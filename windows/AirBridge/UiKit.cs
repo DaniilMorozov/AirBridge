@@ -50,13 +50,15 @@ namespace AirBridge
                 try
                 {
                     var h = new WindowInteropHelper(w).Handle;
+                    int dark = 1; // Windows makes the glass pale on a light-mode PC unless the window says it is dark
+                    DwmSetWindowAttribute(h, 20, ref dark, sizeof(int));
                     int type = acrylic ? 3 : 2; // DWMSBT_TRANSIENTWINDOW (acrylic) / DWMSBT_MAINWINDOW (Mica)
                     if (DwmSetWindowAttribute(h, 38, ref type, sizeof(int)) != 0) return; // the system said no: keep the plain background
                     var m = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
                     DwmExtendFrameIntoClientArea(h, ref m);
                     var src = HwndSource.FromHwnd(h);
                     if (src?.CompositionTarget != null) src.CompositionTarget.BackgroundColor = Colors.Transparent;
-                    w.Background = Brushes.Transparent;
+                    w.Background = (Brush)Application.Current.FindResource("AB.GlassTint"); // never bare glass: the words stay readable over anything
                 }
                 catch { }
             };

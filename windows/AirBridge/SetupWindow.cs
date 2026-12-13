@@ -48,7 +48,7 @@ namespace AirBridge
             Width = Math.Min(776, area.Width); Height = Math.Min(576, area.Height);
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            Background = Res("AB.Background");
+            Background = Res("AB.Charcoal");
             Foreground = Res("AB.Foreground");
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
             _steps = BuildSteps();
