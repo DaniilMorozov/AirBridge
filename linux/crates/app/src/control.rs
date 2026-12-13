@@ -5,6 +5,7 @@
 use crate::service::Notice;
 use features::control::{Do, Input, Target};
 use features::edge::{Controller, Layout, Out};
+use std::collections::{HashMap, HashSet};
 use platform::edges::Side;
 use platform::glow::Glow;
 use platform::pointer::{EdgeWatch, Ev};
@@ -28,7 +29,7 @@ pub enum ToControl {
 
 /// Message types that belong to remote control.
 pub fn is_control(t: &str) -> bool {
-    matches!(t, "ctl_enter" | "ctl_leave" | "ctl_ack" | "ctl_busy" | "ptr_move" | "ptr_abs" | "ptr_scroll" | "ptr_btn" | "ptr_click" | "key" | "action" | "drag_carry" | "drag_drop" | "drag_cancel")
+    matches!(t, "ctl_enter" | "ctl_leave" | "ctl_ack" | "ctl_busy" | "ctl_side" | "ptr_move" | "ptr_abs" | "ptr_scroll" | "ptr_btn" | "ptr_click" | "key" | "action" | "drag_carry" | "drag_drop" | "drag_cancel")
 }
 
 /// This computer's mouse can cross an edge to another device: X11, or the InputCapture portal on Wayland.
@@ -50,6 +51,45 @@ fn side(e: features::control::Edge) -> Side {
 fn share_edges(lead: &Controller, watch: Option<&EdgeWatch>) {
     if let Some(w) = watch {
         w.set_edges(lead.live_edges().into_iter().map(|(e, a, b)| (side(e), a, b)).collect());
+    }
+}
+
+fn has(caps: &HashMap<String, Vec<String>>, id: &str, cap: &str) -> bool {
+    caps.get(id).is_some_and(|c| c.iter().any(|x| x == cap))
+}
+
+/// What a pointer passing through this computer can go on to.
+fn look_around(target: &mut Target, lead: &Controller, caps: &HashMap<String, Vec<String>>) {
+    let with = |cap: &str| caps.keys().filter(|id| has(caps, id, cap)).cloned().collect::<HashSet<_>>();
+    target.around.layout = lead.layout.clone();
+    target.around.online = with(protocol::consts::caps::CTL_TARGET);
+    target.around.passes = with("ctl_pass");
+    target.around.push = lead.threshold;
+}
+
+/// A phone has no arrangement of its own: it is told where this computer sits around it (§8.6, `ctl_map`).
+fn tell_phones(lead: &Controller, caps: &HashMap<String, Vec<String>>, sessions: &Sessions) {
+    for id in caps.keys().filter(|id| has(caps, id, "ctl_map")) {
+        let m = match lead.layout.map.get(id).and_then(|p| p.edge.map(|e| (p, e))) {
+            Some((p, e)) => serde_json::json!({"t":"ctl_map","edge":e.opposite().wire(),"start":p.start,"end":p.end}),
+            None => serde_json::json!({"t":"ctl_map"}),
+        };
+        sessions.send(id, m);
+    }
+}
+
+/// The user put devices somewhere else: the computers among them are told, so both arrangements agree (§8.1, `ctl_side`).
+fn tell_computers(old: &Layout, lead: &Controller, caps: &HashMap<String, Vec<String>>, sessions: &Sessions) {
+    for (id, p) in &lead.layout.map {
+        let same = old.map.get(id).is_some_and(|o| o.edge == p.edge && (o.start - p.start).abs() < 0.001 && (o.end - p.end).abs() < 0.001);
+        let Some(e) = p.edge.filter(|_| !same && has(caps, id, "ctl_pass")) else { continue };
+        let mut m = serde_json::json!({"t":"ctl_side","edge":e.opposite().wire()});
+        // A shared edge is this computer's own business: over there it keeps the part it has.
+        if lead.layout.all_on(e).len() == 1 {
+            m["start"] = p.start.into();
+            m["end"] = p.end.into();
+        }
+        sessions.send(id, m);
     }
 }
 
@@ -132,6 +172,7 @@ pub async fn run(
     };
     let mut lead = Controller::new(Layout::default(), watch.as_ref().map_or((0.0, 0.0), |w| w.screen));
     load_controller(&mut lead);
+    let mut caps_of: HashMap<String, Vec<String>> = HashMap::new();
     // The glow on an edge while a push charges (none on GNOME Wayland, which has no overlays for apps).
     let glow = watch.as_ref().and_then(|w| Glow::start(w.screen));
     let desktop = platform::desktop::Desktop::detect();
@@ -178,11 +219,32 @@ pub async fn run(
                         }
                         share_edges(&lead, watch.as_ref());
                     }
+                    caps_of.insert(peer, caps);
+                    look_around(&mut target, &lead, &caps_of);
+                    tell_phones(&lead, &caps_of, &sessions);
                     continue;
                 }
                 Some(ToControl::Settings) => {
+                    let old = lead.layout.clone();
                     load_controller(&mut lead);
                     share_edges(&lead, watch.as_ref());
+                    look_around(&mut target, &lead, &caps_of);
+                    tell_phones(&lead, &caps_of, &sessions);
+                    tell_computers(&old, &lead, &caps_of, &sessions);
+                    continue;
+                }
+                Some(ToControl::Message { peer, name, msg }) if msg.get("t").and_then(|t| t.as_str()) == Some("ctl_side") => {
+                    // §8.1: the user moved this computer in the other one's arrangement; keep ours the other way round.
+                    let Some(edge) = msg.get("edge").and_then(|e| e.as_str()).and_then(features::control::Edge::parse) else { continue };
+                    let at = |k: &str, d: f64| msg.get(k).and_then(|v| v.as_f64()).unwrap_or(d);
+                    if msg.get("start").is_none() && lead.layout.map.get(&peer).is_some_and(|p| p.edge == Some(edge)) {
+                        continue;
+                    }
+                    lead.layout.set(&peer, Some(edge), at("start", 0.25), at("end", 0.75), &name);
+                    save_layout(&lead.layout);
+                    share_edges(&lead, watch.as_ref());
+                    look_around(&mut target, &lead, &caps_of);
+                    tell_phones(&lead, &caps_of, &sessions);
                     continue;
                 }
                 // The device this mouse is controlling answers (ack, busy, sends the cursor back).
@@ -213,6 +275,8 @@ pub async fn run(
                     if was {
                         share_edges(&lead, watch.as_ref());
                     }
+                    caps_of.remove(&peer);
+                    look_around(&mut target, &lead, &caps_of);
                     target.peer_gone(&peer)
                 }
             },
@@ -228,6 +292,7 @@ pub async fn run(
                     last_try = Instant::now();
                     if let Ok(i) = Injector::open_quiet().await {
                         target = Target::new(i.screen());
+                        look_around(&mut target, &lead, &caps_of);
                         injector = Some(i);
                     }
                 }
@@ -243,6 +308,12 @@ pub async fn run(
                     sessions.send(&peer, msg);
                 }
                 Do::Ghost(g) => crate::ghost::show(g),
+                Do::Glow(e, level) => {
+                    if let Some(g) = glow.as_ref() {
+                        let (w, h) = lead.screen;
+                        g.show(side(e), 0.0, if e.vertical() { h } else { w }, level)
+                    }
+                }
                 Do::Dropped { what, from } => crate::xfer::desktop_notice(&format!("Receiving {what}"), &format!("From {from}")),
                 Do::Status(s) => {
                     // §8.6: a computer being controlled never controls onward.
