@@ -27,6 +27,7 @@ A Mac asks for the Accessibility permission again after this update, and then no
 - **Updates from inside the app** on Android, Windows, Mac and Linux. Small card, one click, or not now.
 - **Android:** a Files tab with everything you received, and a glass tab bar.
 - **Screenshots** taken on the phone are ready to paste on your computers (pick the folder once in Settings).
+- **A Windows PC's screen on your other devices answers at once.** It used to lag over a second behind on a quiet screen.
 - **Windows:** another computer's screen is sharp and fills the window exactly, on the Mac and Linux too. Big pictures show up in Win+V.
 - **Esc three times** leaves a full-screen view and gives you your keyboard and mouse back.
 - The pointer stays smooth while files are being sent.
