@@ -182,7 +182,7 @@ struct SendControl: ControlWidget {
         StaticControlConfiguration(kind: "com.shazan.AirBridge.iOS.send") {
             ControlWidgetButton(action: OpenAndSendIntent()) { Label(tr("Send Clipboard"), systemImage: "doc.on.clipboard") }
         }
-        .displayName(tr("Send Clipboard"))
+        .displayName("Send Clipboard")
         .description("Sends what you copied to your devices.")
     }
 }
@@ -192,7 +192,7 @@ struct TrackpadControl: ControlWidget {
         StaticControlConfiguration(kind: "com.shazan.AirBridge.iOS.trackpad") {
             ControlWidgetButton(action: OpenTrackpadIntent()) { Label(tr("Trackpad"), systemImage: "rectangle.and.hand.point.up.left") }
         }
-        .displayName(tr("Trackpad"))
+        .displayName("Trackpad")
         .description("This iPhone as your computer's trackpad.")
     }
 }
