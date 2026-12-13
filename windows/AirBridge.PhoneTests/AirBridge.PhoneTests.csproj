@@ -15,7 +15,7 @@
 		<Compile Include="../AirBridge/Phone/CallLogic.cs" Link="Shared/CallLogic.cs" />
 		<Compile Include="../AirBridge/Phone/MirrorTrust.cs" Link="Shared/MirrorTrust.cs" />
 		<Compile Include="../AirBridge/PeerBus.cs" Link="Shared/PeerBus.cs" />
-		<Compile Include="../AirBridge/PeerBus.cs" Link="Shared/Net\Pacer.cs" Link="Pacer.cs" />
+		<Compile Include="../AirBridge/Net/Pacer.cs" Link="Shared/Pacer.cs" />
 		<Compile Include="../AirBridge/Net/Log.cs" Link="Shared/Log.cs" />
 	</ItemGroup>
 </Project>
