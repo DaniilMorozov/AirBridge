@@ -92,9 +92,21 @@ import SwiftUI
         } else if type == .keyDown {
             armed = false
         }
+        // esc three times: out of full screen, keyboard and mouse back here. The first two still go over, it may need them.
+        if type == .keyDown, e.keyCode == 0x35, !e.isARepeat {
+            let now = ProcessInfo.processInfo.systemUptime
+            escapes = escapes.filter { now - $0 < 0.9 } + [now]
+            if escapes.count >= 3 {
+                escapes = []
+                view.releaseComputerKeys()
+                if w.styleMask.contains(.fullScreen) { w.toggleFullScreen(nil) }
+                return nil
+            }
+        }
         view.capturedKey(e)
         return nil
     }
+    private var escapes: [TimeInterval] = []
 }
 
 // MARK: - Guide
@@ -181,7 +193,7 @@ private struct KeyboardGuideView: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.08)))
-            Text("Press ⌃⌥ on their own to give the keyboard back to this Mac; click the screen to capture it again. Leaving full screen gives it back too. These choices are also in the View menu.")
+            Text("Press esc three times to leave full screen. ⌃⌥ on their own only give the keyboard back to this Mac; click the screen to capture it again. Leaving full screen gives it back too. These choices are also in the View menu.")
                 .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()

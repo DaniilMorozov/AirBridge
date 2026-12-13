@@ -370,6 +370,13 @@ nonisolated final class MirrorSource: NSObject, SCStreamOutput, SCStreamDelegate
                   enc.codec.rawValue, Double(s.statFrames) / (now - s.statSince), s.statEncMs / Double(n), s.statEncMax,
                   s.statPipeMs / Double(n), s.lagMs, s.statBytes * 8 / 1000 / max(1, Int(now - s.statSince)),
                   s.bitrate / 1000, s.statDropped)
+            #if DEBUG
+            if let u = ScreenTimeShared.folder()?.appendingPathComponent("mirror-stats.txt") {
+                let line = Data(String(format: "%.1f fps, encode %.1f ms, lag %.0f ms, %d kbit/s (allowed %d), dropped %d\n", Double(s.statFrames) / (now - s.statSince), s.statEncMs / Double(n),
+                                       s.lagMs, s.statBytes * 8 / 1000 / max(1, Int(now - s.statSince)), s.bitrate / 1000, s.statDropped).utf8)
+                if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(line); try? h.close() } else { try? line.write(to: u) }
+            }
+            #endif
             active?.statFrames = 0; active?.statDropped = 0; active?.statBytes = 0
             active?.statEncMs = 0; active?.statEncMax = 0; active?.statPipeMs = 0; active?.statSince = now
         }

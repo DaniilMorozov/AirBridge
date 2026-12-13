@@ -178,7 +178,7 @@ nonisolated final class Controller: @unchecked Sendable {
 
     /// `ctl_leave` from the peer we control: resume at the matching point of our edge.
     /// `to`: the pointer goes on to that device (it left the target through `edge`, §8.6 "Passing on"). `home`: back to the Mac.
-    func remoteLeave(peer: String, rel: Double?, reason: String? = nil, to: String? = nil, edge: ScreenEdge? = nil, home: Bool = false) {
+    func remoteLeave(peer: String, rel: Double?, reason: String? = nil, to: String? = nil, edge: ScreenEdge? = nil, home: Bool = false, across: Double? = nil) {
         guard let s = session, s.peer == peer else { return }
         if reason == nil, !carry.isCarrying {
             if let to, let edge {
@@ -204,6 +204,13 @@ nonisolated final class Controller: @unchecked Sendable {
         if let rel {
             let along = s.span.0 + (s.span.1 - s.span.0) * CGFloat(max(0, min(1, rel)))
             p = geometry().edgePoint(s.edge, along: along, inset: 3)
+        }
+        // Round the ring: it left that device by another edge than it came in by, so it arrives on the side of this Mac where that
+        // device sits, not where it once went out (from there one more push would lead round again).
+        if home, let across, let edge, let pl = Layout.shared.placement(for: peer), pl.edge == edge.opposite {
+            let g = geometry(), side = edge.opposite, span = g.span(side, pl.start, pl.end)
+            p = g.edgePoint(side, along: span.0 + (span.1 - span.0) * CGFloat(max(0, min(1, across))), inset: 3)
+            cooldownUntil[side] = CFAbsoluteTimeGetCurrent() + CaptureSettings.returnCooldown
         }
         end(resumeAt: p, sendLeave: false)
     }
@@ -974,7 +981,7 @@ nonisolated final class Controller: @unchecked Sendable {
             sendKey(hid, down: down)
         case .keyDown:
             let rep = e.getIntegerValueField(.keyboardEventAutorepeat) != 0
-            if kc == 0x35 && !rep && isRecallChord(e) { recall(); return }
+            if kc == 0x35 && !rep && session != nil && isRecallChord(e) { recall(); return } // a lent keyboard: every esc goes over
             if let name = KeyMap.action(forMac: kc) {
                 if !rep || name.hasPrefix("vol") || name.hasPrefix("brightness") {
                     flushMoves()

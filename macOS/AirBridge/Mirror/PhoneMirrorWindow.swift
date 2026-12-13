@@ -508,7 +508,7 @@ final class MirrorWindow: NSWindow {
                 self.keysSuspended = true
                 self.model.flash("Keyboard given back to this Mac. Click the screen to capture it again.")
             }
-            if started { model.flash("Keyboard captured: shortcuts go to \(peer.name). Press ⌃⌥ to give it back.") }
+            if started { model.flash("Every key goes to \(peer.name). Press esc three times to leave full screen.") }
             else { model.flash("Allow AirBridge in System Settings › Privacy & Security › Accessibility to capture the keyboard.", seconds: 6) }
         } else if !want, cap.active {
             cap.stop()

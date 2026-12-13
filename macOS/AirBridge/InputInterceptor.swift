@@ -36,6 +36,7 @@ nonisolated final class InputInterceptor: @unchecked Sendable {
         if !ProMirrorStore.all().isEmpty { ProMirrorHub.shared.startIfNeeded() }
 
         DispatchQueue.main.async {
+            NotificationCenter.default.addObserver(forName: Layout.changed, object: nil, queue: nil) { _ in Layout.shared.tellPhones() }
             NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                    object: nil, queue: nil) { _ in
                 Controller.shared.perform { Controller.shared.invalidateGeometry() }
@@ -55,7 +56,8 @@ nonisolated final class InputInterceptor: @unchecked Sendable {
             let rel = msg["edge"] == nil ? nil : Msg.num(msg["rel"])
             let reason = msg["reason"] as? String, to = msg["to"] as? String, home = Msg.bool(msg["home"]) ?? false
             let edge = (msg["edge"] as? String).flatMap(ScreenEdge.init(rawValue:))
-            Controller.shared.perform { Controller.shared.remoteLeave(peer: peer, rel: rel, reason: reason, to: to, edge: edge, home: home) }
+            let across = Msg.num(msg["across"])
+            Controller.shared.perform { Controller.shared.remoteLeave(peer: peer, rel: rel, reason: reason, to: to, edge: edge, home: home, across: across) }
             Injector.shared.submit(peer, msg)
         case "kb_here": // §8.6 "Any keyboard"
             let on = Msg.bool(msg["on"]) ?? false, holder = msg["for"] as? String
@@ -64,6 +66,7 @@ nonisolated final class InputInterceptor: @unchecked Sendable {
             Controller.shared.perform { Controller.shared.remoteAck(peer: peer) }
         case "ctl_enter":
             Controller.shared.perform { Controller.shared.peerTookOver(peer) }
+            DispatchQueue.main.async { TipsWindow.shared.showFirstTime() }
             Injector.shared.submit(peer, msg)
         case "ctl_side":
             // §8.1: the user moved this Mac in the other computer's arrangement; keep ours the other way round.
@@ -107,12 +110,28 @@ nonisolated final class InputInterceptor: @unchecked Sendable {
         Injector.shared.peersChanged(peers)
         MirrorSource.shared.peersChanged(Set(peers.map(\.id)))
         PhoneMirrorHub.shared.peersChanged(Set(peers.map(\.id)))
+        Layout.shared.tellPhones(peers)
         DispatchQueue.main.async { PeerDirectory.shared.peers = peers }
 
         // §8.3: tell new trackpad sessions the current caps-lock state.
         let caps = CGEventSource.flagsState(.hidSystemState).contains(.maskAlphaShift)
         for p in fresh where p.caps.contains("trackpad") {
             PeerBus.shared.send(to: p.id, ["t": "key_state", "caps": caps])
+        }
+    }
+}
+
+extension Layout {
+    /// A phone has no arrangement of its own: it is told where this Mac sits around it (`ctl_map`), so a pointer can go on from
+    /// there, round the ring. On connecting and after every change.
+    func tellPhones(_ peers: [PeerInfo] = PeerBus.shared.peers()) {
+        let off = CaptureSettings.load()
+        for p in peers where p.caps.contains("ctl_map") {
+            var m: [String: Any] = ["t": "ctl_map"]
+            if let pl = placement(for: p.id), let e = pl.edge, off.enabled(e) {
+                m["edge"] = e.opposite.rawValue; m["start"] = Msg.round(pl.start, 10000); m["end"] = Msg.round(pl.end, 10000)
+            }
+            PeerBus.shared.send(to: p.id, m)
         }
     }
 }

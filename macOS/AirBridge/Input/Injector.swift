@@ -467,7 +467,11 @@ nonisolated final class Injector: @unchecked Sendable {
             InputLog.shared.log("edge \(edge.rawValue): \(name(peer))'s pointer goes on to \(name(to))")
         } else {
             leave["home"] = true
-            if edge == doors.entry { leave["rel"] = Msg.round(rel, 10000) } // only the edge it came in by lines up with the controller's
+            // The edge it came in by lines up with where the controller's cursor left; any other with the side it has this Mac on.
+            if edge == doors.entry { leave["rel"] = Msg.round(rel, 10000) } else {
+                if let pl = Layout.shared.placement(for: peer), pl.edge == edge { rel = max(0, min(1, (rel - pl.start) / max(0.05, pl.end - pl.start))) }
+                leave["across"] = Msg.round(rel, 10000)
+            }
         }
         PeerBus.shared.send(to: peer, leave)
         setLease(nil)
@@ -642,7 +646,14 @@ nonisolated final class Injector: @unchecked Sendable {
         Self.post(e)
     }
 
+    #if DEBUG
+    static var ignoreKeysUntil = Date.distantPast
+    #endif
+
     private func key(_ peer: String, hid: Int, down: Bool, mods: Int?, rep: Bool, text: String?) {
+        #if DEBUG
+        if down, Date() < Self.ignoreKeysUntil { return }
+        #endif
         switch hid {
         case 0x7F: if down { pressMediaKey(7) }; return
         case 0x80: if down { pressMediaKey(0) }; return
