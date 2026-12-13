@@ -157,6 +157,7 @@ nonisolated final class Controller: @unchecked Sendable {
             end(resumeAt: returnPoint(s), sendLeave: false)
         }
         if let c = charge, !list.contains(where: { $0.id == c.peer }) { resetCharge() }
+        if let l = lend, !list.contains(where: { $0.id == l.to }) { endLend() }
     }
 
     /// `ctl_busy` from a peer (§8.6): it is held by someone else. Stop forwarding, give the cursor back.
@@ -281,7 +282,10 @@ nonisolated final class Controller: @unchecked Sendable {
         }
         if event.getIntegerValueField(.eventSourceUserData) == Injector.tag { return pass }
         if type == .flagsChanged { noteCaps(event.flags) }
-        if session == nil { return handleLocal(type, event) ? pass : nil }
+        if session == nil {
+            if lend != nil, lendEvent(type, event) { return nil }
+            return handleLocal(type, event) ? pass : nil
+        }
         return handleRemote(type, event) ? pass : nil
     }
 
@@ -383,7 +387,9 @@ nonisolated final class Controller: @unchecked Sendable {
         guard let r = g.display(at: p) else { return nil }
         var best: (Candidate, Double)?
         for edge in ScreenEdge.allCases where cfg.enabled(edge) && g.isOuter(p, of: r, edge) {
-            guard let (id, pl) = Layout.shared.assignment(for: edge) else { diagnoseEdge(edge, "no device is placed on this edge (Displays window)"); continue }
+            let here = Layout.shared.assignments(for: edge)
+            if here.isEmpty { diagnoseEdge(edge, "no device is placed on this edge (Displays window)"); continue }
+            for (id, pl) in here { // they share the edge, each has its part
             guard let who = peers.first(where: { $0.id == id }) else { diagnoseEdge(edge, "the device placed on this edge is not connected"); continue }
             guard who.caps.contains("ctl_target") else {
                 diagnoseEdge(edge, "\(peerName(id)) is connected but is not offering control (on Android: AirBridge Universal Control must be on in Accessibility)")
@@ -408,6 +414,7 @@ nonisolated final class Controller: @unchecked Sendable {
             }
             let push = Self.outward(edge, dx, dy)
             if best == nil || push > best!.1 { best = (Candidate(peer: id, edge: edge, span: span, rel: rel, bar: bar), push) }
+            }
         }
         return best?.0
     }
@@ -623,6 +630,7 @@ nonisolated final class Controller: @unchecked Sendable {
         let gain = info?.platform == "android" ? 1.6 : 1.0       // target pixels per Mac point (see Android TargetController)
         let extentPx = Double(edge.isVertical ? (info?.screenW ?? 0) : (info?.screenH ?? 0))
         let maxDepth = extentPx > 0 ? extentPx / gain : 1200
+        endLend()
         session = Session(peer: peer, edge: edge, span: span, anchor: anchor,
                           startedAt: CFAbsoluteTimeGetCurrent(), maxDepth: max(200, maxDepth), out: edge, rel: rel)
         remoteKeys.removeAll()
@@ -783,6 +791,72 @@ nonisolated final class Controller: @unchecked Sendable {
 
     private func send(_ msg: [String: Any]) {
         if let s = session { PeerBus.shared.send(to: s.peer, msg) }
+        else if let l = lend, let t = msg["t"] as? String, t == "key" || t == "action" {
+            var m = msg
+            m["for"] = l.holder
+            PeerBus.shared.send(to: l.to, m)
+        }
+    }
+
+    // MARK: lending the keyboard (§8.6 "Any keyboard")
+
+    /// Another computer's pointer went through this Mac to `to`: typing here goes there, for `holder`'s pointer, until it
+    /// leaves or a hand takes this Mac's own trackpad.
+    private struct Lend { let to: String; let holder: String }
+    private var lend: Lend?
+    private var lendMoved = 0.0
+    private var lendMovedAt: CFAbsoluteTime = 0
+
+    func keyboardHere(peer: String, holder: String?) {
+        guard let holder, !holder.isEmpty else { if lend?.to == peer { endLend() }; return }
+        guard session == nil, lend?.to != peer || lend?.holder != holder else { return }
+        endLend()
+        remoteKeys.removeAll()
+        escDowns.removeAll()
+        lendMoved = 0
+        lend = Lend(to: peer, holder: holder)
+        InputLog.shared.log("keyboard: typing here goes to \(peerName(peer))")
+    }
+
+    private func endLend() {
+        guard lend != nil else { return }
+        for kc in remoteKeys {
+            guard let hid = KeyMap.hid(forMac: kc) else { continue }
+            remoteKeys.remove(kc)
+            sendKey(hid, down: false)
+            if KeyMap.modifierFlags(forMac: kc) == nil { swallowKeyUps.insert(kc) }
+        }
+        remoteKeys.removeAll()
+        lend = nil
+        InputLog.shared.log("keyboard: types here again")
+    }
+
+    /// True = the event went to the other device.
+    private func lendEvent(_ type: CGEventType, _ e: CGEvent) -> Bool {
+        switch type {
+        case .keyDown, .keyUp, .flagsChanged:
+            let kc = UInt16(e.getIntegerValueField(.keyboardEventKeycode))
+            // Held since before the loan: its release belongs here.
+            if type == .keyUp, localKeys.contains(kc) || swallowKeyUps.contains(kc) { return false }
+            if type == .flagsChanged, kc != 0x39, let f = KeyMap.modifierFlags(forMac: kc),
+               e.flags.rawValue & f.device == 0, !remoteKeys.contains(kc) { return false }
+            forwardKey(type, e)
+            return true
+        case .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel:
+            endLend()
+            return false
+        case .mouseMoved:
+            // A brush of the palm doesn't count.
+            let now = CFAbsoluteTimeGetCurrent()
+            if now - lendMovedAt > 0.7 { lendMoved = 0 }
+            lendMovedAt = now
+            lendMoved += abs(e.getDoubleValueField(.mouseEventDeltaX)) + abs(e.getDoubleValueField(.mouseEventDeltaY))
+            if lendMoved > 60 { endLend() }
+            return false
+        default:
+            if type.rawValue == 14 { return forwardSystemDefined(e) }
+            return false
+        }
     }
 
     /// §8.8: the carried drag was let go over the target. Tell it, send the files, and end the Mac's own drag
@@ -839,12 +913,27 @@ nonisolated final class Controller: @unchecked Sendable {
                             : Double(e.getIntegerValueField(.scrollWheelEventDeltaAxis1))
         let a2 = continuous ? e.getDoubleValueField(.scrollWheelEventPointDeltaAxis2)
                             : Double(e.getIntegerValueField(.scrollWheelEventDeltaAxis2))
-        guard a1 != 0 || a2 != 0 else { return }
+        // A phone scrolls with one real finger of its own: it has to know when yours touch, lift, and when the Mac glides on.
+        var phase: String?
+        if continuous, let s = session, peers.first(where: { $0.id == s.peer })?.platform == "android" {
+            let touch = e.getIntegerValueField(.scrollWheelEventScrollPhase)
+            if e.getIntegerValueField(.scrollWheelEventMomentumPhase) != 0 { phase = "glide" }
+            else if touch & (4 | 8) != 0 { phase = "end" } // ended, cancelled
+            else if touch & (1 | 2) != 0 { phase = "move" } // began, changed
+        }
+        guard a1 != 0 || a2 != 0 || phase == "end" else { return }
         // CG deltas already include the Mac's natural-scrolling setting (negative axis1 = content up).
         // Wire values describe content motion (+dy = content up, +dx = content left); targets never invert.
         let dy = -a1, dx = -a2
         flushMoves()
-        send(["t": "ptr_scroll", "dx": Msg.round(dx), "dy": Msg.round(dy), "px": continuous])
+        var msg: [String: Any] = ["t": "ptr_scroll", "dx": Msg.round(dx), "dy": Msg.round(dy), "px": continuous]
+        if phase == "end", dx != 0 || dy != 0 {
+            msg["ph"] = "move" // the last bit of the way first
+            send(msg)
+            msg["dx"] = 0; msg["dy"] = 0
+        }
+        if let phase { msg["ph"] = phase }
+        send(msg)
     }
 
     private func mods() -> Int {

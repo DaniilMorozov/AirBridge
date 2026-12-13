@@ -133,6 +133,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
                     if let cg = r.cgImage { try? NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out)) }
                 } else { SetupGuideWindow.shared.show() }
             }
+            // airbridge://debug/tips?topic=N&out=/path.png - the tips window at topic N, drawn into a PNG (design review).
+            if url.path == "/tips", let out = q.first(where: { $0.name == "out" })?.value {
+                let r = ImageRenderer(content: TipsView(topic: Int(q.first(where: { $0.name == "topic" })?.value ?? "") ?? 0, scrolls: false).frame(width: 820, height: 620).environment(\.colorScheme, .dark))
+                r.scale = 1
+                if let cg = r.cgImage { try? NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out)) }
+            }
+            // airbridge://debug/displays?out=/path.png - the Displays window, drawn into a PNG (design review).
+            if url.path == "/displays", let out = q.first(where: { $0.name == "out" })?.value {
+                let r = ImageRenderer(content: DisplayArrangementView().fixedSize().environment(\.colorScheme, .dark))
+                r.scale = 1
+                if let cg = r.cgImage { try? NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out)) }
+            }
             // airbridge://debug/notif_click?title=Connected - a click on that notification in the panel (opens it in the mirror).
             if url.path == "/notif_click", let t = q.first(where: { $0.name == "title" })?.value,
                let n = PhoneNotifCenter.shared.store.items.values.first(where: { $0.title == t }) {
@@ -1110,6 +1122,8 @@ struct MenuView: View {
             TransferCornerRow()
             SettingToggleRow(icon: "power", title: "Open at login", hint: "Phones reconnect and screen time counts from the start",
                              isOn: Binding(get: { LoginItem.isOn }, set: { LoginItem.set($0) }))
+            SettingActionRow(icon: "keyboard", title: "Tips and shortcuts", hint: "What AirBridge can do, and the keys for it",
+                             action: "Open") { TipsWindow.shared.show() }
             SettingActionRow(icon: "checklist", title: "Set up AirBridge", hint: "Permissions, widgets and pairing, step by step",
                              action: "Open") { SetupGuideWindow.shared.show() }
         }
