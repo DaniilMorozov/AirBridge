@@ -26,9 +26,9 @@ class SystemActions(private val host: TargetController) {
             when (name) {
                 "home" -> global(AccessibilityService.GLOBAL_ACTION_HOME)
                 "back" -> global(AccessibilityService.GLOBAL_ACTION_BACK)
-                "recents" -> global(AccessibilityService.GLOBAL_ACTION_RECENTS)
+                "recents" -> host.keys.recents()
                 // A Mac's own keys / gestures aimed at a phone: their phone meaning.
-                "mission_control", "app_expose" -> global(AccessibilityService.GLOBAL_ACTION_RECENTS)
+                "mission_control", "app_expose" -> host.keys.recents()
                 "spotlight" -> host.appDrawerSwipe()
                 "show_desktop" -> global(AccessibilityService.GLOBAL_ACTION_HOME)
                 "desktop_left", "desktop_right" -> host.keys.lastApp()

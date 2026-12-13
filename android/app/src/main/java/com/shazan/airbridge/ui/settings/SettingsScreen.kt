@@ -172,6 +172,10 @@ internal fun SettingsScreen(onBack: () -> Unit, onOpenLinkDebug: () -> Unit, onO
                     TextButton(onClick = { ctx.startActivity(AirWebActivity.intent(ctx, emptyList())) }, modifier = Modifier.height(Dimens.touch)) { Text(stringResource(R.string.open)) }
                 })
                 RowDivider()
+                InfoRow(title = stringResource(R.string.cg_settings), subtitle = stringResource(R.string.cg_settings_sub), trailing = {
+                    TextButton(onClick = { ctx.startActivity(android.content.Intent(ctx, com.shazan.airbridge.control.target.ControlGuideActivity::class.java)) }, modifier = Modifier.height(Dimens.touch)) { Text(stringResource(R.string.open)) }
+                })
+                RowDivider()
                 InfoRow(
                     title = stringResource(R.string.language),
                     subtitle = AppLanguage.choices.firstOrNull { it.first == language && it.first.isNotEmpty() }?.second ?: stringResource(R.string.language_system),
