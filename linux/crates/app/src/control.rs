@@ -172,6 +172,7 @@ pub async fn run(
     };
     let mut lead = Controller::new(Layout::default(), watch.as_ref().map_or((0.0, 0.0), |w| w.screen));
     load_controller(&mut lead);
+    let mut need_alt = crate::settings::load(&net::store::default_dir()).alt_cross;
     let mut caps_of: HashMap<String, Vec<String>> = HashMap::new();
     // The glow on an edge while a push charges (none on GNOME Wayland, which has no overlays for apps).
     let glow = watch.as_ref().and_then(|w| Glow::start(w.screen));
@@ -189,7 +190,7 @@ pub async fn run(
                 Some(ToControl::Pointer(e)) => {
                     let t = now();
                     let outs = match e {
-                        Ev::Motion { x, y, dx, dy, button } => lead.motion(x, y, dx, dy, button, t),
+                        Ev::Motion { x, y, dx, dy, button, alt } => lead.motion(x, y, if need_alt && !alt { 0.0 } else { dx }, if need_alt && !alt { 0.0 } else { dy }, button, t),
                         Ev::Moved { dx, dy } => lead.moved(dx, dy, t),
                         Ev::Button { b, down } => lead.button(b, down),
                         Ev::Scroll { dx, dy, px } => lead.scroll(dx, dy, px),
@@ -227,6 +228,7 @@ pub async fn run(
                 Some(ToControl::Settings) => {
                     let old = lead.layout.clone();
                     load_controller(&mut lead);
+                    need_alt = crate::settings::load(&net::store::default_dir()).alt_cross;
                     share_edges(&lead, watch.as_ref());
                     look_around(&mut target, &lead, &caps_of);
                     tell_phones(&lead, &caps_of, &sessions);

@@ -20,7 +20,7 @@ use x11rb::rust_connection::RustConnection;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Ev {
     /// Watching: the pointer is at `(x, y)` after the mouse moved `(dx, dy)`; `button` = a button is held.
-    Motion { x: f64, y: f64, dx: f64, dy: f64, button: bool },
+    Motion { x: f64, y: f64, dx: f64, dy: f64, button: bool, alt: bool },
     /// Controlling: the mouse moved this many pixels.
     Moved { dx: f64, dy: f64 },
     /// Controlling: 0 left, 1 right, 2 middle.
@@ -304,7 +304,7 @@ fn run(conn: RustConnection, root: u32, screen: (f64, f64), hidden: u32, rx: mps
         if raw && !grabbed {
             if let Some(q) = conn.query_pointer(root).ok().and_then(|c| c.reply().ok()) {
                 let held = q.mask.intersects(KeyButMask::BUTTON1 | KeyButMask::BUTTON2 | KeyButMask::BUTTON3);
-                on(Ev::Motion { x: q.root_x as f64, y: q.root_y as f64, dx: rdx, dy: rdy, button: held });
+                on(Ev::Motion { x: q.root_x as f64, y: q.root_y as f64, dx: rdx, dy: rdy, button: held, alt: u16::from(q.mask) & 0x8 != 0 });
             }
         }
         if !any {

@@ -1,0 +1,73 @@
+// The drop shelf: a small target that comes out in a corner while files are dragged, like on Windows. With several devices
+// to choose from it lists them after the drop.
+
+import { W, Ink, Card, Hairline } from "theme.slint";
+
+export struct ShelfTarget {
+    id: string,
+    name: string,
+    plat: string,
+}
+
+export component ShelfWindow inherits Window {
+    title: "AirBridge drop shelf";
+    icon: @image-url("../assets/icon-256.png");
+    default-font-family: "Inter";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: 264px;
+    height: root.targets.length > 0 ? 54px + root.targets.length * 40px : 92px;
+
+    in property <bool> hover;
+    in property <string> heading;
+    in property <[ShelfTarget]> targets;
+    callback picked(string);
+    callback closed();
+
+    Rectangle {
+        background: root.hover ? #2c2c32 : #1a1a1e;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: root.hover ? #ffffffb3 : Ink.line;
+        clip: true;
+        if root.targets.length == 0: VerticalLayout {
+            alignment: center;
+            spacing: 8px;
+            HorizontalLayout { alignment: center; Image { source: @image-url("../assets/send.svg"); width: 20px; height: 20px; colorize: Ink.text; } }
+            Text { text: root.heading; color: Ink.text; font-size: 13px; font-weight: 600; horizontal-alignment: center; overflow: elide; }
+        }
+        if root.targets.length > 0: VerticalLayout {
+            padding: 7px;
+            spacing: 0px;
+            HorizontalLayout {
+                height: 34px;
+                padding-left: 9px;
+                Text { text: root.heading; color: Ink.secondary; font-size: 12px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                Rectangle {
+                    width: 30px;
+                    x-area := TouchArea { clicked => { root.closed(); } }
+                    Image { source: @image-url("../assets/close.svg"); width: 11px; height: 11px; colorize: x-area.has-hover ? Ink.text : Ink.secondary; }
+                    accessible-role: button;
+                    accessible-label: W.t("Cancel");
+                }
+            }
+            for t in root.targets: Rectangle {
+                height: 40px;
+                border-radius: 7px;
+                background: to.has-hover ? Ink.hover : transparent;
+                accessible-role: button;
+                accessible-label: t.name;
+                accessible-action-default => { root.picked(t.id); }
+                to := TouchArea { clicked => { root.picked(t.id); } }
+                HorizontalLayout {
+                    padding-left: 9px;
+                    padding-right: 9px;
+                    spacing: 11px;
+                    Image { source: t.plat == "android" || t.plat == "ios" ? @image-url("../assets/phone.svg") : t.plat == "macos" ? @image-url("../assets/laptop.svg") : @image-url("../assets/desktop.svg"); width: 17px; height: 17px; colorize: Ink.text; y: (parent.height - self.height) / 2; }
+                    Text { text: t.name; color: Ink.text; font-size: 13px; vertical-alignment: center; overflow: elide; }
+                }
+            }
+        }
+    }
+}

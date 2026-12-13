@@ -121,7 +121,7 @@ impl Updater {
             return;
         }
         let Some(r) = newer(&list, &format!("linux-{}", std::env::consts::ARCH), env!("CARGO_PKG_VERSION")) else { return };
-        crate::xfer::desktop_notice(&format!("AirBridge {} is ready", r.version), "Open AirBridge to update. It takes a moment.");
+        crate::xfer::desktop_notice(&tr!("AirBridge {0} is ready", r.version), &tr!("Open AirBridge to update. It takes a moment."));
         *self.found.lock().unwrap() = Some(r.clone());
         self.show(Show::Ready(r));
     }
@@ -145,7 +145,7 @@ impl Updater {
         self.stop.store(false, Ordering::SeqCst);
         let me = self.clone();
         let _ = std::thread::Builder::new().name("update".into()).spawn(move || {
-            let part = here.with_file_name(format!(".AirBridge-{}.part", r.version));
+            let part = here.with_file_name(tr!(".AirBridge-{0}.part", r.version));
             let done = me.put_in_place(&r, &here, &part);
             if done.is_err() {
                 let _ = std::fs::remove_file(&part);
@@ -176,8 +176,8 @@ impl Updater {
         const WRONG: &str = "The download was not complete or not genuine, so it was thrown away.";
         self.show(Show::Loading(r.version.clone(), 0.0));
         let place = |e: std::io::Error| match e.raw_os_error() {
-            Some(28) => "There isn't enough room on this computer.".to_string(),
-            _ => format!("AirBridge can't write to {}.", here.parent().unwrap_or(here).display()),
+            Some(28) => tr!("There isn't enough room on this computer.").to_string(),
+            _ => tr!("AirBridge can't write to {0}.", here.parent().unwrap_or(here).display()),
         };
         let mut from = agent().get(&r.url).call().map_err(|_| NET.to_string())?.into_reader();
         let mut to = std::fs::File::create(part).map_err(place)?;
@@ -219,10 +219,10 @@ impl Updater {
         let _ = self.window.upgrade_in_event_loop(move |w| {
             let (title, text, button, part) = match s {
                 Show::Nothing => (String::new(), String::new(), String::new(), -1.0),
-                Show::Ready(r) => (format!("AirBridge {} is ready", r.version), r.notes, format!("Update ({} MB)", (r.size / 1_000_000).max(1)), -1.0),
-                Show::Loading(v, p) => (format!("Getting AirBridge {v}"), String::new(), String::new(), p),
-                Show::Installing(v) => (format!("Installing AirBridge {v}. It opens again by itself."), String::new(), String::new(), -1.0),
-                Show::Failed(why) => ("The update didn't work".into(), why, "Try again".into(), -1.0),
+                Show::Ready(r) => (tr!("AirBridge {0} is ready", r.version), r.notes, tr!("Update ({0} MB)", (r.size / 1_000_000).max(1)), -1.0),
+                Show::Loading(v, p) => (tr!("Getting AirBridge {0}", v), String::new(), String::new(), p),
+                Show::Installing(v) => (tr!("Installing AirBridge {0}. It opens again by itself.", v), String::new(), String::new(), -1.0),
+                Show::Failed(why) => (tr!("The update didn't work"), why, tr!("Try again").into(), -1.0),
             };
             w.set_update_title(title.into());
             w.set_update_text(text.into());

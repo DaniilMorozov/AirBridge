@@ -55,11 +55,24 @@ fn finish() {
     settings::save(&dir, &s);
 }
 
+fn new_window() -> Result<SetupWindow, slint::PlatformError> {
+    let w = SetupWindow::new()?;
+    words!(w);
+    crate::words::on_change(|| {
+        CURRENT.with(|c| {
+            if let Some(g) = c.borrow().as_ref() {
+                g.draw();
+            }
+        })
+    });
+    Ok(w)
+}
+
 impl GuideWindow {
     pub fn new(state: Arc<Mutex<AppState>>) -> Result<GuideWindow, slint::PlatformError> {
         let fw = firewall::detect();
         let steps = steps(fw != firewall::Firewall::None, platform::input::portal_possible());
-        let g = GuideWindow(Rc::new(Inner { win: SetupWindow::new()?, guide: RefCell::new(Guide::new(steps.len())), steps, fw, state }));
+        let g = GuideWindow(Rc::new(Inner { win: new_window()?, guide: RefCell::new(Guide::new(steps.len())), steps, fw, state }));
         CURRENT.with(|c| *c.borrow_mut() = Some(g.clone()));
         let me = g.clone();
         g.win.on_next(move || {
@@ -179,42 +192,56 @@ impl GuideWindow {
         w.set_current(g.index as i32);
         w.set_total(g.total() as i32);
         w.set_show_back(g.index > 0);
-        w.set_next_label(g.next_label().into());
+        w.set_next_label(tr!(g.next_label()).into());
         w.set_show_skip(matches!(g.page(), Page::Slide(_)));
         w.set_note("".into());
         w.set_show_qr(false);
+        let art: &'static [u8] = match g.page() {
+            Page::Slide(0) => include_bytes!("../../assets/desk.svg"),
+            Page::Slide(1) => include_bytes!("../../assets/pointer.svg"),
+            Page::Slide(2) => include_bytes!("../../assets/bell.svg"),
+            Page::Slide(_) => include_bytes!("../../assets/displays.svg"),
+            Page::Step(i, _) => match self.steps[i].kind {
+                StepKind::Firewall => include_bytes!("../../assets/shield.svg"),
+                StepKind::Control => include_bytes!("../../assets/pointer.svg"),
+                StepKind::Autostart => include_bytes!("../../assets/power.svg"),
+                StepKind::Widgets => include_bytes!("../../assets/widgets.svg"),
+            },
+            Page::Pair => include_bytes!("../../assets/check.svg"),
+        };
+        w.set_art(slint::Image::load_from_svg_data(art).unwrap_or_default());
         match g.page() {
             Page::Slide(i) => {
                 w.set_kind(0);
-                w.set_eyebrow("WELCOME TO AIRBRIDGE".into());
-                w.set_heading(SLIDES[i].0.into());
-                w.set_body(SLIDES[i].1.into());
+                w.set_eyebrow(tr!("Welcome to AirBridge").into());
+                w.set_heading(tr!(SLIDES[i].0).into());
+                w.set_body(tr!(SLIDES[i].1).into());
             }
             Page::Step(i, n) => {
                 let s = &self.steps[i];
                 w.set_kind(1);
-                w.set_eyebrow(format!("STEP {} OF {n}", i + 1).into());
-                w.set_heading(s.title.into());
-                w.set_body(s.why.into());
-                w.set_note(format!("Without it: {}", s.without).into());
-                w.set_action(s.action.into());
+                w.set_eyebrow(tr!("Step {0} of {1}", i + 1, n).into());
+                w.set_heading(tr!(s.title).into());
+                w.set_body(tr!(s.why).into());
+                w.set_note(tr!("Without it: {0}", tr!(s.without)).into());
+                w.set_action(tr!(s.action).into());
                 w.set_done(step_done(s.kind));
             }
             Page::Pair => {
                 let st = self.state.lock().unwrap().clone();
                 let phones: Vec<String> = st.devices.iter().filter(|d| d.plat == "android" || d.plat == "ios").map(|d| d.name.clone()).collect();
                 w.set_kind(2);
-                w.set_eyebrow("LAST STEP".into());
+                w.set_eyebrow(tr!("Last step").into());
                 if phones.is_empty() {
-                    w.set_heading("Pair your phone".into());
-                    w.set_body("Open AirBridge on your phone, tap Add device and scan this code. On a Mac or PC, open the link from AirBridge's main window, or pick this computer from its list and compare the six digits.".into());
+                    w.set_heading(tr!("Pair your phone").into());
+                    w.set_body(tr!("Open AirBridge on your phone, tap Add device and scan this code. On a Mac or PC, open the link from AirBridge's main window, or pick this computer from its list and compare the six digits.").into());
                     if let Some(img) = qr::image(&st.link) {
                         w.set_qr(img);
                         w.set_show_qr(true);
                     }
                 } else {
-                    w.set_heading(format!("Paired with {}", phones.join(", ")).into());
-                    w.set_body("You're all set. Everything here is also in AirBridge's main window.".into());
+                    w.set_heading(tr!("Paired with {0}", phones.join(", ")).into());
+                    w.set_body(tr!("You're all set. Everything here is also in AirBridge's main window.").into());
                 }
             }
         }
