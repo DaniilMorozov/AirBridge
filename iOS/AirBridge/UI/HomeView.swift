@@ -129,7 +129,7 @@ struct HomeView: View {
             Eyebrow(text: tr("My devices"))
             if model.devices.isEmpty {
                 Card {
-                    Text("Pair a computer or a phone that runs AirBridge. Open AirBridge there and show its pairing code, or pick it under Nearby.")
+                    Text(tr("Open AirBridge on your computer or Android phone. Scan its pairing code, or pick it from the devices nearby."))
                         .font(.system(size: 14)).foregroundStyle(Ink.secondary)
                 }
             }

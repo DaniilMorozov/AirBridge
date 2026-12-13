@@ -508,7 +508,7 @@ final class MirrorWindow: NSWindow {
                 guard let self else { return }
                 self.root.screen.releaseComputerKeys()
                 self.keysSuspended = true
-                self.model.flash("Keyboard given back to this Mac. Click the screen to capture it again.")
+                self.model.flash(tr("Keyboard given back to this Mac. Click the screen to capture it again."))
             }
             if started { model.flash(tr("Every key goes to {0}. Press esc three times to leave full screen.", peer.name)) }
             else { model.flash("Allow AirBridge in System Settings › Privacy & Security › Accessibility to capture the keyboard.", seconds: 6) }
@@ -527,16 +527,16 @@ final class MirrorWindow: NSWindow {
 
     func keyboardItems() -> [NSMenuItem] {
         guard root.computer else { return [] }
-        let capture = MenuAction("Capture Keyboard in Full Screen") { [weak self] in
+        let capture = MenuAction(tr("Capture Keyboard in Full Screen")) { [weak self] in
             CastKeyboardPrefs.capture.toggle()
             self?.keyboardChanged()
         }
         capture.state = CastKeyboardPrefs.capture ? .on : .off
-        let home = MenuAction("Shortcuts Like This Mac") { [weak self] in CastKeyboardPrefs.style = .home; self?.keyboardChanged() }
+        let home = MenuAction(tr("Shortcuts Like This Mac")) { [weak self] in CastKeyboardPrefs.style = .home; self?.keyboardChanged() }
         home.state = CastKeyboardPrefs.style == .home ? .on : .off
-        let printed = MenuAction("Keys as Printed") { [weak self] in CastKeyboardPrefs.style = .printed; self?.keyboardChanged() }
+        let printed = MenuAction(tr("Keys as Printed")) { [weak self] in CastKeyboardPrefs.style = .printed; self?.keyboardChanged() }
         printed.state = CastKeyboardPrefs.style == .printed ? .on : .off
-        let guide = MenuAction("Keyboard Guide…") { [weak self] in self?.showKeyboardGuide() }
+        let guide = MenuAction(tr("Keyboard Guide…")) { [weak self] in self?.showKeyboardGuide() }
         return [capture, .separator(), home, printed, .separator(), guide]
     }
 

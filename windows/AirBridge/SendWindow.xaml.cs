@@ -229,7 +229,7 @@ namespace AirBridge
             CancelButton.Content = Words.T("Close");
             if (results.All(r => r.Result.Ok))
             {
-                StatusText.Text = "Done.";
+                StatusText.Text = Words.T("Done.");
                 StatusText.Foreground = (Brush)FindResource("AB.Accent");
                 await Task.Delay(1500);
                 if (!_closed) Close();

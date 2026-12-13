@@ -44,7 +44,7 @@ struct AlertsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: "bell.slash").font(.system(size: 22, weight: .light)).foregroundStyle(Ink.tertiary)
                 Text(tr("Nothing here")).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
-                Text("Notifications and calls from your Android phone and your computers show up here while AirBridge is open.")
+                Text(tr("Notifications and calls from your Android phone and your computers show up here while AirBridge is open."))
                     .font(.system(size: 14)).foregroundStyle(Ink.secondary)
             }
         }

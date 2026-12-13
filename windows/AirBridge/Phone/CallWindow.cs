@@ -143,7 +143,7 @@ namespace AirBridge.Phone
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(4, 4, 0, 0), ToolTip = Words.T("Close"),
             };
-            System.Windows.Automation.AutomationProperties.SetName(_close, Words.T(Words.T("Close")));
+            System.Windows.Automation.AutomationProperties.SetName(_close, Words.T("Close"));
             _close.Click += (_, _) =>
             {
                 // Hides the window; the call keeps ringing on the phone.
@@ -309,7 +309,7 @@ namespace AirBridge.Phone
             _call = c;
             _ended = false;
             _caller.Text = c.Caller;
-            System.Windows.Automation.AutomationProperties.SetName(this, c.State == PhoneCallState.Ringing ? Words.T(Words.T("Incoming call from {0}"), c.Caller) : Words.T(Words.T("Call with {0}"), c.Caller));
+            System.Windows.Automation.AutomationProperties.SetName(this, c.State == PhoneCallState.Ringing ? Words.T("Incoming call from {0}", c.Caller) : Words.T("Call with {0}", c.Caller));
             if (newCall) _note.Visibility = Visibility.Collapsed;
             RenderAvatar();
             RenderSub();

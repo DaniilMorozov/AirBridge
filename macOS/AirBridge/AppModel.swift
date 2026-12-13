@@ -265,7 +265,7 @@ nonisolated enum ShareInbox {
         let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupId)
             ?? FileManager.default.homeDirectoryForCurrentUser
                 .appendingPathComponent("Library/Group Containers/\(groupId)", isDirectory: true)
-        return base.appendingPathComponent(tr("Pending"), isDirectory: true)
+        return base.appendingPathComponent("Pending", isDirectory: true)
     }
 
     /// Reads pending batches off the main thread and presents the target picker.

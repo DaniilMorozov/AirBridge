@@ -269,7 +269,7 @@ namespace AirBridge.Phone
                 {
                     "reply" => $"Couldn't send the reply. Open it on {p} instead.",
                     "open" => $"{p} didn't open it. Unlock the phone and try again.",
-                    _ => $"{p} couldn't do that.",
+                    _ => Words.T("{0} couldn't do that.", p),
                 },
             };
         }

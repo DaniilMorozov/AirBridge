@@ -359,7 +359,7 @@ import SwiftUI
             guard let self else { Self.removeTemp(temp); return }
             guard !files.isEmpty else {
                 Self.removeTemp(temp)
-                AppModel.shared.notice(recover.isEmpty ? "Only files and folders with files in them can be sent"
+                AppModel.shared.notice(recover.isEmpty ? tr("Only files and folders with files in them can be sent")
                     : "Could not read \(recover[0].lastPathComponent): macOS removed it when you let go. Wait for the thumbnail to save, then drag the saved file.")
                 self.close()
                 return

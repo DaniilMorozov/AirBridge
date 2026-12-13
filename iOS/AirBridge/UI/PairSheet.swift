@@ -54,7 +54,7 @@ struct PairSheet: View {
             .aspectRatio(1, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: Ink.radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Ink.radius, style: .continuous).strokeBorder(Ink.hairline, lineWidth: 1))
-            Text("On your computer, open AirBridge and choose Add a device to show its code.")
+            Text(tr("On your computer, open AirBridge and choose Add a device to show its code."))
                 .font(.system(size: 14)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center)
             HStack {
                 TextField(tr("or paste the airbridge:// link"), text: $link)
@@ -129,7 +129,7 @@ struct PairSheet: View {
                 }
                 .buttonStyle(.plain)
             }
-            Text("Both devices will show the same 6 digits. Check they match on both.")
+            Text(tr("Accept only if the other device shows the same digits."))
                 .font(.system(size: 13)).foregroundStyle(Ink.tertiary)
         }
     }

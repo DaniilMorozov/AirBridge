@@ -154,7 +154,7 @@ namespace AirBridge
                 string? error = await peers.PairWithHostAsync(ip, port, id, (digits, ct) => AskConfirmAsync(digits, ct));
                 if (error == null)
                 {
-                    ShowInfo(_targetName, $"Paired with {_targetName}.", success: true);
+                    ShowInfo(_targetName, Words.T("Paired with {0}.", _targetName), success: true);
                     await Task.Delay(900);
                     Close();
                     return;
@@ -246,7 +246,7 @@ namespace AirBridge
                 try
                 {
                     string? error = await peers.PairWithLinkAsync(link);
-                    if (error == null) { ShowInfo(link.Name, $"Paired with {link.Name}.", success: true); await Task.Delay(900); Close(); return; }
+                    if (error == null) { ShowInfo(link.Name, Words.T("Paired with {0}.", link.Name), success: true); await Task.Delay(900); Close(); return; }
                     ShowInfo(link.Name, error, error: true);
                 }
                 finally { SetPairing(false, null); }

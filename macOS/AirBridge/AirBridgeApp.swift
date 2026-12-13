@@ -74,7 +74,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     /// The "Send with AirBridge" service: the chosen files, handled like a drop on the menu bar icon.
     @objc func sendWithAirBridge(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
         guard !DropItems.fileURLs(pboard).isEmpty else {
-            error.pointee = "Choose files or folders to send." as NSString
+            error.pointee = tr("Choose files to send") as NSString
             return
         }
         _ = DropDock.shared.dropOnIcon(pboard)
@@ -246,7 +246,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
                 func v(_ k: String) -> String? { q.first { $0.name == k }?.value }
                 let phase: TransferStatus.Phase = switch v("phase") {
                 case "done": .done
-                case "failed": .failed("Connection lost")
+                case "failed": .failed(tr("The connection stopped"))
                 default: .active
                 }
                 let total = Int64(v("total") ?? "") ?? 1_073_741_824
@@ -913,7 +913,7 @@ struct MenuView: View {
                     .frame(width: 26, height: 26)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(model.deviceName).font(.callout).lineLimit(1)
-                        Text("How your other devices see this Mac").font(.caption2).foregroundStyle(.secondary)
+                        Text(tr("How your other devices see this Mac")).font(.caption2).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 8)
                     Image(systemName: "pencil").font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
@@ -925,7 +925,7 @@ struct MenuView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Rename this Mac")
+            .help(tr("Rename this Mac"))
             .accessibilityLabel(tr("This Mac is called {0}. Rename", model.deviceName))
         }
     }
@@ -1136,7 +1136,7 @@ struct MenuView: View {
                 .onChange(of: autoHideCards) { TransferHUD.shared.settingsChanged() }
             TransferCornerRow()
             SettingToggleRow(icon: "arrow.down.circle", title: tr("Tell me about new versions"),
-                             hint: "Looks when AirBridge starts. Nothing about you or this Mac is sent", isOn: $updateCheck)
+                             hint: tr("Looks when AirBridge starts. Nothing about you or this Mac is sent"), isOn: $updateCheck)
                 .onChange(of: updateCheck) { updateCheck ? Updater.shared.look() : Updater.shared.later() }
             SettingToggleRow(icon: "power", title: tr("Open at login"), hint: tr("Phones reconnect and screen time counts from the start"),
                              isOn: Binding(get: { LoginItem.isOn }, set: { LoginItem.set($0) }))
@@ -1159,7 +1159,7 @@ struct MenuView: View {
         VStack(alignment: .leading, spacing: Theme.xs) {
             SettingToggleRow(icon: "keyboard", title: tr("Capture keyboard in full screen"),
                              hint: tr("⌘Tab, ⌘Space and every shortcut go to the computer you're controlling"), isOn: $castCapture)
-            SettingToggleRow(icon: "command", title: "Shortcuts like this Mac",
+            SettingToggleRow(icon: "command", title: tr("Shortcuts like this Mac"),
                              hint: tr("⌘C copies on Windows and Linux too; off: keys as printed"),
                              isOn: Binding(get: { castKeyStyle == "home" }, set: { castKeyStyle = $0 ? "home" : "printed" }))
         }
@@ -1169,7 +1169,7 @@ struct MenuView: View {
 
     private var phoneSettingsSection: some View {
         VStack(alignment: .leading, spacing: Theme.xs) {
-            SettingToggleRow(icon: "bell.badge", title: tr("Phone notifications"), hint: "Show them on this Mac", isOn: $showPhoneNotifs)
+            SettingToggleRow(icon: "bell.badge", title: tr("Phone notifications"), hint: tr("Show them on this Mac"), isOn: $showPhoneNotifs)
             SettingToggleRow(icon: "bell.and.waves.left.and.right", title: tr("This Mac's notifications"),
                              hint: MacNotifSource.readable ? tr("Show them on your other computers") : "Show them on your other computers (needs Full Disk Access)",
                              isOn: $shareMacNotifs)
@@ -1377,7 +1377,7 @@ struct TargetSelectionView: View {
                 .font(.subheadline).foregroundStyle(.secondary)
 
             if targets.isEmpty {
-                Text("No devices connected.").foregroundStyle(.secondary)
+                Text(tr("No devices connected.")).foregroundStyle(.secondary)
             }
             List {
                 ForEach(targets) { peer in
@@ -1477,7 +1477,7 @@ struct ClipboardFiltersView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Text("Ignore copied text matching these rules:")
+            Text(tr("Copied text matching these rules is never sent to other devices."))
                 .font(.headline)
 
             List {

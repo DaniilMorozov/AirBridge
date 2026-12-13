@@ -19,7 +19,7 @@ import SwiftUI
         let host = FitWindow.host(ProSetupView(model: model), width: 440) { [weak self] in self?.windows[peerId]?.0 }
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 480),
                          styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
-        w.title = "Pro Mirroring"
+        w.title = tr("Pro Mirroring")
         w.titlebarAppearsTransparent = true
         w.isReleasedWhenClosed = false
         w.contentViewController = host
@@ -255,13 +255,13 @@ struct ProSetupView: View {
     @ViewBuilder private var setupContent: some View {
         switch model.step {
         case .intro:
-            page(icon: "bolt.horizontal", step: nil, title: "Pro Mirroring",
+            page(icon: "bolt.horizontal", step: nil, title: tr("Pro Mirroring"),
                  text: "Mirror and control \(model.name) over Android's Wireless debugging. No screen-sharing prompt, no recording chip, quicker response, and control works without AirBridge's accessibility service.") {
                 bullet("Android 11 or later, on the same Wi-Fi as this Mac")
                 bullet("A few one-time steps on the phone")
                 bullet("Normal mirroring stays available as a fallback")
             } actions: {
-                primary("Set Up") { model.send(.begin) }
+                primary(tr("Set Up")) { model.send(.begin) }
             }
         case .developerOptions:
             page(icon: "hammer", step: 1, title: "Turn on Developer options",
@@ -345,7 +345,7 @@ struct ProSetupView: View {
     // MARK: Manage (already set up)
 
     @ViewBuilder private var manageContent: some View {
-        page(icon: "bolt.horizontal", step: nil, title: "Pro Mirroring",
+        page(icon: "bolt.horizontal", step: nil, title: tr("Pro Mirroring"),
              text: model.reachable
                 ? "\(model.name) is ready. Mirror phone uses Pro mirroring."
                 : "Wireless debugging is off on \(model.name), so Mirror phone uses normal mirroring for now.") {

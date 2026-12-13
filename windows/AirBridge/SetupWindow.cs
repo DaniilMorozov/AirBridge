@@ -24,10 +24,10 @@ namespace AirBridge
 
         private static (string Glyph, string Title, string Text)[] Slides => new (string Glyph, string Title, string Text)[]
         {
-            ("", "Your PC and phone, one desk", Words.T("Copy on one, paste on the other. Drop files across at full Wi-Fi speed. No cables, no accounts.")),
-            ("", Words.T("One keyboard and mouse"), "Push the cursor off the edge of the screen and it carries on on your phone or Mac, typing included."),
+            ("", Words.T("Your computer and phone, one desk"), Words.T("Copy on one, paste on the other. Drop files across at full Wi-Fi speed. No cables, no accounts.")),
+            ("", Words.T("One keyboard and mouse"), Words.T("Push the cursor off the edge of the screen and it carries on on your phone or another computer, typing included.")),
             ("", Words.T("Calls and notifications"), Words.T("Your phone's notifications and calls show up here, to answer, reply or clear.")),
-            ("", Words.T("Screens in a window"), "See and control your phone or another computer in a window, and use AirWeb for any browser."),
+            ("", Words.T("Screens in a window"), Words.T("See and control your phone or another computer in a window, use AirWeb for any browser, and see batteries and screen time in the desktop widgets.")),
         };
 
         private readonly List<Step> _steps;
@@ -92,29 +92,29 @@ namespace AirBridge
             var steps = new List<Step>
             {
                 new("", Words.T("Firewall"),
-                    "Lets your phone and other computers find this PC and connect to it.",
-                    "Devices on some networks can't reach this PC.",
+                    Words.T("Lets your phone and other computers find this PC and connect to it."),
+                    Words.T("Other devices may not find this PC"),
                     Words.T("Allow AirBridge"),
                     async () => await FirewallHelper.IsConfiguredAsync(force: true) == true ? StepState.Done : StepState.Todo,
                     async () => { await FirewallHelper.AddRulesAsync(); }),
             };
             if (Startup.Supported)
                 steps.Add(new("", Words.T("Start with Windows"),
-                    "AirBridge starts with your PC, so devices reconnect by themselves.",
+                    Words.T("AirBridge starts with your computer, so devices reconnect by themselves."),
                     Words.T("Nothing connects until you open AirBridge."),
                     Words.T("Turn On"),
                     () => Task.FromResult(Startup.Enabled ? StepState.Done : StepState.Todo),
                     () => { Startup.Enabled = true; return Task.CompletedTask; }));
             steps.Add(new("\uEA8F", Words.T("Notifications and calls"),
-                "Your phone's calls and notifications show up here, and so do your Mac's and Linux computer's. Answer, reply or clear them from this PC.",
-                "You only see them on the device they arrived on.",
+                Words.T("Your phone's calls and notifications show up here, and so do your Mac's and Linux computer's. Answer, reply or clear them from this PC."),
+                Words.T("You only see them on the device they arrived on."),
                 "Show Them Here",
                 () => Task.FromResult(Phone.PhoneSettings.ShowNotifs && Phone.PhoneSettings.ShowCalls ? StepState.Done : StepState.Todo),
                 () => { Phone.PhoneSettings.ShowNotifs = true; Phone.PhoneSettings.ShowCalls = true; return Task.CompletedTask; },
                 new[]
                 {
-                    "On your phone: AirBridge, Settings, Notifications. Allow notification access when it asks.",
-                    "On a Mac or Linux computer: AirBridge, Settings, and switch on sharing its notifications.",
+                    Words.T("On your phone: AirBridge, Settings, Notifications. Allow notification access when it asks."),
+                    Words.T("On a Mac or Linux computer: AirBridge, Settings, and switch on sharing its notifications."),
                     Phone.PcNotifSource.Supported ? Words.T("This PC's own notifications can go to your other devices too: press the button below.")
                                                   : "This PC's own notifications can't go to your other devices yet. Windows allows that only for signed apps.",
                 }));
@@ -128,17 +128,17 @@ namespace AirBridge
             if (Phone.WidgetFeed.Supported)
                 steps.Add(new("\uF0E2", Words.T("Widgets"),
                     "AirBridge Batteries and AirBridge Screen Time on the Widgets board: your phone's battery and today's screen time at a glance. Open it with Win+W, then Add widgets.",
-                    "Nothing breaks; you see batteries and screen time in AirBridge instead.",
+                    Words.T("Nothing breaks; you see batteries and screen time in AirBridge instead."),
                     "",
                     () => { Phone.WidgetFeed.Start(); return Task.FromResult(StepState.Done); },
                     () => Task.CompletedTask));
             steps.Add(new("\uE7F4", Words.T("Arrange your devices"),
-                "Tell AirBridge where your phone and other computers sit. Push the pointer through that side of the screen and it lands on them.",
-                "New devices are put on the right or the left by themselves.",
-                "Open Displays",
+                Words.T("Tell AirBridge where your phone and other computers sit. Push the pointer through that side of the screen and it lands on them."),
+                Words.T("New devices are put on the right or the left by themselves."),
+                Words.T("Open Displays"),
                 () => Task.FromResult(StepState.Optional),
                 () => { (Application.Current.Windows.OfType<DisplayArrangementWindow>().FirstOrDefault() ?? new DisplayArrangementWindow()).Show(); return Task.CompletedTask; },
-                new[] { "To come back: push through the same side, or press Esc three times." }));
+                new[] { Words.T("To come back: push through the same side, or press Esc three times.") }));
             return steps;
         }
 
@@ -311,7 +311,7 @@ namespace AirBridge
             var (text, bg, fg) = s switch
             {
                 StepState.Done => ("✓ Done", Brushes.White, Res("AB.Background")),
-                StepState.Todo => ("Not yet", Res("AB.Muted"), Res("AB.MutedForeground")),
+                StepState.Todo => (Words.T("Not yet"), Res("AB.Muted"), Res("AB.MutedForeground")),
                 _ => ("Optional", Res("AB.Muted"), Res("AB.MutedForeground")),
             };
             return new Border { Background = bg, CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 4, 10, 4), VerticalAlignment = VerticalAlignment.Center,

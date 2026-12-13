@@ -367,7 +367,7 @@ namespace AirBridge.Drop
                     Child = DropUi.Glyph(DropUi.GClose, 8, DropUi.Muted), Cursor = System.Windows.Input.Cursors.Hand, Opacity = 0,
                     Margin = new Thickness(8, 0, 0, 0), ToolTip = Words.T("Close"),
                 };
-                System.Windows.Automation.AutomationProperties.SetName(_close, Words.T(Words.T("Close")));
+                System.Windows.Automation.AutomationProperties.SetName(_close, Words.T("Close"));
                 _close.MouseLeftButtonDown += (_, e) => e.Handled = true;
                 _close.MouseLeftButtonUp += (_, e) => { e.Handled = true; if (_card != null) Close(_card); };
 
@@ -551,7 +551,7 @@ namespace AirBridge.Drop
                         case "undo": _actions.Children.Add(DropUi.Pill("Undo", () => Undo(c), prominent: true)); break;
                         case "cancel": _actions.Children.Add(DropUi.Pill("Cancel", () => { if (_card != null) Cancel(_card); })); break;
                         case "received":
-                            _actions.Children.Add(DropUi.Pill("Show in folder", () => { if (_card != null) ShowInFolder(_card); }));
+                            _actions.Children.Add(DropUi.Pill(Words.T("Show in folder"), () => { if (_card != null) ShowInFolder(_card); }));
                             _actions.Children.Add(DropUi.Pill(Words.T("Open"), () => { if (_card != null) Open(_card); }));
                             break;
                         case "retry": _actions.Children.Add(DropUi.Pill("Retry", () => { if (_card != null) Retry(_card); })); break;

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Puts tr(...) round the texts of i18n/keys.json in the Mac's and the iPhone's sources: tools/i18n/wrap_swift.py (safe to run again)."""
 import glob, io, json, re
-keys = set(json.load(io.open('i18n/keys.json', encoding='utf-8')))
+def norm(s): return re.sub(r'\b([Tt])his (PC|Mac|iPhone)\b', r'\1his computer', s).rstrip('.…').strip().lower()
+keys = {norm(k) for k in json.load(io.open('i18n/keys.json', encoding='utf-8'))}
 SKIP = re.compile(r'/Language/|/Tests/|Intents?\.swift|AppShortcut|LagProbe|MacUsageHistory|UpdateList|Protocol\.swift|MacInputSimulator|KeyMap|AirBridgeApp\+Debug|iOS/Widgets/|macOS/Widgets/|NotificationCenterAX')
-LINE = re.compile(r'case \w+ = "|NSLog|InputLog|\.log\(|^\s*//|case "|== "|!= "|forKey|UserDefaults|AppStorage|LocalizedStringResource|IntentDescription|hasPrefix|hasSuffix|contains\("|\["|static let [a-zA-Z]+ = "|Window\("|#Preview|@Parameter|Summary\(|AttributedString|identifier:|withIdentifier|userInfo|print\(|fatalError|replacingOccurrences|LAContext')
+LINE = re.compile(r'\b20\d, |\.Replace\(|appendingPathComponent|case \w+ = "|NSLog|InputLog|\.log\(|^\s*//|case "|== "|!= "|forKey|UserDefaults|AppStorage|LocalizedStringResource|IntentDescription|hasPrefix|hasSuffix|contains\("|\["|static let [a-zA-Z]+ = "|Window\("|#Preview|@Parameter|Summary\(|AttributedString|identifier:|withIdentifier|userInfo|print\(|fatalError|replacingOccurrences|LAContext')
 def literal(s, i):
     j = i + 1; key = ''; args = []
     while j < len(s) and s[j] != '"':
@@ -30,7 +31,7 @@ for f in [*glob.glob('macOS/AirBridge/**/*.swift', recursive=True), *glob.glob('
             if line[i:i+2] == '//' : r += line[i:]; break
             if line[i] != '"': r += line[i]; i += 1; continue
             e, key, args = literal(line, i); lit = line[i:e+1]
-            if key in keys and not r.endswith('tr(') and not r.rstrip().endswith('systemName:') and not r.rstrip().endswith('systemImage:'):
+            if norm(key) in keys and re.search('[A-Z]', key[:1]) and key not in ('HOME', 'AirBridge Transfers') and not r.endswith('tr(') and not r.rstrip().endswith('systemName:') and not r.rstrip().endswith('systemImage:'):
                 esc = key.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n')
                 r += 'tr("' + esc + '"' + ''.join(', ' + a.strip() for a in args) + ')'; n += 1
             else: r += lit

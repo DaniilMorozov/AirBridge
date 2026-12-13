@@ -160,7 +160,7 @@ private struct KeyboardGuideView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(tr("Your keyboard on {0}", name)).font(.system(size: 20, weight: .semibold))
-                Text("This Mac's keys, working the \(system) way.").font(.system(size: 13)).foregroundStyle(.secondary)
+                Text(tr("This Mac's keys, working the {0} way.", system)).font(.system(size: 13)).foregroundStyle(.secondary)
             }
             Toggle(isOn: $capture) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -173,7 +173,7 @@ private struct KeyboardGuideView: View {
             .toggleStyle(.switch)
             .onChange(of: capture) { _, v in CastKeyboardPrefs.capture = v; onChange() }
             Picker("", selection: $style) {
-                Text("Shortcuts like this Mac").tag(KeyStyle.home)
+                Text(tr("Shortcuts like this Mac")).tag(KeyStyle.home)
                 Text(tr("Keys as printed")).tag(KeyStyle.printed)
             }
             .pickerStyle(.segmented)

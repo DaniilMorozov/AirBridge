@@ -131,7 +131,7 @@ struct DisplayArrangementView: View {
                 .background(RoundedRectangle(cornerRadius: Tok.radius).fill(Tok.primary))
             VStack(alignment: .leading, spacing: 2) {
                 Text(tr("Arrange Devices")).font(.title3.weight(.semibold))
-                Text("Drag a device to the edge that leads to it. Push the cursor firmly through that edge to cross.")
+                Text(tr("Drag a device to the edge that leads to it. Push the pointer firmly through that edge to cross."))
                     .font(.callout)
                     .foregroundStyle(Tok.mutedFg)
                     .fixedSize(horizontal: false, vertical: true)
@@ -239,7 +239,7 @@ struct DisplayArrangementView: View {
             .overlay {
                 VStack(spacing: 2) {
                     Image(systemName: isMain ? "laptopcomputer" : "display").font(.system(size: 14))
-                    Text(isMain ? "This Mac" : tr("Display")).font(.caption.weight(.semibold))
+                    Text(isMain ? tr("This Mac") : tr("Display")).font(.caption.weight(.semibold))
                     Text("\(Int(r.width)) × \(Int(r.height))").font(.caption2).foregroundStyle(Tok.mutedFg)
                 }
             }
@@ -534,7 +534,7 @@ struct DisplayArrangementView: View {
     // MARK: lease state
 
     private var thisMacCard: some View {
-        card("This Mac", "lock.shield") {
+        card(tr("This Mac"), "lock.shield") {
             VStack(alignment: .leading, spacing: Tok.sm) {
                 statusRow(symbol: "arrow.up.forward.app", active: status.controlling != nil,
                           text: status.controlling.map { tr("Controlling {0}", $0) } ?? tr("Not controlling another device"))
