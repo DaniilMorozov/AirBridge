@@ -13,6 +13,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.shazan.airbridge.BuildConfig
 import com.shazan.airbridge.connection.ConnectionHub
 import com.shazan.airbridge.connection.session.Protocol
 import com.shazan.airbridge.connection.session.Session
@@ -46,6 +47,9 @@ object ClipboardSync {
     const val EXTRA_REASON = "reason"
     /** Settings switch "Send copies to my computers automatically" (default on). */
     const val PREF_AUTO = "CLIP_AUTO_SEND"
+    private const val PREF_AUTO_FROM_SERVICE = "CLIP_AUTO_FROM_SERVICE"
+    /** How long after a tap on Copy the clipboard is looked at again when nothing new was on it. */
+    private const val AGAIN_MS = 900L
     /** Label of clips AirBridge sets itself (own-change suppression). */
     private const val OWN_LABEL = "AirBridge"
     // Same strings as ClipDescription.EXTRA_IS_SENSITIVE / EXTRA_IS_REMOTE_DEVICE (API 33), which apps
@@ -121,23 +125,41 @@ object ClipboardSync {
     internal fun autoPush() = focusedRead("auto")
 
     /**
-     * Accessibility events that mean "the user just copied", for ROMs where the clipboard listener is
-     * not delivered to background apps (stock Android 10+): the SystemUI clipboard overlay (Android 13+)
-     * appearing, or a tap on a "Copy"/"Cut" action. Only text-free signals are inspected (window root
-     * content description, click label). Cheap; called for every event. Main thread.
+     * Accessibility events that mean "the user just copied", as Android doesn't tell a background app: its clipboard
+     * preview appearing (Android 13+), a tap on something called Copy or Cut, or the "Copied" message afterwards (both
+     * [CopySignals], for phones without that preview). Labels only; nothing is kept. Cheap; called for every event. Main thread.
      */
     fun onAccessibilityEvent(e: AccessibilityEvent) {
         val pkg = e.packageName?.toString() ?: return
-        if (pkg == ConnectionHub.app.packageName) return
-        val copied = when (e.eventType) {
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> pkg == SYSTEM_UI && isClipboardOverlay(e)
-            AccessibilityEvent.TYPE_VIEW_CLICKED -> {
-                val label = (e.text.firstOrNull() ?: e.contentDescription)?.toString()?.trim()
-                label != null && label.length <= 16 && (label.equals(copyLabel, ignoreCase = true) || label.equals(cutLabel, ignoreCase = true))
-            }
-            else -> false
-        }
-        if (copied) onChangeSignal("a11y")
+        if (pkg == ConnectionHub.app.packageName || !autoEnabled) return
+        val why = when (e.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> if (pkg == SYSTEM_UI && !(BuildConfig.DEBUG && prefs.getBoolean("DEBUG_NO_CLIP_PREVIEW", false)) && isClipboardOverlay(e)) "preview" else null
+            AccessibilityEvent.TYPE_VIEW_CLICKED -> if (isCopyButton(e)) "button" else null
+            // Toasts; a real notification that mentions the clipboard is not a copy.
+            AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED ->
+                if (e.parcelableData == null && e.text.any { CopySignals.isMessage(it) }) "message" else null
+            else -> null
+        } ?: return
+        if (why == "button") again = true // the app may still be busy putting it on the clipboard
+        onChangeSignal(why)
+    }
+
+    private fun isCopyButton(e: AccessibilityEvent): Boolean {
+        val words = listOf(copyLabel, cutLabel)
+        if (e.text.any { CopySignals.isButton(it, null, words) } || CopySignals.isButton(e.contentDescription, null, words)) return true
+        // Some apps (Chrome) name the button only on the button itself; an icon says it in its id or in the picture inside it.
+        val node = try { e.source } catch (_: Exception) { null } ?: return false
+        return CopySignals.isButton(node.text, node.viewIdResourceName, words) || CopySignals.isButton(node.contentDescription, null, words) ||
+            (0 until minOf(node.childCount, 4)).any { i -> node.getChild(i)?.let { CopySignals.isButton(it.contentDescription ?: it.text, it.viewIdResourceName, words) } == true }
+    }
+
+    /** The last signal was a tap on Copy: if the clipboard still held the old text, look once more. */
+    private var again = false
+
+    /** The "Typing & clipboard" service was switched on: that is asking for copies to go by themselves (once; the switch stays the user's). */
+    fun onTypingServiceOn() {
+        if (prefs.getBoolean(PREF_AUTO_FROM_SERVICE, false)) return
+        prefs.edit().putBoolean(PREF_AUTO_FROM_SERVICE, true).putBoolean(PREF_AUTO, true).apply()
     }
 
     /**
@@ -240,7 +262,11 @@ object ClipboardSync {
             val d = policy.onRead(clip?.let { metaOf(it.description, it) }, hash, bytes, Protocol.MAX_CLIP_BYTES)
             syncPending()
             Log.i(TAG, "auto: read len=${text?.length ?: 0} hash=${hash?.take(8)} → $d")
-            if (d == ClipAutoPolicy.Decision.Send && text != null) pushText(text, "auto")
+            if (d == ClipAutoPolicy.Decision.Send && text != null) { again = false; pushText(text, "auto") }
+            else if (again && d is ClipAutoPolicy.Decision.Skipped && d.why in setOf(ClipAutoPolicy.Skip.UNCHANGED, ClipAutoPolicy.Skip.ECHO, ClipAutoPolicy.Skip.EMPTY)) {
+                again = false
+                ConnectionHub.main.postDelayed({ onChangeSignal("button, again") }, AGAIN_MS)
+            }
             return
         }
         when {
