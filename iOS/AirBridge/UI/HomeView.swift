@@ -29,7 +29,7 @@ struct HomeView: View {
                     airWebLink
                     if !model.devices.isEmpty { screenTimeLink }
                     if !model.hosts.isEmpty { nearbySection }
-                    Button { pairing = true } label: { Label("Add a device", systemImage: "plus") }
+                    Button { pairing = true } label: { Label(tr("Add a device"), systemImage: "plus") }
                         .buttonStyle(PillButtonStyle(filled: model.devices.isEmpty))
                 }
                 .padding(.horizontal, 18)
@@ -71,7 +71,7 @@ struct HomeView: View {
                 Button(p.name) { if let s = chooseTarget { send(s, to: [p.id]) }; chooseTarget = nil }
             }
             if fileTargets.count > 1 {
-                Button("All \(fileTargets.count) devices") { if let s = chooseTarget { send(s, to: fileTargets.map(\.id)) }; chooseTarget = nil }
+                Button(tr("All {0} devices", fileTargets.count)) { if let s = chooseTarget { send(s, to: fileTargets.map(\.id)) }; chooseTarget = nil }
             }
         }
     }
@@ -107,17 +107,17 @@ struct HomeView: View {
 
     private var statusLine: String {
         switch connected.count {
-        case 0: model.devices.isEmpty ? "Not paired with anything yet" : "Looking for your devices…"
-        case 1: "Connected to \(connected[0].name)"
-        default: "Connected to \(connected.count) devices"
+        case 0: model.devices.isEmpty ? tr("Not paired with anything yet") : tr("Looking for your devices…")
+        case 1: tr("Connected to {0}", connected[0].name)
+        default: tr("Connected to {0} devices", connected.count)
         }
     }
 
     private var quickActions: some View {
         HStack(spacing: 10) {
-            Button { ClipboardSync.shared.sendCurrent(manual: true) } label: { TileLabel(title: "Clipboard", symbol: "doc.on.clipboard") }
-            Button { fixedTarget = nil; pickingPhotos = true } label: { TileLabel(title: "Photos", symbol: "photo.on.rectangle") }
-            Button { fixedTarget = nil; importing = true } label: { TileLabel(title: "Files", symbol: "doc") }
+            Button { ClipboardSync.shared.sendCurrent(manual: true) } label: { TileLabel(title: tr("Clipboard"), symbol: "doc.on.clipboard") }
+            Button { fixedTarget = nil; pickingPhotos = true } label: { TileLabel(title: tr("Photos"), symbol: "photo.on.rectangle") }
+            Button { fixedTarget = nil; importing = true } label: { TileLabel(title: tr("Files"), symbol: "doc") }
         }
         .buttonStyle(.plain)
         .disabled(connected.isEmpty)
@@ -126,7 +126,7 @@ struct HomeView: View {
 
     private var devicesSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Eyebrow(text: "My devices")
+            Eyebrow(text: tr("My devices"))
             if model.devices.isEmpty {
                 Card {
                     Text("Pair a computer or a phone that runs AirBridge. Open AirBridge there and show its pairing code, or pick it under Nearby.")
@@ -145,7 +145,7 @@ struct HomeView: View {
                     Image(systemName: "qrcode").font(.system(size: 20, weight: .light)).foregroundStyle(Ink.text).frame(width: 34)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("AirWeb").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
-                        Text(!web.running ? "Swap files with any browser on this Wi-Fi" : web.peers.isEmpty ? "On, nobody connected yet" : web.peers.count == 1 ? "On, 1 device connected" : "On, \(web.peers.count) devices connected")
+                        Text(!web.running ? tr("Swap files with any browser on this Wi-Fi") : web.peers.isEmpty ? tr("On, nobody connected yet") : web.peers.count == 1 ? tr("On, 1 device connected") : tr("On, {0} devices connected", web.peers.count))
                             .font(.system(size: 13)).foregroundStyle(Ink.secondary)
                     }
                     Spacer()
@@ -162,9 +162,9 @@ struct HomeView: View {
                 HStack(spacing: 14) {
                     Image(systemName: "hourglass").font(.system(size: 20, weight: .light)).foregroundStyle(Ink.text).frame(width: 34)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Screen time").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
+                        Text(tr("Screen time")).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
                         let today = ScreenTimeStore.shared.total(nil, day: ScreenTimeStore.dayKey())
-                        Text(today > 0 ? "\(ScreenTimeStore.text(today)) today on your other devices" : "Your other devices, day by day")
+                        Text(today > 0 ? tr("{0} today on your other devices", ScreenTimeStore.text(today)) : tr("Your other devices, day by day"))
                             .font(.system(size: 13)).foregroundStyle(Ink.secondary)
                     }
                     Spacer()
@@ -187,7 +187,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(d.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text).lineLimit(1)
                     HStack(spacing: 6) {
-                        Text(model.sharingScreenTo == d.id ? "Showing this screen" : d.connected ? "Connected" : (d.status ?? "Not connected"))
+                        Text(model.sharingScreenTo == d.id ? tr("Showing this screen") : d.connected ? tr("Connected") : (d.status ?? tr("Not connected")))
                         if let b = model.batteries[d.id] {
                             Text("·")
                             Image(systemName: b.symbol)
@@ -199,17 +199,17 @@ struct HomeView: View {
                 Spacer()
                 Menu {
                     if d.connected {
-                        Button { fixedTarget = d.id; pickingPhotos = true } label: { Label("Send photos", systemImage: "photo.on.rectangle") }
-                        Button { fixedTarget = d.id; importing = true } label: { Label("Send files", systemImage: "doc") }
-                        Button { ClipboardSync.shared.sendCurrent(manual: true, to: d.id) } label: { Label("Send clipboard", systemImage: "doc.on.clipboard") }
+                        Button { fixedTarget = d.id; pickingPhotos = true } label: { Label(tr("Send photos"), systemImage: "photo.on.rectangle") }
+                        Button { fixedTarget = d.id; importing = true } label: { Label(tr("Send files"), systemImage: "doc") }
+                        Button { ClipboardSync.shared.sendCurrent(manual: true, to: d.id) } label: { Label(tr("Send clipboard"), systemImage: "doc.on.clipboard") }
                         if p?.isComputer == true {
-                            Button { ScreenShare.prepare(d.id) } label: { Label("Show this screen there", systemImage: "rectangle.on.rectangle") }
+                            Button { ScreenShare.prepare(d.id) } label: { Label(tr("Show this screen there"), systemImage: "rectangle.on.rectangle") }
                         }
-                        Button { PeerManager.shared.disconnect(peerId: d.id) } label: { Label("Disconnect", systemImage: "bolt.horizontal") }
+                        Button { PeerManager.shared.disconnect(peerId: d.id) } label: { Label(tr("Disconnect"), systemImage: "bolt.horizontal") }
                     } else {
-                        Button { PeerManager.shared.connect(peerId: d.id) } label: { Label("Connect", systemImage: "bolt.horizontal.fill") }
+                        Button { PeerManager.shared.connect(peerId: d.id) } label: { Label(tr("Connect"), systemImage: "bolt.horizontal.fill") }
                     }
-                    Button(role: .destructive) { PeerManager.shared.forget(peerId: d.id) } label: { Label("Forget", systemImage: "trash") }
+                    Button(role: .destructive) { PeerManager.shared.forget(peerId: d.id) } label: { Label(tr("Forget"), systemImage: "trash") }
                 } label: {
                     Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(Ink.secondary)
                         .frame(width: 36, height: 36).contentShape(Rectangle())
@@ -217,9 +217,9 @@ struct HomeView: View {
             }
             if let p, p.takesInput || p.showsScreen || unlock.canOffer(d.id) {
                 HStack(spacing: 8) {
-                    if p.takesInput { rowButton("Trackpad", "rectangle.and.hand.point.up.left") { remote = RemoteTarget(peer: p, mode: .trackpad) } }
-                    if p.showsScreen { rowButton("Screen", "display") { remote = RemoteTarget(peer: p, mode: .screen) } }
-                    if unlock.canOffer(d.id) { rowButton("Unlock", "faceid") { unlock.unlock(d.id, name: d.name) }.disabled(unlock.busy.contains(d.id)) }
+                    if p.takesInput { rowButton(tr("Trackpad"), "rectangle.and.hand.point.up.left") { remote = RemoteTarget(peer: p, mode: .trackpad) } }
+                    if p.showsScreen { rowButton(tr("Screen"), "display") { remote = RemoteTarget(peer: p, mode: .screen) } }
+                    if unlock.canOffer(d.id) { rowButton(tr("Unlock"), "faceid") { unlock.unlock(d.id, name: d.name) }.disabled(unlock.busy.contains(d.id)) }
                 }
             }
           }
@@ -237,7 +237,7 @@ struct HomeView: View {
 
     private var nearbySection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Eyebrow(text: "Nearby")
+            Eyebrow(text: tr("Nearby"))
             ForEach(model.hosts) { h in
                 Button { PeerManager.shared.pairConfirm(hostId: h.id) } label: {
                     Card(padding: 14) {
@@ -245,7 +245,7 @@ struct HomeView: View {
                             Image(systemName: Platform.symbol(h.plat)).font(.system(size: 22, weight: .light)).foregroundStyle(Ink.secondary).frame(width: 34)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(h.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
-                                Text(h.status ?? "Tap to pair").font(.system(size: 13)).foregroundStyle(Ink.secondary)
+                                Text(h.status ?? tr("Tap to pair")).font(.system(size: 13)).foregroundStyle(Ink.secondary)
                             }
                             Spacer()
                             Image(systemName: "plus.circle").foregroundStyle(Ink.secondary)
@@ -264,14 +264,14 @@ struct HomeView: View {
         for item in items {
             if let f = try? await item.loadTransferable(type: PickedFile.self) { files.append(f.url) }
         }
-        guard !files.isEmpty else { model.notice("Couldn't read those photos"); return }
+        guard !files.isEmpty else { model.notice(tr("Couldn't read those photos")); return }
         route(StagedSend(files: files, cleanup: { for f in files { Outbox.discard(f) } }))
     }
 
     private func route(_ s: StagedSend) {
         if let id = fixedTarget { fixedTarget = nil; send(s, to: [id]); return }
         switch fileTargets.count {
-        case 0: s.cleanup(); model.notice("No device is connected")
+        case 0: s.cleanup(); model.notice(tr("No device is connected"))
         case 1: send(s, to: [fileTargets[0].id])
         default: chooseTarget = s
         }

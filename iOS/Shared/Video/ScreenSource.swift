@@ -148,7 +148,7 @@ nonisolated final class ScreenSource: @unchecked Sendable {
             out = (max(2, Int(shown.width * k) & ~1), max(2, Int(shown.height * k) & ~1))
             encoder?.invalidate()
             encoder = MirrorEncoder.make(preferring: [.h264], width: out.w, height: out.h, fps: fps, bitrate: bitrate) { [weak self] o in self?.q.async { self?.emit(o) } }
-            guard encoder != nil else { fail("This iPhone couldn't encode its screen."); return }
+            guard encoder != nil else { fail(tr("This iPhone couldn't encode its screen.")); return }
             pool = nil
             CVPixelBufferPoolCreate(nil, [kCVPixelBufferPoolMinimumBufferCountKey: 3] as CFDictionary,
                                     [kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, kCVPixelBufferWidthKey: out.w,

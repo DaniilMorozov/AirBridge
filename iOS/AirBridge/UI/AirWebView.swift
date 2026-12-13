@@ -27,7 +27,7 @@ struct AirWebView: View {
                             theirs(ctx.date)
                         }
                     }
-                    Button { session.end(); dismiss() } label: { Text("Stop AirWeb") }.buttonStyle(PillButtonStyle(filled: false))
+                    Button { session.end(); dismiss() } label: { Text(tr("Stop AirWeb")) }.buttonStyle(PillButtonStyle(filled: false))
                     Text("Keep AirBridge open while others are sending or getting files: iOS pauses it soon after you leave. The same link works again when you come back.")
                         .font(.system(size: 12)).foregroundStyle(Ink.tertiary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -38,7 +38,7 @@ struct AirWebView: View {
             .background(PageBackground())
             .navigationTitle("AirWeb")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("Done")) { dismiss() } } }
             .quickLookPreview($preview)
         }
         .preferredColorScheme(.dark)
@@ -59,8 +59,8 @@ struct AirWebView: View {
             let staged = Outbox.stage(urls)
             session.add(staged.files, cleanup: staged.cleanup)
         }
-        .confirmationDialog("Make a new link?", isPresented: $confirmNewLink, titleVisibility: .visible) {
-            Button("New link") { session.newLink(); short = nil }
+        .confirmationDialog(tr("Make a new link?"), isPresented: $confirmNewLink, titleVisibility: .visible) {
+            Button(tr("New link")) { session.newLink(); short = nil }
         } message: {
             Text("The old link and QR code stop working for anyone new. Pages that are already open show a message with the new one.")
         }
@@ -70,9 +70,9 @@ struct AirWebView: View {
 
     @ViewBuilder private var connect: some View {
         if session.failed {
-            problem("exclamationmark.triangle", "Couldn't start AirWeb", "Try again in a moment.", "Try again") { session.startServer() }
+            problem("exclamationmark.triangle", tr("Couldn't start AirWeb"), "Try again in a moment.", tr("Try again")) { session.startServer() }
         } else if session.address == nil {
-            problem("wifi.slash", "Join a Wi-Fi network", "Connect this iPhone to Wi-Fi, or turn on its Personal Hotspot. The others have to be on the same network.", nil) {}
+            problem("wifi.slash", tr("Join a Wi-Fi network"), "Connect this iPhone to Wi-Fi, or turn on its Personal Hotspot. The others have to be on the same network.", nil) {}
         } else if let link = session.link {
             Card(padding: 18) {
                 VStack(spacing: 14) {
@@ -80,22 +80,22 @@ struct AirWebView: View {
                         Image(decorative: qr, scale: 1).interpolation(.none).resizable().aspectRatio(1, contentMode: .fit)
                             .padding(12).background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .frame(maxWidth: 250)
-                            .accessibilityElement().accessibilityLabel("QR code for the AirWeb link")
+                            .accessibilityElement().accessibilityLabel(tr("QR code for the AirWeb link"))
                     }
                     Text("Scan this with a camera and open the link. Everyone who joins shares the same files.")
                         .font(.system(size: 14)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
-                        small(copied ? "Copied" : "Copy link", copied ? "checkmark" : "link") {
+                        small(copied ? tr("Copied") : tr("Copy link"), copied ? "checkmark" : "link") {
                             UIPasteboard.general.string = link
                             copied = true
                             Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
                         }
-                        ShareLink(item: link) { smallLabel("Share", "square.and.arrow.up") }.buttonStyle(.plain)
+                        ShareLink(item: link) { smallLabel(tr("Share"), "square.and.arrow.up") }.buttonStyle(.plain)
                         Menu {
-                            Button { askShort() } label: { Label("Short link to type", systemImage: "character.cursor.ibeam") }
-                            if session.addresses.count > 1 { Button { session.nextAddress() } label: { Label("Use another network", systemImage: "network") } }
-                            Button { confirmNewLink = true } label: { Label("New link", systemImage: "arrow.triangle.2.circlepath") }
-                        } label: { smallLabel("More", "ellipsis") }
+                            Button { askShort() } label: { Label(tr("Short link to type"), systemImage: "character.cursor.ibeam") }
+                            if session.addresses.count > 1 { Button { session.nextAddress() } label: { Label(tr("Use another network"), systemImage: "network") } }
+                            Button { confirmNewLink = true } label: { Label(tr("New link"), systemImage: "arrow.triangle.2.circlepath") }
+                        } label: { smallLabel(tr("More"), "ellipsis") }
                     }
                     if let s = short {
                         TimelineView(.periodic(from: .now, by: 1)) { ctx in
@@ -103,7 +103,7 @@ struct AirWebView: View {
                             VStack(spacing: 4) {
                                 Text(s.url).font(.system(size: 17, weight: .medium, design: .monospaced)).foregroundStyle(left > 0 ? Ink.text : Ink.tertiary)
                                     .minimumScaleFactor(0.6).lineLimit(1).textSelection(.enabled)
-                                Text(left > 0 ? "Type it in the other browser. Works for \(left / 60):\(String(format: "%02d", left % 60)) more." : "This short link has expired.")
+                                Text(left > 0 ? tr("Type it in the other browser. Works for {0}:{1} more.", left / 60, String(format: "%02d", left % 60)) : tr("This short link has expired."))
                                     .font(.system(size: 12)).foregroundStyle(Ink.tertiary)
                             }
                         }
@@ -147,10 +147,10 @@ struct AirWebView: View {
     private var people: some View {
         let names = session.peers.map(\.label)
         return VStack(alignment: .leading, spacing: 10) {
-            Eyebrow(text: "Connected")
+            Eyebrow(text: tr("Connected"))
             Card(padding: 14) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(names.isEmpty ? "No one yet" : names.count == 1 ? "1 device" : "\(names.count) devices").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
+                    Text(names.isEmpty ? tr("No one yet") : names.count == 1 ? "1 device" : tr("{0} devices", names.count)).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
                     Text(names.isEmpty ? "Everyone who joins sees the same files, and can add and download." : names.prefix(4).joined(separator: " · ") + (names.count > 4 ? " · +\(names.count - 4)" : ""))
                         .font(.system(size: 13)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -162,20 +162,20 @@ struct AirWebView: View {
         VStack(alignment: .leading, spacing: 10) {
             Eyebrow(text: "Shared by this iPhone")
             ForEach(session.offered) { f in
-                row("doc", f.name, [f.size >= 0 ? bytes(f.size) : nil, f.downloads > 0 ? "Downloaded" : nil, airWebAgo(f.added, now: now)]) {
-                    cross("Remove \(f.name)") { session.remove(f.id) }
+                row("doc", f.name, [f.size >= 0 ? bytes(f.size) : nil, f.downloads > 0 ? tr("Downloaded") : nil, airWebAgo(f.added, now: now)]) {
+                    cross(tr("Remove {0}", f.name)) { session.remove(f.id) }
                 }
             }
             HStack(spacing: 8) {
-                small("Photos", "photo.on.rectangle") { pickingPhotos = true }
-                small("Files", "doc") { importing = true }
+                small(tr("Photos"), "photo.on.rectangle") { pickingPhotos = true }
+                small(tr("Files"), "doc") { importing = true }
             }
         }
     }
 
     private func theirs(_ now: Date) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Eyebrow(text: "Added by others")
+            Eyebrow(text: tr("Added by others"))
             if session.received.isEmpty {
                 Card(padding: 14) {
                     Text("Files that others add appear here, and in the Files app under On My iPhone › AirBridge.").font(.system(size: 14)).foregroundStyle(Ink.secondary)
@@ -183,8 +183,8 @@ struct AirWebView: View {
             }
             ForEach(session.received.reversed()) { r in
                 if let url = r.saved {
-                    row("doc", r.name, [bytes(r.size), r.by.map { "from \($0)" }, r.shared ? nil : "not shared", airWebAgo(r.finished ?? r.started, now: now)]) {
-                        if r.shared { cross("Stop sharing \(r.name)") { session.stopSharing(r.id) } }
+                    row("doc", r.name, [bytes(r.size), r.by.map { tr("from {0}", $0) }, r.shared ? nil : tr("not shared"), airWebAgo(r.finished ?? r.started, now: now)]) {
+                        if r.shared { cross(tr("Stop sharing {0}", r.name)) { session.stopSharing(r.id) } }
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { preview = url }
@@ -192,9 +192,9 @@ struct AirWebView: View {
                     Card(padding: 12) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(r.name).font(.system(size: 15, weight: .medium)).foregroundStyle(Ink.text).lineLimit(1).truncationMode(.middle)
-                            if r.failed { Text("Didn't finish").font(.system(size: 12)).foregroundStyle(Ink.tertiary) } else {
+                            if r.failed { Text(tr("Didn't finish")).font(.system(size: 12)).foregroundStyle(Ink.tertiary) } else {
                                 ProgressView(value: r.size > 0 ? min(1, Double(r.done) / Double(r.size)) : 0).tint(Ink.text)
-                                Text("\(bytes(r.done)) of \(bytes(r.size))").font(.system(size: 12).monospacedDigit()).foregroundStyle(Ink.tertiary)
+                                Text(tr("{0} of {1}", bytes(r.done), bytes(r.size))).font(.system(size: 12).monospacedDigit()).foregroundStyle(Ink.tertiary)
                             }
                         }
                     }

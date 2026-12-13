@@ -14,9 +14,9 @@ struct PairSheet: View {
         NavigationStack {
             VStack(spacing: 18) {
                 Picker("How", selection: $mode) {
-                    Text("Nearby").tag(0)
-                    Text("Scan code").tag(1)
-                    Text("Address").tag(2)
+                    Text(tr("Nearby")).tag(0)
+                    Text(tr("Scan code")).tag(1)
+                    Text(tr("Address")).tag(2)
                 }
                 .pickerStyle(.segmented)
                 switch mode {
@@ -27,9 +27,9 @@ struct PairSheet: View {
                 Spacer(minLength: 0)
             }
             .padding(18)
-            .navigationTitle("Add a device")
+            .navigationTitle(tr("Add a device"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
             .background(PageBackground())
         }
         .onChange(of: model.devices.count) { old, new in if new > old { dismiss() } }
@@ -43,7 +43,7 @@ struct PairSheet: View {
                     QRScanner { code in
                         guard let url = URL(string: code), url.scheme == "airbridge" else { return }
                         PeerManager.shared.pair(link: url)
-                        model.notice("Pairing…")
+                        model.notice(tr("Pairing…"))
                         dismiss()
                     }
                 } else {
@@ -57,15 +57,15 @@ struct PairSheet: View {
             Text("On your computer, open AirBridge and choose Add a device to show its code.")
                 .font(.system(size: 14)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center)
             HStack {
-                TextField("or paste the airbridge:// link", text: $link)
+                TextField(tr("or paste the airbridge:// link"), text: $link)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .font(.system(size: 14))
-                Button("Pair") {
+                Button(tr("Pair")) {
                     if let url = URL(string: link.trimmingCharacters(in: .whitespacesAndNewlines)), url.scheme == "airbridge" {
                         PeerManager.shared.pair(link: url)
                         dismiss()
                     } else {
-                        model.notice("That isn't an AirBridge pairing link")
+                        model.notice(tr("That isn't an AirBridge pairing link"))
                     }
                 }
                 .disabled(link.isEmpty)
@@ -85,12 +85,12 @@ struct PairSheet: View {
                  : "AirBridge uses the camera only to read the pairing code on your computer's screen. Nothing is recorded or saved.")
                 .font(.system(size: 14)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center)
             if camera == .denied || camera == .restricted {
-                Button("Open Settings") {
+                Button(tr("Open Settings")) {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
                 .buttonStyle(PillButtonStyle(filled: false))
             } else {
-                Button("Scan with camera") {
+                Button(tr("Scan with camera")) {
                     AVCaptureDevice.requestAccess(for: .video) { _ in
                         Task { @MainActor in camera = AVCaptureDevice.authorizationStatus(for: .video) }
                     }
@@ -109,7 +109,7 @@ struct PairSheet: View {
                 Card {
                     HStack(spacing: 12) {
                         ProgressView().tint(Ink.secondary)
-                        Text("Looking for devices running AirBridge on this network…").font(.system(size: 14)).foregroundStyle(Ink.secondary)
+                        Text(tr("Looking for devices running AirBridge on this network…")).font(.system(size: 14)).foregroundStyle(Ink.secondary)
                     }
                 }
             }
@@ -143,13 +143,13 @@ struct PairSheet: View {
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             Text("For networks that hide devices from each other. The other device shows its address in AirBridge's settings.")
                 .font(.system(size: 13)).foregroundStyle(Ink.tertiary)
-            Button("Connect") {
+            Button(tr("Connect")) {
                 let parts = address.trimmingCharacters(in: .whitespaces).split(separator: ":")
                 let host = parts.first.map(String.init) ?? ""
                 let port = parts.count > 1 ? UInt16(parts[1]) ?? 47632 : 47632
                 guard !host.isEmpty else { return }
                 PeerManager.shared.pairAddress(host: host, port: port)
-                model.notice("Connecting to \(host)…")
+                model.notice(tr("Connecting to {0}…", host))
             }
             .buttonStyle(PillButtonStyle())
             .disabled(address.isEmpty)

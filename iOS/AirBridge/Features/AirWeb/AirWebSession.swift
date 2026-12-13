@@ -374,7 +374,7 @@ nonisolated func airWebAgo(_ date: Date, now: Date) -> String {
     switch s {
     case ..<10: return "Now"
     case ..<60: return "\(s / 10 * 10) sec ago"
-    case ..<3600: return s < 120 ? "1 min ago" : "\(s / 60) min ago"
+    case ..<3600: return s < 120 ? "1 min ago" : tr("{0} min ago", s / 60)
     case ..<86_400: return s < 7200 ? "1 hr ago" : "\(s / 3600) hr ago"
     default:
         let sameYear = Calendar.current.isDate(date, equalTo: now, toGranularity: .year)

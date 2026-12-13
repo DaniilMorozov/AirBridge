@@ -11,59 +11,66 @@ struct SettingsView: View {
     @AppStorage(PhotoSaver.key) private var savePhotos = false
     @AppStorage(WakeLink.key) private var wake = false
     @State private var muted: [String] = []
+    @ObservedObject private var language = Language.shared
     @State private var clips = 0
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Name", text: $name)
+                    TextField(tr("Name"), text: $name)
                         .submitLabel(.done)
                         .onSubmit { model.rename(name) }
-                } header: { Text("This iPhone") } footer: {
-                    Text("Your other devices show this name.")
+                } header: { Text(tr("This iPhone")) } footer: {
+                    Text(tr("Your other devices show this name."))
                 }
 
                 Section {
-                    Toggle("Send when I open AirBridge", isOn: $sendOnOpen)
+                    Picker(tr("Language"), selection: $language.chosen) {
+                        ForEach(Language.choices, id: \.code) { Text(Language.name($0.code)).tag($0.code) }
+                    }
+                }
+
+                Section {
+                    Toggle(tr("Send when I open AirBridge"), isOn: $sendOnOpen)
                     NavigationLink {
                         ScrollView { BackTapGuide().padding(20) }
                             .background(PageBackground())
-                            .navigationTitle("Double-tap to send")
+                            .navigationTitle(tr("Double-tap to send"))
                     } label: {
-                        LabeledContent("Double-tap the back to send",
-                                       value: model.sendRun?.viaShortcut == true && model.sendRun?.ok == true ? "On" : "Set up")
+                        LabeledContent(tr("Double-tap the back to send"),
+                                       value: model.sendRun?.viaShortcut == true && model.sendRun?.ok == true ? tr("On") : tr("Set up"))
                     }
-                    Toggle("Send button on the Lock Screen", isOn: $live)
-                    NavigationLink("More ways to send") { WaysToSend() }
-                    NavigationLink("AirBridge keyboard") { KeyboardGuide() }
-                    if clips > 0 { Button("Clear the keyboard's copied texts (\(clips))") { Surfaces.clearClips(); clips = 0 }.foregroundStyle(Ink.text) }
-                    Button("Stop the “Allow Paste” question") { openAppSettings() }.foregroundStyle(Ink.text)
-                } header: { Text("Clipboard") } footer: {
+                    Toggle(tr("Send button on the Lock Screen"), isOn: $live)
+                    NavigationLink(tr("More ways to send")) { WaysToSend() }
+                    NavigationLink(tr("AirBridge keyboard")) { KeyboardGuide() }
+                    if clips > 0 { Button(tr("Clear the keyboard's copied texts ({0})", clips)) { Surfaces.clearClips(); clips = 0 }.foregroundStyle(Ink.text) }
+                    Button(tr("Stop the “Allow Paste” question")) { openAppSettings() }.foregroundStyle(Ink.text)
+                } header: { Text(tr("Clipboard")) } footer: {
                     Text("iOS lets apps read the clipboard only while they are open. To send without being asked each time, open Settings › AirBridge › Paste from Other Apps and choose Allow.")
                 }
 
                 Section {
-                    Toggle("Reach this iPhone when AirBridge is closed", isOn: $wake)
-                } header: { Text("In the background") } footer: {
+                    Toggle(tr("Reach this iPhone when AirBridge is closed"), isOn: $wake)
+                } header: { Text(tr("In the background")) } footer: {
                     Text("Your computers signal over Bluetooth when something is waiting, and AirBridge wakes for a few seconds to collect it: what you copied, new notifications, files. Needs Bluetooth on both. If you swipe AirBridge away in the app switcher, iOS stops this until you open it again.")
                 }
                 .onChange(of: wake) { _, _ in WakeLink.shared.refresh() }
 
                 Section {
-                    Toggle("Save photos and videos to Photos", isOn: $savePhotos)
-                } header: { Text("Received files") } footer: {
+                    Toggle(tr("Save photos and videos to Photos"), isOn: $savePhotos)
+                } header: { Text(tr("Received files")) } footer: {
                     Text("Everything you receive is in the Files app, under On My iPhone › AirBridge. This also adds pictures and videos to your library.")
                 }
-                .onChange(of: savePhotos) { _, on in if on { Task { if await !PhotoSaver.allowed() { savePhotos = false; model.notice("Allow AirBridge to add photos in Settings first") } } } }
+                .onChange(of: savePhotos) { _, on in if on { Task { if await !PhotoSaver.allowed() { savePhotos = false; model.notice(tr("Allow AirBridge to add photos in Settings first")) } } } }
                 .onChange(of: live) { _, _ in Surfaces.live() }
 
                 Section {
-                    Toggle("Notifications from my devices", isOn: $notifs)
-                    Toggle("Calls on my Android phone", isOn: $calls)
-                    Toggle("Banners on this iPhone", isOn: $banners)
-                } header: { Text("Alerts") } footer: {
-                    Text(wake ? "Shown while AirBridge is open, and when a computer wakes it." : "Shown while AirBridge is open or was just used.")
+                    Toggle(tr("Notifications from my devices"), isOn: $notifs)
+                    Toggle(tr("Calls on my Android phone"), isOn: $calls)
+                    Toggle(tr("Banners on this iPhone"), isOn: $banners)
+                } header: { Text(tr("Alerts")) } footer: {
+                    Text(wake ? tr("Shown while AirBridge is open, and when a computer wakes it.") : tr("Shown while AirBridge is open or was just used."))
                 }
                 .onChange(of: notifs) { _, _ in NotifCenter.settingsChanged() }
                 .onChange(of: calls) { _, _ in NotifCenter.settingsChanged() }
@@ -72,39 +79,39 @@ struct SettingsView: View {
                     Section {
                         ForEach(muted, id: \.self) { entry in
                             let parts = entry.split(separator: "|", maxSplits: 2).map(String.init)
-                            let device = model.devices.first { $0.id == parts.first }?.name ?? "a device"
+                            let device = model.devices.first { $0.id == parts.first }?.name ?? tr("a device")
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(parts.count > 2 ? parts[2] : entry)
-                                    Text("from \(device)").font(.caption).foregroundStyle(Ink.tertiary)
+                                    Text(tr("from {0}", device)).font(.caption).foregroundStyle(Ink.tertiary)
                                 }
                                 Spacer()
-                                Button("Unmute") { NotifCenter.unmute(entry); muted = NotifCenter.mutedApps }
+                                Button(tr("Unmute")) { NotifCenter.unmute(entry); muted = NotifCenter.mutedApps }
                             }
                         }
-                    } header: { Text("Muted apps") } footer: {
+                    } header: { Text(tr("Muted apps")) } footer: {
                         Text("Hidden on this iPhone only. Press and hold a notification to mute its app.")
                     }
                 }
 
-                Section("Paired devices") {
-                    if model.devices.isEmpty { Text("None yet").foregroundStyle(Ink.tertiary) }
+                Section(tr("Paired devices")) {
+                    if model.devices.isEmpty { Text(tr("None yet")).foregroundStyle(Ink.tertiary) }
                     ForEach(model.devices) { d in
                         HStack {
                             Image(systemName: Platform.symbol(d.plat)).frame(width: 26)
                             Text(d.name)
                             Spacer()
-                            Text(d.connected ? "Connected" : "Offline").foregroundStyle(Ink.tertiary)
+                            Text(d.connected ? tr("Connected") : tr("Offline")).foregroundStyle(Ink.tertiary)
                         }
                         .swipeActions {
-                            Button("Forget", role: .destructive) { PeerManager.shared.forget(peerId: d.id) }
+                            Button(tr("Forget"), role: .destructive) { PeerManager.shared.forget(peerId: d.id) }
                         }
                     }
                 }
 
                 Section {
-                    LabeledContent("Version", value: Proto.appVersion)
-                    Button("Show the setup guide again") {
+                    LabeledContent(tr("Version"), value: Proto.appVersion)
+                    Button(tr("Show the setup guide again")) {
                         UserDefaults.standard.set(false, forKey: "SetupDone")
                         model.setupDone = false
                     }
@@ -115,7 +122,7 @@ struct SettingsView: View {
             .background(PageBackground())
             // Switches: a mid-grey track when on, so the white thumb stands out (the app's white tint made both white).
             .tint(Ink.toggleOn)
-            .navigationTitle("Settings")
+            .navigationTitle(tr("Settings"))
             .onAppear { name = model.deviceName; muted = NotifCenter.mutedApps; clips = Surfaces.clipCount }
         }
     }
@@ -141,13 +148,13 @@ struct KeyboardGuide: View {
                 }
                 Text("iOS warns that a keyboard with full access could send what you type. This one has no letters to type on: the only thing it sends is your clipboard, when you press Send, straight to your own devices.")
                     .font(.system(size: 13)).foregroundStyle(Ink.secondary)
-                Button("Open Settings") { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
+                Button(tr("Open Settings")) { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
                     .buttonStyle(PillButtonStyle())
             }
             .padding(20)
         }
         .background(PageBackground())
-        .navigationTitle("AirBridge keyboard")
+        .navigationTitle(tr("AirBridge keyboard"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -189,7 +196,7 @@ struct WaysToSend: View {
             .padding(18)
         }
         .background(PageBackground())
-        .navigationTitle("More ways to send")
+        .navigationTitle(tr("More ways to send"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

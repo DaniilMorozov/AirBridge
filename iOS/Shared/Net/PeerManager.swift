@@ -200,7 +200,7 @@ nonisolated final class PeerManager: @unchecked Sendable {
         queue.async { [self] in
             guard let t = ready[peerId]?.transfers else {
                 cleanup?()
-                onMain { AppModel.shared.notice("That device is no longer connected") }
+                onMain { AppModel.shared.notice(tr("That device is no longer connected")) }
                 return
             }
             t.send(urls: urls, cleanup: cleanup)
@@ -590,8 +590,8 @@ nonisolated final class OutboundConnector: @unchecked Sendable {
         attempt = s
         switch pairing {
         case .confirm: status = "Confirm the code on both devices…"
-        case .qr: status = "Pairing…"
-        case nil: status = "Connecting…"
+        case .qr: status = tr("Pairing…")
+        case nil: status = tr("Connecting…")
         }
         manager.track(s)
         s.start()

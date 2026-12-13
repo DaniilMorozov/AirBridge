@@ -40,7 +40,7 @@ struct RemoteCall: Equatable {
     var speaker: Bool
     var can: [String]
 
-    var caller: String { name ?? number ?? "Unknown caller" }
+    var caller: String { name ?? number ?? tr("Unknown caller") }
 }
 
 /// Notifications and calls from other devices (§13 as a sink): kept per device, listed in the Alerts tab, and shown as
@@ -82,7 +82,7 @@ enum NotifCenter {
             model.notifs[id] = nil
             LocalAlerts.remove(id: "n-\(id)")
         }
-        model.notice("\(n.app.isEmpty ? "That app" : n.app) muted on this iPhone")
+        model.notice(tr("{0} muted on this iPhone", n.app.isEmpty ? "That app" : n.app))
     }
 
     static func unmute(_ entry: String) {
@@ -169,7 +169,7 @@ enum NotifCenter {
                 case "gone": why = "That notification is gone"
                 case "no_reply": why = "That notification can't be answered"
                 case "off": why = "\(peer.name) stopped sharing notifications"
-                default: why = "\(peer.name) couldn't do that"
+                default: why = tr("{0} couldn't do that", peer.name)
                 }
                 model.notice(why)
             }
@@ -193,7 +193,7 @@ enum NotifCenter {
                 LocalAlerts.remove(id: "call-\(peer.id)")
             }
         case "call_result":
-            if msg.bool("ok") == false { model.notice("\(peer.name) couldn't do that") }
+            if msg.bool("ok") == false { model.notice(tr("{0} couldn't do that", peer.name)) }
         default:
             break
         }

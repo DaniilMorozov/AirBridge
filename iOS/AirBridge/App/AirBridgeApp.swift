@@ -9,7 +9,7 @@ struct AirBridgeApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            LanguageRoot { RootView() }
                 .environment(model)
                 .preferredColorScheme(.dark)
                 .onOpenURL { url in

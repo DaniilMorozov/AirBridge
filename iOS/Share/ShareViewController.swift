@@ -40,10 +40,10 @@ struct ShareView: View {
             }
             .padding(18)
             .background(PageBackground())
-            .navigationTitle("Send with AirBridge")
+            .navigationTitle(tr("Send with AirBridge"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { model.close() } }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { model.close() } }
             }
         }
         .preferredColorScheme(.dark)
@@ -56,7 +56,7 @@ struct ShareView: View {
         case .choose:
             if model.devices.isEmpty {
                 Card {
-                    Text("No devices yet. Open AirBridge and pair your computer or phone first.")
+                    Text(tr("No devices yet. Open AirBridge and pair your computer or phone first."))
                         .font(.system(size: 15)).foregroundStyle(Ink.secondary)
                 }
             }
@@ -69,18 +69,18 @@ struct ShareView: View {
             }
             .scrollIndicators(.hidden)
         case .connecting(let name):
-            status(symbol: nil, title: "Connecting to \(name)…", detail: nil)
+            status(symbol: nil, title: tr("Connecting to {0}…", name), detail: nil)
         case .sending(let name):
             VStack(alignment: .leading, spacing: 12) {
-                status(symbol: nil, title: "Sending to \(name)…", detail: nil)
+                status(symbol: nil, title: tr("Sending to {0}…", name), detail: nil)
                 if case .files = model.payload { ProgressView(value: model.progress).tint(Ink.text) }
             }
         case .done(let text):
             status(symbol: "checkmark.circle", title: text, detail: nil)
         case .failed(let why):
             VStack(spacing: 14) {
-                status(symbol: "exclamationmark.circle", title: "Not sent", detail: why)
-                if model.payload != nil { Button("Try again") { model.retry() }.buttonStyle(PillButtonStyle(filled: false)) }
+                status(symbol: "exclamationmark.circle", title: tr("Not sent"), detail: why)
+                if model.payload != nil { Button(tr("Try again")) { model.retry() }.buttonStyle(PillButtonStyle(filled: false)) }
             }
         }
     }
