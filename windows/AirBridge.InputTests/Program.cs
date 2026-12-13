@@ -31,6 +31,8 @@ internal static class Program
         Chords();
         MirrorSizes();
         EdgePushes();
+        PassingOn();
+        Swapping();
         Console.WriteLine($"{_passed} passed, {_failed} failed");
         return _failed == 0 ? 0 : 1;
     }
@@ -38,10 +40,14 @@ internal static class Program
     private static void Gate()
     {
         var g = new ControlGate();
-        Check(g.MayCapture && !g.RefusesEnterFrom("p") && !g.RefusesInputFrom("p"), "idle gate refuses nothing");
+        Check(g.MayCapture && !g.RefusesEnterFrom("p", "z") && !g.RefusesInputFrom("p"), "idle gate refuses nothing");
         g.Controlling = "p";
-        Check(g.RefusesEnterFrom("p") && g.RefusesInputFrom("p"), "driving P: P's ctl_enter and input are refused (loop)");
-        Check(!g.RefusesEnterFrom("q") && !g.RefusesInputFrom("q"), "driving P: Q may still take the lease");
+        Check(g.RefusesEnterFrom("p", "z") && !g.RefusesEnterFrom("p", "a") && g.RefusesInputFrom("p"), "both crossed at once: one side gives way");
+        g.Acked();
+        Check(!g.RefusesEnterFrom("p", "z"), "driving P and its user pushes back: let in, the last hand wins");
+        g.Controlling = "p";
+        Check(g.RefusesEnterFrom("p", "z"), "a new crossing starts unanswered");
+        Check(!g.RefusesEnterFrom("q", "z") && !g.RefusesInputFrom("q"), "driving P: Q may still take the lease");
         g.EndControlling("q");
         Check(g.Controlling == "p", "EndControlling of another peer keeps P");
         g.EndControlling("p");
@@ -58,7 +64,7 @@ internal static class Program
             for (int k = 0; k < 20000; k++)
             {
                 shared.Controlling = (k % 2 == 0) ? "a" + i : null;
-                _ = shared.RefusesEnterFrom("a" + i);
+                _ = shared.RefusesEnterFrom("a" + i, "z");
                 shared.ControlledBy = (k % 3 == 0) ? "b" : null;
                 _ = shared.MayCapture;
             }
@@ -154,6 +160,42 @@ internal static class Program
         Check(HolderWatch.ShouldDrop(null, 0), "holder without a session: drop now");
         Check(!HolderWatch.ShouldDrop(1000, 11_000), "10 s silence exactly: keep");
         Check(HolderWatch.ShouldDrop(1000, 11_001), "more than 10 s silence: drop");
+    }
+
+    private static void PassingOn()
+    {
+        // Windows ("pc") drives the Mac, whose own arrangement has the phone on the right and the PC on the left.
+        var d = new Doors();
+        string? Mac(Edge e) => e switch { Edge.Right => "phone", Edge.Left => "pc", _ => null };
+        Check(d.At(Edge.Top, null).Way == Doors.Way.None, "nobody here: no way out");
+        d.Entered("pc", Edge.Top, null, false); // the PC has the Mac below it: the pointer comes in at the top
+        Check(d.At(Edge.Top, Mac(Edge.Top)) is { Way: Doors.Way.Home, AtOnce: true }, "back through the edge it came in by, at once");
+        Check(d.At(Edge.Left, Mac(Edge.Left)) is { Way: Doors.Way.Home, AtOnce: false }, "the side the Mac itself has the PC on leads home too");
+        Check(d.At(Edge.Right, Mac(Edge.Right)) is { Way: Doors.Way.Pass, To: "phone", AtOnce: false }, "towards the phone: on to the phone");
+        Check(d.At(Edge.Bottom, Mac(Edge.Bottom)).Way == Doors.Way.None, "an empty edge is a wall");
+        d.Entered("pc", Edge.Right, "phone", false); // and back from the phone
+        Check(d.At(Edge.Right, Mac(Edge.Right)) is { Way: Doors.Way.Pass, To: "phone", AtOnce: true }, "straight back to the phone");
+        Check(d.At(Edge.Top, Mac(Edge.Top)) is { Way: Doors.Way.Home, AtOnce: false }, "the first edge still leads home");
+        d.Entered("pc", Edge.Right, null, true); // the phone couldn't be reached
+        Check(d.At(Edge.Right, Mac(Edge.Right)) is { AtOnce: true }, "still the phone's door");
+        d.Entered("linux", Edge.Left, null, false);
+        Check(d.At(Edge.Top, null).Way == Doors.Way.None && d.At(Edge.Left, null).Way == Doors.Way.Home, "another device starts fresh");
+    }
+
+    private static void Swapping()
+    {
+        Dictionary<string, PeerPlacement> Map(string? mac, string? phone, string? tablet = null) => new() { ["mac"] = new() { Edge = mac }, ["phone"] = new() { Edge = phone }, ["tab"] = new() { Edge = tablet } };
+        var m = Map("left", "right");
+        Check(Arrange.Place(m, "mac", Edge.Right, 0.2, 0.5).SequenceEqual(new[] { "mac", "phone" }) && m["mac"].Edge == "right" && m["phone"].Edge == "left", "the two swap sides");
+        m = Map(null, "right");
+        Arrange.Place(m, "mac", Edge.Right, 0.2, 0.5);
+        Check(m["mac"].Edge == "right" && m["phone"].Edge == "left", "an unplaced device takes the edge: the other moves across");
+        m = Map("bottom", "left", "right");
+        Arrange.Place(m, "mac", Edge.Left, 0.2, 0.5);
+        Check(m.Values.All(p => p.Edge != null) && m.Values.Select(p => p.Edge).Distinct().Count() == 3, "nobody disappears and nobody shares an edge");
+        m = Map("bottom", "left");
+        Arrange.Place(m, "mac", null, 0.2, 0.5);
+        Check(m["mac"].Edge == null && m["phone"].Edge == "left", "switching one off leaves the rest alone");
     }
 
     private static void Placement()

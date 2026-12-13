@@ -329,8 +329,10 @@ An active attacker cannot pair (confirm digits mismatch) nor hijack an existing 
 - Sender: on local clipboard change, if the content differs from the last content set *by* AirBridge, send
   `clip` to **all** ready sessions. Local filter rules (ignore starts-with/contains) apply before sending.
 - Receiver: set the local clipboard, remember a hash of the text, and **do not** re-broadcast when the local
-  clipboard monitor sees that same content (echo suppression). There is no relaying through a host - each
-  device is connected to every device it wants to sync with.
+  clipboard monitor sees that same content (echo suppression).
+- **No relaying.** What came from one device ends there: it is never passed on to another, not as text, a picture or files, and
+  not in answer to `clip_request` either. Each device syncs only with the devices it is connected to itself. A receiver should mark
+  what it puts on the clipboard (a private clipboard format) instead of relying on timing.
 - Android: because Android 10+ only allows clipboard reads from the focused app, the Android app sends `clip`
   when the user triggers a push (tile, bubble, share) and **automatically** after a `copy` action requested by
   a controller (§8.5) and when the app comes to the foreground with changed content.
@@ -504,8 +506,17 @@ controller→target {"t":"ctl_leave"}
 - Trackpad/direct mode: a `trackpad` controller sends `ptr_*`/`key`/`action` **without** `ctl_enter`;
   targets accept them from any ready session.
 
-Layouts (which peer sits on which edge, and the span of the edge) are a **local** setting of each controller;
-nothing is exchanged. A controller may assign at most one peer per edge.
+Layouts (which peer sits on which edge, and the span of the edge) belong to each controller, at most one peer per edge.
+Putting a device on a taken edge swaps the two; a device never loses its place because of another.
+
+When the **user** places a computer that has the cap `ctl_pass`, it is told, so both arrangements agree:
+
+```json
+{"t":"ctl_side","edge":"top","start":0.25,"end":0.75}
+```
+
+`edge` is the edge of the **receiver** on which the sender now sits. The receiver places the sender there (same swap rule)
+and sends nothing back. Nothing is sent for a device that was only switched off.
 
 ### 8.2 Pointer
 
@@ -631,12 +642,34 @@ connected; the last choice is remembered and shown on screen).
 | Input from peer B while A holds the lease | Dropped. B receives `{"t":"ctl_busy","holder":"<A's name>"}` at most once per 2 s and shows "Being controlled by A". Exception: `ctl_enter` from B pre-empts as above. |
 | `ctl_leave` from the holder, holder disconnects, or implicit lease expires | Lease released; held keys/buttons released. |
 
-**No loops.** A device never controls a peer that is currently controlling it, and a device that holds a lease for
-some peer never captures onward (no chaining). Concretely: (a) a target that is driving peer P (its own mouse,
-keyboard, trackpad or mirror input is being sent to P) answers a `ctl_enter` from P with
-`{"t":"ctl_leave","reason":"loop"}` and answers P's `ptr_*`/`key`/`action` with `ctl_busy` (holder = its own name);
-(b) a device that is controlled by P must not offer P as a trackpad/mirror target (the UI shows it disabled with
-"Being controlled by P") and must not start a capture of anyone while the lease lasts.
+**Passing on** (cap `ctl_pass`, both the controller and the target). A controlled device is not a dead end: its pointer
+leaves through any edge that leads somewhere. The target decides which way, from what it knows:
+
+1. The edge the pointer came in by leads back where it came from, at once.
+2. Any other edge leads where the **target's own arrangement** says: to the controller, or to another connected device. These
+   need the same deliberate push as §8.2 (with the same glow), no button held and no carried drag.
+3. An edge with nobody on it is a wall.
+
+```json
+T→C {"t":"ctl_leave","edge":"left","home":true}                      back to the controller
+T→C {"t":"ctl_leave","edge":"right","to":"<device id>","rel":0.4}     on to that device
+C→T {"t":"ctl_enter","edge":"right","rel":0.4,"from":"<device id>"}   it came from there, not from the controller's screen
+C→T {"t":"ctl_enter","edge":"right","rel":0.4,"again":true}           the device beyond couldn't be reached: stay
+```
+
+- `rel` with `to` is along the part of the edge that device has in the target's arrangement. With `home` it is sent only for the
+  edge the pointer came in by.
+- On `to` the controller enters that device itself, over its own session with it, on the opposite edge, with `from` = the device
+  it left. Its own cursor stays hidden throughout. If it has no session with that device it goes back in with `again`.
+- A plain `ctl_leave` (a phone, an older app) from a device the pointer was passed on to means: back to the one before it.
+- A target sends `to` only to a controller with `ctl_pass`. Esc three times always brings the pointer straight home.
+
+**The last hand wins.** A device's own mouse always works, also while another device's pointer is on it. When it pushes through
+an edge, the device first releases the lease (`ctl_leave` with `home`), then captures as usual. A `ctl_enter` from a peer this
+device is driving means someone took the mouse over there: the device stops driving it and lets it in. Only when both crossed at
+the same moment (the own `ctl_enter` is still without `ctl_ack`) does one give way: the device with the higher id answers
+`{"t":"ctl_leave","reason":"loop"}`. Trackpad and mirror input (`ptr_*`/`key`/`action` without `ctl_enter`) from a peer this
+device is driving is still answered with `ctl_busy` (holder = its own name).
 
 **No stray state.** When the lease holder's session ends for any reason (bye, socket error, liveness timeout,
 Disconnect, app quit) a target immediately hides its virtual cursor, releases every held key and button, drops the
@@ -652,9 +685,9 @@ the controller shows its cursor at the matching edge point plus the sideways tra
 which the user has no cursor on any device.
 
 Targets show their state ("Controlled by Shazan's MacBook"); controllers show theirs ("Controlling Pixel 9 ·
-press Ctrl+Opt+Cmd+Esc to return"). `key_state`, `clip` and file transfers are never affected by leases.
+press Esc three times to return"). `key_state`, `clip` and file transfers are never affected by leases.
 A controller that receives `ctl_busy` stops forwarding and restores its local cursor without sending
-`ctl_leave`. A device that is itself under a lease does not capture onward (no chaining). An implicit lease
+`ctl_leave`. An implicit lease
 whose holder has a button down is kept until the 5 s button watchdog instead of the 1500 ms idle timer.
 
 ### 8.7 Screen mirror ("touchscreen" mode)

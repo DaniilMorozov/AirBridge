@@ -23,4 +23,5 @@ nonisolated enum Msg {
         }
     }
     static func int(_ v: Any?) -> Int? { num(v).map { Int($0) } }
+    static func round(_ v: Double, _ places: Double = 100) -> Double { (v * places).rounded() / places }
 }

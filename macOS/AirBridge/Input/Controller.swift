@@ -22,6 +22,12 @@ nonisolated final class Controller: @unchecked Sendable {
         var depth = 0.0                  // how far into the target the cursor is, in Mac points (our own estimate)
         var lateral = 0.0                // sideways travel since entry, in Mac points
         let maxDepth: Double             // target extent along the travel axis, in Mac points
+        /// The edge the pointer left by to get onto this target: the Mac's own, or that of the device it came from.
+        var out: ScreenEdge
+        /// §8.6 "Passing on": the device it came from, and the edge that leads back there. nil = back means the Mac.
+        var back: (peer: String, out: ScreenEdge)?
+        var hopped = false
+        var rel = 0.5
     }
     private var session: Session?
     private var remoteKeys: Set<UInt16> = []      // Mac keycodes whose down was sent to the target
@@ -170,8 +176,25 @@ nonisolated final class Controller: @unchecked Sendable {
     }
 
     /// `ctl_leave` from the peer we control: resume at the matching point of our edge.
-    func remoteLeave(peer: String, rel: Double?, reason: String? = nil) {
+    /// `to`: the pointer goes on to that device (it left the target through `edge`, §8.6 "Passing on"). `home`: back to the Mac.
+    func remoteLeave(peer: String, rel: Double?, reason: String? = nil, to: String? = nil, edge: ScreenEdge? = nil, home: Bool = false) {
         guard let s = session, s.peer == peer else { return }
+        if reason == nil, !carry.isCarrying {
+            if let to, let edge {
+                if peers.contains(where: { $0.id == to && $0.caps.contains("ctl_target") }), (refusedUntil[to] ?? 0) < CFAbsoluteTimeGetCurrent() {
+                    hop(to: to, out: edge, rel: rel ?? 0.5, sendLeave: false)
+                } else {
+                    // The device beyond that edge isn't connected to this Mac: stay where we were.
+                    ControlStatus.shared.showNotice("The device on that side isn't connected to this Mac")
+                    hop(to: peer, out: edge.opposite, rel: rel ?? 0.5, sendLeave: false, again: true)
+                }
+                return
+            }
+            if !home, let b = s.back {
+                hop(to: b.peer, out: b.out, rel: rel ?? s.rel, sendLeave: false)
+                return
+            }
+        }
         var p = returnPoint(s)
         if reason == "unavailable" {
             refusedUntil[peer] = CFAbsoluteTimeGetCurrent() + 5
@@ -185,14 +208,16 @@ nonisolated final class Controller: @unchecked Sendable {
     }
 
     /// The peer we control started controlling us (`ctl_enter`): stop without echoing a leave.
+    /// Or another device's pointer came onto this Mac while its own was away: that one is given back first.
     func peerTookOver(_ peer: String) {
-        if let s = session, s.peer == peer { end(resumeAt: returnPoint(s), sendLeave: false) }
+        if let s = session { end(resumeAt: returnPoint(s), sendLeave: s.peer != peer) }
     }
 
     /// `ctl_ack` from the target: it showed its cursor and can inject input.
     func remoteAck(peer: String) {
         guard let s = session, s.peer == peer, !s.acked else { return }
         session!.acked = true
+        ControlGate.shared.acked()
         let name = peerName(peer), anchor = s.anchor
         // Hand-off: the target's cursor is up, now the Mac's disappears.
         DispatchQueue.main.async { CursorHider.hide(); CaptureHUD.shared.show(deviceName: name, anchor: anchor) }
@@ -229,7 +254,7 @@ nonisolated final class Controller: @unchecked Sendable {
     /// Where the cursor reappears: on the entry edge, at the sideways position the user had reached.
     private func returnPoint(_ s: Session) -> CGPoint {
         let anchorAlong = s.edge.isVertical ? s.anchor.y : s.anchor.x
-        let along = max(s.span.0, min(s.span.1, anchorAlong + CGFloat(s.lateral)))
+        let along = max(s.span.0, min(s.span.1, anchorAlong + CGFloat(s.hopped ? 0 : s.lateral)))
         return geometry().edgePoint(s.edge, along: along, inset: 8)
     }
 
@@ -317,6 +342,8 @@ nonisolated final class Controller: @unchecked Sendable {
             localButtons.removeAll()
             if dragging { dragging = false; lastDragEnd = CFAbsoluteTimeGetCurrent() }
             if let hit = pushThrough(e) {
+                // The hand at this Mac wins (§8.6): whoever had a pointer here gets it back first.
+                if ControlGate.shared.controlledBy != nil { Injector.shared.yieldToLocal() }
                 begin(hit.peer, hit.edge, hit.span, hit.rel, e)
                 return false
             }
@@ -397,10 +424,8 @@ nonisolated final class Controller: @unchecked Sendable {
             return nil
         }
         let held = dragging || !localButtons.isEmpty || now - lastDragEnd < CaptureSettings.dragCooldown
-        guard !held, ControlGate.shared.controlledBy == nil else { // no chaining while this Mac is itself controlled (§8.6)
-            if Self.outward(c.edge, dx, dy) > 0 {
-                notePushBlocked(c, held ? "a button is held or a drag just ended" : "this Mac is being controlled by another device")
-            }
+        guard !held else {
+            if Self.outward(c.edge, dx, dy) > 0 { notePushBlocked(c, "a button is held or a drag just ended") }
             resetCharge()
             return nil
         }
@@ -598,7 +623,7 @@ nonisolated final class Controller: @unchecked Sendable {
         let extentPx = Double(edge.isVertical ? (info?.screenW ?? 0) : (info?.screenH ?? 0))
         let maxDepth = extentPx > 0 ? extentPx / gain : 1200
         session = Session(peer: peer, edge: edge, span: span, anchor: anchor,
-                          startedAt: CFAbsoluteTimeGetCurrent(), maxDepth: max(200, maxDepth))
+                          startedAt: CFAbsoluteTimeGetCurrent(), maxDepth: max(200, maxDepth), out: edge, rel: rel)
         remoteKeys.removeAll()
         remoteButtons.removeAll()
         escDowns.removeAll()
@@ -638,6 +663,35 @@ nonisolated final class Controller: @unchecked Sendable {
             InputLog.shared.log("drag: carrying \(files.count) item(s) to \(peerName(peer))")
         }
         ControlStatus.shared.setControlling(peerName(peer))
+    }
+
+    /// The pointer goes on from the device it is on to another one without coming home first (§8.6 "Passing on"). The Mac's
+    /// cursor stays hidden where it is; leaving later brings it back to the edge it first went out by.
+    private func hop(to peer: String, out: ScreenEdge, rel: Double, sendLeave: Bool, again: Bool = false) {
+        guard let s = session else { return }
+        if sendLeave { flushMoves(); PeerBus.shared.send(to: s.peer, ["t": "ctl_leave"]) }
+        pendingDX = 0; pendingDY = 0
+        // Whatever is held belongs to the device we left (it let go of it already); the rest of each press is swallowed.
+        remoteKeys.removeAll()
+        remoteButtons.removeAll()
+        escDowns.removeAll()
+        let info = peers.first { $0.id == peer }
+        let gain = info?.platform == "android" ? 1.6 : 1.0
+        let extentPx = Double(out.isVertical ? (info?.screenW ?? 0) : (info?.screenH ?? 0))
+        var n = Session(peer: peer, edge: s.edge, span: s.span, anchor: s.anchor, startedAt: CFAbsoluteTimeGetCurrent(),
+                        maxDepth: max(200, extentPx > 0 ? extentPx / gain : 1200), out: out, rel: rel)
+        n.back = again ? s.back : (s.peer, out.opposite)
+        n.hopped = true
+        session = n
+        ControlGate.shared.controlling = peer
+        InputLog.shared.log("passed on from \(peerName(s.peer)) to \(peerName(peer))")
+        var enter: [String: Any] = ["t": "ctl_enter", "edge": out.opposite.rawValue, "rel": Msg.round(rel, 10000)]
+        if again { enter["again"] = true } else { enter["from"] = s.peer }
+        PeerBus.shared.send(to: peer, enter)
+        PeerBus.shared.send(to: peer, ["t": "key_state", "caps": capsOn])
+        let name = peerName(peer)
+        ControlStatus.shared.setControlling(name)
+        DispatchQueue.main.async { PhoneUnlocker.shared.offerOnCross(peerId: peer, name: name) }
     }
 
     private func end(resumeAt p: CGPoint, sendLeave: Bool) {
@@ -692,12 +746,13 @@ nonisolated final class Controller: @unchecked Sendable {
             let dx = e.getDoubleValueField(.mouseEventDeltaX), dy = e.getDoubleValueField(.mouseEventDeltaY)
             queueMove(dx, dy)
             // Our own estimate of where the target's cursor is, so the way back never depends on the target.
-            let deeper = Self.outward(s.edge, dx, dy)
-            let side = s.edge.isVertical ? dx : dy
+            let deeper = Self.outward(s.out, dx, dy)
+            let side = s.out.isVertical ? dy : dx
             session!.depth = min(s.maxDepth, s.depth + deeper)
             session!.lateral += side
             if session!.depth <= -Self.returnSlack, remoteButtons.isEmpty {
-                end(resumeAt: returnPoint(session!), sendLeave: true)
+                if let b = s.back, !carry.isCarrying, peers.contains(where: { $0.id == b.peer }) { hop(to: b.peer, out: b.out, rel: s.rel, sendLeave: true) }
+                else { end(resumeAt: returnPoint(session!), sendLeave: true) }
             }
         case .leftMouseDown, .rightMouseDown, .otherMouseDown:
             let b = Self.buttonNumber(type, e)

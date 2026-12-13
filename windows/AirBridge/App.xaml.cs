@@ -257,7 +257,7 @@ namespace AirBridge
 
         /// <summary>
         /// Sets the one-line control/lease status shown in the tray popup and tray tooltip, e.g.
-        /// "Controlling Pixel 9 · Ctrl+Alt+Esc to return", "Controlled by Shazan's MacBook",
+        /// "Controlling Pixel 9 · Esc 3× to return", "Controlled by Shazan's MacBook",
         /// "Being controlled by Shazan's MacBook" (after ctl_busy). Pass null (or empty) to clear.
         /// Thread-safe: callable from any thread (hook, network, timer); never blocks; the UI update is
         /// marshalled to the dispatcher. The last call wins. Calls made before startup are kept and applied.
@@ -300,11 +300,26 @@ namespace AirBridge
             app.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (approval.Ended.IsCancellationRequested) return;
-                var w = new PairPromptWindow(approval);
-                w.Show();
-                w.Activate();
+                // Two places, so it can't be missed: in AirBridge's own panel and window, and as a box of its own on top of everything.
+                PairRequests.Add(approval);
+                PairRequestsChanged?.Invoke();
+                approval.Ended.Register(() => app.Dispatcher.BeginInvoke(new Action(() => { PairRequests.Remove(approval); PairRequestsChanged?.Invoke(); })));
+                try { System.Media.SystemSounds.Exclamation.Play(); } catch { }
+                try
+                {
+                    var w = new PairPromptWindow(approval);
+                    w.Show();
+                    w.Activate();
+                    w.Topmost = false; w.Topmost = true; // above other windows that also stay on top
+                    Log.Info($"Pairing request on screen at {w.Left:0},{w.Top:0} {w.ActualWidth:0}x{w.ActualHeight:0}");
+                }
+                catch (Exception ex) { Log.Error("The pairing window didn't open; the request is in AirBridge's window", ex); ShowMainWindow(); }
             }));
         }
+
+        /// <summary>Pairing requests waiting for an answer (UI thread).</summary>
+        public static readonly System.Collections.Generic.List<PairApproval> PairRequests = new();
+        public static event Action? PairRequestsChanged;
 
         /// <summary>Opens the target picker for files (any thread).</summary>
         public static void ShowSendWindow(string[] files)

@@ -20,7 +20,8 @@ namespace AirBridge.Input
     {
         /// <summary>2: firm default push, no automatic full top/bottom placements (migrated once from 1).</summary>
         public int Version { get; set; } = CurrentVersion;
-        public const int CurrentVersion = 2;
+        /// <summary>3: devices an older version pushed off an edge (only one fits) get a place again.</summary>
+        public const int CurrentVersion = 3;
         public Dictionary<string, PeerPlacement> Peers { get; set; } = new();
         /// <summary>Target side: when a macOS peer controls this PC, Cmd acts as Ctrl and Ctrl as Win.</summary>
         public bool SwapCmdCtrlForMac { get; set; } = false;
@@ -95,8 +96,12 @@ namespace AirBridge.Input
             {
                 // v1 → v2 (§8.1 "Edge assignment is explicit"): a peer on a full top/bottom edge sat on the taskbar, and
                 // "normal" was only ever the old default; the new default push-through is firm (160).
-                AutoPlacement.ClearFullTopBottom(_data.Peers);
-                if (_data.CaptureStrength == "normal") _data.CaptureStrength = "firm";
+                if (_data.Version < 2)
+                {
+                    AutoPlacement.ClearFullTopBottom(_data.Peers);
+                    if (_data.CaptureStrength == "normal") _data.CaptureStrength = "firm";
+                }
+                foreach (var id in _data.Peers.Where(kv => kv.Value.Edge == null).Select(kv => kv.Key).ToList()) _data.Peers.Remove(id);
                 _data.Version = LayoutData.CurrentVersion;
                 SaveLocked();
             }
@@ -199,24 +204,39 @@ namespace AirBridge.Input
             Changed?.Invoke();
         }
 
-        /// <summary>Assign a peer to an edge (null = unassign). Any other peer on that edge is unassigned (§8.1).</summary>
-        public static void Assign(string peerId, string name, Edge? edge, double offset, double size)
+        /// <summary>The user put a device somewhere: it is saved, and every computer whose side changed is told where this PC is now
+        /// (ctl_side), so both arrangements agree.</summary>
+        public static void Place(string peerId, string name, Edge? edge, double offset, double size)
         {
+            var moved = Assign(peerId, name, edge, offset, size);
+            var all = Snapshot();
+            foreach (var id in moved)
+            {
+                if (!all.TryGetValue(id, out var p) || EdgeExt.Parse(p.Edge) is not Edge e) continue;
+                if (PeerDirectory.Find(id)?.Caps.Contains("ctl_pass") != true) continue;
+                var side = Msg.Of("ctl_side");
+                side["edge"] = e.Opposite().ToWire();
+                side["start"] = Math.Round(p.Offset, 4);
+                side["end"] = Math.Round(p.Offset + p.Size, 4);
+                PeerBus.Send(id, side);
+            }
+        }
+
+        /// <summary>Assign a peer to an edge (null = unassign). A peer already there changes places with it (<see cref="Arrange"/>).</summary>
+        public static List<string> Assign(string peerId, string name, Edge? edge, double offset, double size)
+        {
+            List<string> moved;
             lock (Gate)
             {
                 EnsureLoaded();
-                if (!_data.Peers.TryGetValue(peerId, out var p)) _data.Peers[peerId] = p = new PeerPlacement();
+                moved = Arrange.Place(_data.Peers, peerId, edge, offset, size);
+                var p = _data.Peers[peerId];
                 if (!string.IsNullOrEmpty(name)) p.Name = name;
-                p.Edge = edge?.ToWire();
-                p.Size = size;
-                p.Offset = offset;
                 Sanitize(p);
-                if (edge != null)
-                    foreach (var (id, other) in _data.Peers)
-                        if (id != peerId && other.Edge == p.Edge) other.Edge = null;
                 SaveLocked();
             }
             Changed?.Invoke();
+            return moved;
         }
 
         /// <summary>

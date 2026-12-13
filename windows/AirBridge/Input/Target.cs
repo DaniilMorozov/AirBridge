@@ -36,7 +36,7 @@ namespace AirBridge.Input
 
         private readonly BlockingCollection<Action> _q = new(new ConcurrentQueue<Action>());
         private Thread? _thread;
-        private readonly Action _onEnter;
+        private readonly Action<string> _onEnter;
         private readonly Action<string?, bool> _onLease;
 
         // target-thread state
@@ -48,6 +48,10 @@ namespace AirBridge.Input
         private readonly PerPeerRateLimit _busy = new(BusyIntervalMs);
         private volatile bool _unavailable; // workstation locked: cannot take control
         private Edge _entryEdge;
+        private readonly Doors _doors = new();
+        private readonly EdgePush _push = new();    // a deliberate push out of this PC, onto the next device (§8.6)
+        private Edge? _pushEdge;
+        private volatile Dictionary<string, PeerPlacement> _placements = Layout.Snapshot();
         private double _cx, _cy;
         private bool _havePos;
         private double _wheelRemX, _wheelRemY;
@@ -68,7 +72,7 @@ namespace AirBridge.Input
 
         /// <param name="onEnter">Called (on the target thread) when a remote peer takes this PC's lease.</param>
         /// <param name="onLease">Called (on the target thread) with (holderId, explicit) whenever the lease changes.</param>
-        public Target(Action onEnter, Action<string?, bool> onLease)
+        public Target(Action<string> onEnter, Action<string?, bool> onLease)
         {
             _onEnter = onEnter;
             _onLease = onLease;
@@ -92,7 +96,7 @@ namespace AirBridge.Input
             _thread = null;
         }
 
-        private void OnLayoutChanged() => _settings = Layout.Settings();
+        private void OnLayoutChanged() { _settings = Layout.Settings(); _placements = Layout.Snapshot(); }
 
         public void Handle(string peerId, JsonObject msg) => Post(() => Dispatch(peerId, msg));
 
@@ -159,7 +163,7 @@ namespace AirBridge.Input
             _lastInputMs = Now;
             _lastHeardTick = Environment.TickCount64;
             ControlGate.Shared.ControlledBy = peer;
-            if (newHolder) _onEnter(); // if this PC is itself controlling something, take the cursor back first
+            if (newHolder) _onEnter(peer); // if this PC is itself controlling something, take the cursor back first
             _onLease(peer, isExplicit);
         }
 
@@ -381,10 +385,9 @@ namespace AirBridge.Input
 
         private void Enter(string peer, JsonObject m)
         {
-            if (ControlGate.Shared.RefusesEnterFrom(peer))
+            if (ControlGate.Shared.RefusesEnterFrom(peer, NetHooks.LocalId()))
             {
-                // Loop guard (§8.6): this PC is driving `peer`; it may not control us back. Its controller ends the
-                // capture and refuses us for a few seconds.
+                // Both crossed onto each other at the same moment (§8.6): ours stands.
                 var loop = Msg.Of("ctl_leave");
                 loop["reason"] = "loop";
                 Send(peer, loop);
@@ -398,12 +401,16 @@ namespace AirBridge.Input
                 Send(peer, no);
                 return;
             }
+            // We were driving it: whoever sits there took the mouse and came over. The last hand wins.
+            ControlGate.Shared.EndControlling(peer);
             // A person physically pushing a cursor over always wins (§8.6).
             if (_controller != null && _controller != peer) PreemptHolder(peer);
             _busy.Forget(peer);
             RefreshMonitors(force: true);
             SyncPos();
             _entryEdge = EdgeExt.Parse(Msg.Str(m, "edge")) ?? Edge.Left;
+            _doors.Entered(peer, _entryEdge, Msg.Str(m, "from"), Msg.Bool(m, "again") == true);
+            ResetPush();
             SetLease(peer, isExplicit: true);
             double rel = Math.Clamp(Msg.Num(m, "rel") ?? 0.5, 0, 1);
 
@@ -458,23 +465,112 @@ namespace AirBridge.Input
 
             if (Monitors.At(_mons, nx, ny) == null)
             {
-                if (peer == _controller && _explicit && LeavesThroughEntryEdge(cur, nx, ny, out double rel))
+                if (peer == _controller && _explicit)
                 {
-                    var leave = Msg.Of("ctl_leave");
-                    leave["edge"] = _entryEdge.ToWire();
-                    leave["rel"] = Math.Round(rel, 4);
-                    Send(peer, leave);
-                    EndLease();
-                    return;
+                    foreach (var e in Edges)
+                        if (LeavesThrough(e, cur, nx, ny, out double rel) && Exits(peer, e, rel, cur, nx, ny)) return;
                 }
                 var c = Monitors.ClampToNearest(_mons, nx, ny);
                 // keep the sub-pixel part along the free axis so slow slides along an edge still progress
                 nx = Math.Clamp(nx, c.mon.Bounds.Left, c.mon.Bounds.Right - 0.001);
                 ny = Math.Clamp(ny, c.mon.Bounds.Top, c.mon.Bounds.Bottom - 0.001);
             }
+            else if (_pushEdge is Edge pe)
+            {
+                // Away from the edge again: a pixel of jitter is fine, more starts the push over.
+                double inward = pe switch { Edge.Left => dx, Edge.Right => -dx, Edge.Top => dy, _ => -dy };
+                if (inward > 0 && _push.Feed(Now / 1000, -inward, 100, cur.Scale, out _) == EdgePush.Kind.Reset) ResetPush();
+            }
             _cx = nx; _cy = ny;
             MoveCursorTo((int)Math.Floor(_cx), (int)Math.Floor(_cy));
         }
+
+        private static readonly Edge[] Edges = { Edge.Left, Edge.Right, Edge.Top, Edge.Bottom };
+
+        private void ResetPush()
+        {
+            if (_pushEdge == null) return;
+            _pushEdge = null;
+            _push.Clear();
+            EdgeIndicator.Hide();
+        }
+
+        /// <summary>The connected device this PC's arrangement has on an edge (its controller counts too), if crossing there is on.</summary>
+        private string? PlacedOn(Edge e)
+        {
+            if (!_settings.EdgeCaptureEnabled(e)) return null;
+            string wire = e.ToWire();
+            foreach (var (id, p) in _placements)
+                if (p.Edge == wire && (id == _controller || PeerDirectory.Find(id)?.Caps.Contains("ctl_target") == true)) return id;
+            return null;
+        }
+
+        /// <summary>
+        /// The holder's pointer pushes out through <paramref name="e"/> (§8.6 "Passing on"). Back where it came from at once;
+        /// towards any other device after the same deliberate push as from this PC's own mouse. True = it is gone.
+        /// </summary>
+        private bool Exits(string peer, Edge e, double rel, MonitorInfo cur, double nx, double ny)
+        {
+            var exit = _doors.At(e, PlacedOn(e));
+            if (exit.Way == Doors.Way.None) return false;
+            if (!exit.AtOnce)
+            {
+                if (exit.Way == Doors.Way.Pass && PeerDirectory.Find(peer)?.Caps.Contains("ctl_pass") != true) return false;
+                if (_held.TryGetValue(peer, out var held) && held.Buttons.Any(b => b)) return false;
+                if (_ghost.Shown != null) return false; // carrying files: they go back or drop here
+                if (_pushEdge != e) { ResetPush(); _pushEdge = e; }
+                var b2 = cur.Bounds;
+                double over = e switch { Edge.Left => b2.Left - nx, Edge.Right => nx - b2.Right, Edge.Top => b2.Top - ny, _ => ny - b2.Bottom };
+                int t = Math.Max(2, (int)Math.Round(4 * cur.Scale));
+                var bar = e switch
+                {
+                    Edge.Left => new IRect(b2.Left, b2.Top, b2.Left + t, b2.Bottom),
+                    Edge.Right => new IRect(b2.Right - t, b2.Top, b2.Right, b2.Bottom),
+                    Edge.Top => new IRect(b2.Left, b2.Top, b2.Right, b2.Top + t),
+                    _ => new IRect(b2.Left, b2.Bottom - t, b2.Right, b2.Bottom),
+                };
+                if (_push.Feed(Now / 1000, Math.Max(0, over), LayoutData.ThresholdFor(_settings.CaptureStrength), cur.Scale, out double level) != EdgePush.Kind.Cross)
+                {
+                    EdgeIndicator.Charge(bar, level);
+                    return false;
+                }
+                _pushEdge = null;
+                EdgeIndicator.Flash(bar);
+            }
+            var leave = Msg.Of("ctl_leave");
+            leave["edge"] = e.ToWire();
+            if (exit.Way == Doors.Way.Pass)
+            {
+                leave["to"] = exit.To;
+                if (_placements.TryGetValue(exit.To!, out var pl) && pl.Edge == e.ToWire()) rel = Math.Clamp((rel - pl.Offset) / pl.Size, 0, 1);
+                leave["rel"] = Math.Round(rel, 4);
+            }
+            else
+            {
+                leave["home"] = true;
+                if (e == _doors.Entry) leave["rel"] = Math.Round(rel, 4); // only the edge it came in by lines up with the controller's
+            }
+            Send(peer, leave);
+            EndLease();
+            return true;
+        }
+
+        /// <summary>This PC's own mouse pushes out while another device's pointer is here: the hand at this PC wins. The holder
+        /// gets its cursor back, then <paramref name="then"/> runs.</summary>
+        public void YieldToLocal(Action then) => Post(() =>
+        {
+            if (_controller is { } old)
+            {
+                if (_explicit)
+                {
+                    var leave = Msg.Of("ctl_leave");
+                    leave["home"] = true;
+                    Send(old, leave);
+                }
+                EndLease();
+            }
+            then();
+        });
 
         /// <summary>
         /// ptr_abs (§8.2): x/y ∈ [0,1] normalised to the mirrored display when <paramref name="peer"/> is the screen-mirror
@@ -499,11 +595,11 @@ namespace AirBridge.Input
             MoveCursorTo((int)Math.Round(px), (int)Math.Round(py));
         }
 
-        private bool LeavesThroughEntryEdge(MonitorInfo cur, double nx, double ny, out double rel)
+        private bool LeavesThrough(Edge e, MonitorInfo cur, double nx, double ny, out double rel)
         {
             rel = 0;
             var b = cur.Bounds;
-            bool beyond = _entryEdge switch
+            bool beyond = e switch
             {
                 Edge.Left => nx < b.Left,
                 Edge.Right => nx >= b.Right,
@@ -511,10 +607,10 @@ namespace AirBridge.Input
                 _ => ny >= b.Bottom,
             };
             if (!beyond) return false;
-            bool vertical = _entryEdge.IsVertical();
+            bool vertical = e.IsVertical();
             int along = (int)Math.Floor(vertical ? Math.Clamp(ny, b.Top, b.Bottom - 1) : Math.Clamp(nx, b.Left, b.Right - 1));
-            int fixedCoord = _entryEdge switch { Edge.Left => b.Left, Edge.Right => b.Right, Edge.Top => b.Top, _ => b.Bottom };
-            foreach (var s in _outer[_entryEdge])
+            int fixedCoord = e switch { Edge.Left => b.Left, Edge.Right => b.Right, Edge.Top => b.Top, _ => b.Bottom };
+            foreach (var s in _outer[e])
             {
                 if (s.Fixed != fixedCoord || along < s.From || along >= s.To || s.Monitor != b) continue;
                 rel = vertical

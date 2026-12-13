@@ -15,7 +15,7 @@ namespace AirBridge.Input
     ///  * sender thread - coalesces moves (≤120/s), maps keys (HID, ToUnicodeEx), hides/restores the cursor,
     ///    synthesises local key-ups, calls PeerBus, watches for a lost hook, polls caps lock.
     ///
-    /// Recall hotkey while controlling: Ctrl+Alt+Esc (tracked from physical events inside the hook).
+    /// Coming home while controlling: Esc three times (as on the Mac and Linux), or Ctrl+Alt+Esc.
     ///
     /// Escape never depends on the target (§8.1): after ctl_enter the target must answer ctl_ack within 600 ms, or the
     /// capture ends (cursor back at the entry point, notice, that peer is not captured again for 5 s; same for
@@ -64,6 +64,12 @@ namespace AirBridge.Input
         private Portal? _portal;
         private NativeMethods.POINT _anchor, _entry;
         private CaptureEscape? _esc;                // the current capture's ack/escape state
+        /// <summary>The pointer went on from one device to the next (§8.6): the one it came from, and the edge of the current
+        /// device that leads back there (seen from where it came). Null = back means home.</summary>
+        private (string Peer, Edge Out)? _back;
+        private bool _hopped;
+        private double _hopRel = 0.5;
+        private readonly Queue<long> _escDowns = new();
         private EdgeSegment _entrySeg;
         private int _entryAlong;
         private readonly RefusalList _refused = new();         // peers that didn't ack / refused: 5 s off
@@ -108,7 +114,7 @@ namespace AirBridge.Input
         private string[]? _carryFiles;
 
         // ---------- sender thread ----------
-        private enum K { Enter, Acked, Leave, Move, Btn, Scroll, Key, Action, CapsCheck, Peers, Carry, Drop, CarryCancel }
+        private enum K { Enter, Hop, Acked, Leave, Move, Btn, Scroll, Key, Action, CapsCheck, Peers, Carry, Drop, CarryCancel }
 
         private readonly record struct Ev(K Kind, string? Peer = null, double A = 0, double B = 0, int I = 0, int J = 0,
             int Flags = 0, int Mods = 0, bool F = false, Edge Edge = Edge.Left, int[]? Vks = null, string? S = null, string[]? Ids = null,
@@ -201,7 +207,12 @@ namespace AirBridge.Input
 
         /// <summary>Return the cursor to this PC (no-op if not controlling).</summary>
         /// <param name="restoreCursor">false when someone else is about to place the cursor (a remote ctl_enter).</param>
-        public void RequestReturn(bool sendLeave, bool restoreCursor = true) => Post(() => DoReturn(null, sendLeave, restoreCursor));
+        /// <param name="except">No ctl_leave to this one (it is taking over).</param>
+        public void RequestReturn(bool sendLeave, bool restoreCursor = true, string? except = null) =>
+            Post(() => DoReturn(null, sendLeave && _portal?.PeerId != except, restoreCursor));
+
+        /// <summary>Ends another device's control of this PC, then runs the action (set by InputInterceptor).</summary>
+        public Action<Action>? YieldToLocal { get; set; }
 
         /// <summary>While a remote peer holds this PC's control lease, edges never capture (§8.6).</summary>
         public void SetInhibited(bool inhibited)
@@ -234,9 +245,27 @@ namespace AirBridge.Input
             double? rel = Msg.Num(msg, "rel");
             var why = CaptureEndExt.FromLeaveReason(Msg.Str(msg, "reason"));
             if (why != CaptureEnd.Other) rel = null; // a refusal carries no position: back where we entered
+            string? to = Msg.Str(msg, "to");
+            bool home = Msg.Bool(msg, "home") == true;
+            var edge = EdgeExt.Parse(Msg.Str(msg, "edge"));
             Post(() =>
             {
-                if (_remote && _portal?.PeerId == peerId) DoReturn(rel, sendLeave: false, why: why);
+                if (!_remote || _portal?.PeerId != peerId) return;
+                if (why != CaptureEnd.Other || _carry.IsCarrying) { DoReturn(rel, sendLeave: false, why: why); return; }
+                if (to != null && edge is Edge e)
+                {
+                    long now = Environment.TickCount64;
+                    if (PeerDirectory.Find(to)?.Caps.Contains("ctl_target") == true && !_ended.Contains(to) && !_refused.IsRefused(to, now))
+                        Hop(to, e, rel ?? 0.5, sendLeave: false);
+                    else
+                    {
+                        // The device beyond that edge isn't connected to this PC: stay where we were.
+                        ControlState.Notice("The device on that side isn't connected to this PC");
+                        Hop(peerId, e.Opposite(), rel ?? 0.5, sendLeave: false, again: true);
+                    }
+                }
+                else if (!home && _back is { } b) Hop(b.Peer, b.Out, rel ?? _hopRel, sendLeave: false);
+                else DoReturn(rel, sendLeave: false, why: why);
             });
         }
 
@@ -518,7 +547,7 @@ namespace AirBridge.Input
         {
             var map = _map;
             long now = Environment.TickCount64;
-            if (_inhibit || !ControlGate.Shared.MayCapture || map.Portals.Length == 0 || map.Monitors.Count == 0
+            if (map.Portals.Length == 0 || map.Monitors.Count == 0
                 || (!drag && now < _dragQuietUntil))
             {
                 Unpin();
@@ -593,7 +622,10 @@ namespace AirBridge.Input
             if (dx == 0 && dy == 0) return;
             long now = Environment.TickCount64;
             _lastRawMs = now;
-            if (_inhibit || !ControlGate.Shared.MayCapture || now < _noCaptureUntil[(int)p.PcEdge]) { Unpin(); return; }
+            // Another device's pointer is on this PC: what it injects shows up here without a device. Only a real mouse counts
+            // (a touchpad without one is followed through the hook instead, see EvaluatePin).
+            if (_inhibit && Marshal.ReadIntPtr(_rawBuf, 8) == IntPtr.Zero) return;
+            if (now < _noCaptureUntil[(int)p.PcEdge]) { Unpin(); return; }
             if (_map.RequireAlt && !(_physLAlt || _physRAlt)) return;
             double outward = p.PcEdge switch
             {
@@ -721,9 +753,16 @@ namespace AirBridge.Input
             _pinDrag = false;
             _push.Clear();
             _lastChargeStep = -1;
-            if (!ControlGate.Shared.MayCapture) { EdgeIndicator.Hide(); Unpin(); return; } // no chaining (§8.6)
             EdgeIndicator.Flash(bar);
-            Enter(p, s, _pinAlong, files);
+            int along = _pinAlong;
+            if (!ControlGate.Shared.MayCapture)
+            {
+                // The hand at this PC wins (§8.6): first the other device gets its cursor back, then this one crosses.
+                Unpin();
+                YieldToLocal?.Invoke(() => Post(() => { if (!_remote) Enter(p, s, along, files); }));
+                return;
+            }
+            Enter(p, s, along, files);
         }
 
         private void Enter(Portal p, EdgeSegment s, int along, string[]? carryFiles = null)
@@ -738,6 +777,10 @@ namespace AirBridge.Input
             };
             _entrySeg = s;
             _entryAlong = along;
+            _back = null;
+            _hopped = false;
+            _hopRel = rel;
+            _escDowns.Clear();
             var mon = MonitorOf(s.Monitor);
             double scale = mon?.Scale > 0 ? mon.Scale : 1;
             var info = PeerDirectory.Find(p.PeerId);
@@ -776,6 +819,38 @@ namespace AirBridge.Input
             else if (_catcherShown) { _catcherShown = false; DropCatcher.Hide(); }
         }
 
+        /// <summary>
+        /// Hook thread: the pointer goes on from the device it is on to another one without coming home first (§8.6 "Passing
+        /// on"). The cursor here stays hidden where it is; leaving later brings it back to the edge it first went out by.
+        /// </summary>
+        /// <param name="outEdge">The edge of the device it leaves.</param>
+        private void Hop(string peer, Edge outEdge, double rel, bool sendLeave, bool again = false)
+        {
+            var was = _portal!;
+            var mon = MonitorOf(_entrySeg.Monitor);
+            double scale = mon?.Scale > 0 ? mon.Scale : 1;
+            var info = PeerDirectory.Find(peer);
+            double extent = CaptureEscape.TargetExtent(outEdge, info?.Platform, info?.ScreenW ?? 0, info?.ScreenH ?? 0);
+            _esc = new CaptureEscape(outEdge, extent, CaptureEscape.ReturnSlackDip * scale, Environment.TickCount64);
+            if (!again) _back = (was.PeerId, outEdge.Opposite());
+            _hopped = true;
+            _hopRel = rel;
+            _escDowns.Clear();
+            _portal = was with { PeerId = peer };
+            _activePeer = peer;
+            ControlGate.Shared.Controlling = peer;
+            // Whatever is held belongs to the device we left (it let go of it already); swallow the rest of each press.
+            for (int id = 0; id < 512; id++)
+            {
+                if (!_remoteHeld[id]) continue;
+                _remoteHeld[id] = false;
+                if ((id & 0xFF) != KeyMap.VK_CAPITAL) _suppressUp[id] = true;
+            }
+            for (int b = 0; b < 3; b++)
+                if (_remoteBtn[b]) { _remoteBtn[b] = false; _suppressBtnUp[b] = true; }
+            Enqueue(new Ev(K.Hop, peer, A: rel, I: sendLeave ? 1 : 0, J: again ? 1 : 0, F: _capsOn, Edge: outEdge.Opposite(), S: was.PeerId));
+        }
+
         private MonitorInfo? MonitorOf(IRect bounds)
         {
             foreach (var m in _map.Monitors) if (m.Bounds == bounds) return m;
@@ -786,6 +861,7 @@ namespace AirBridge.Input
         private void Acked(string peerId)
         {
             if (!_remote || _portal?.PeerId != peerId || _esc == null || !_esc.Ack()) return;
+            ControlGate.Shared.Acked();
             var m = _entrySeg.Monitor;
             // Carrying (§8.8): the cursor must stay on the edge catcher, so it is not moved to the monitor centre.
             if (_carry.IsCarrying) Enqueue(new Ev(K.Acked, peerId, I: _anchor.x, J: _anchor.y));
@@ -831,8 +907,9 @@ namespace AirBridge.Input
             Enqueue(new Ev(K.Move, A: dx, B: dy));
             // Our own estimate of the remote cursor: moving back through the entry edge returns control even
             // if the target never answers (§8.1 "Escape is the controller's job").
-            if (_esc != null && _esc.Move(dx, dy, AnyRemoteButton()))
-                DoReturn(null, sendLeave: true, why: CaptureEnd.MovedBack);
+            if (_esc == null || !_esc.Move(dx, dy, AnyRemoteButton())) return;
+            if (_back is { } b && !_carry.IsCarrying && !_ended.Contains(b.Peer) && PeerDirectory.Find(b.Peer) != null) Hop(b.Peer, b.Out, _hopRel, sendLeave: true);
+            else DoReturn(null, sendLeave: true, why: CaptureEnd.MovedBack);
         }
 
         /// <summary>
@@ -945,6 +1022,20 @@ namespace AirBridge.Input
                 DoReturn(null, sendLeave: true);
                 return true;
             }
+            if (!up && vk == KeyMap.VK_ESCAPE && !_remoteHeld[id])
+            {
+                // Esc three times, as on the Mac and Linux. The first two still reach the other device: it may need them.
+                long at = Environment.TickCount64;
+                while (_escDowns.Count > 0 && at - _escDowns.Peek() >= 800) _escDowns.Dequeue();
+                _escDowns.Enqueue(at);
+                if (_escDowns.Count >= 3)
+                {
+                    _escDowns.Clear();
+                    _suppressUp[id] = true;
+                    DoReturn(null, sendLeave: true);
+                    return true;
+                }
+            }
             if (fakeShift) return true;
             // Key held locally when we crossed (already released locally): swallow repeats and its up.
             if (_suppressUp[id]) { if (up) _suppressUp[id] = false; return true; }
@@ -1031,7 +1122,7 @@ namespace AirBridge.Input
             {
                 double along = rel is double r
                     ? p.SpanStart + Math.Clamp(r, 0, 1) * (p.SpanEnd - p.SpanStart)
-                    : CaptureEscape.ReturnAlong(_entryAlong, esc?.Lateral ?? 0, p.SpanStart, p.SpanEnd);
+                    : CaptureEscape.ReturnAlong(_entryAlong, _hopped ? 0 : esc?.Lateral ?? 0, p.SpanStart, p.SpanEnd);
                 var (x, y) = ReturnPoint(p, along);
                 NativeMethods.SetCursorPos(x, y);
             }
@@ -1147,6 +1238,27 @@ namespace AirBridge.Input
                     var ks = Msg.Of("key_state");
                     ks["caps"] = ev.F;
                     Send(_peer!, ks);
+                    ControlState.SetControlling(_peer);
+                    break;
+
+                case K.Hop:
+                    if (_peer == null) return;
+                    if (ev.I != 0) { Flush(); Send(_peer, Msg.Of("ctl_leave")); }
+                    _peer = ev.Peer;
+                    _pdx = _pdy = _sdx = _sdy = 0;
+                    _pendingMove = _pendingScroll = false;
+                    _pendingDead = null;
+                    _acked = false;
+                    _enterMs = Now;
+                    _nextAckCheckMs = _enterMs + CaptureEscape.AckTimeoutMs + 10;
+                    var on = Msg.Of("ctl_enter");
+                    on["edge"] = ev.Edge.ToWire();
+                    on["rel"] = Math.Round(ev.A, 4);
+                    if (ev.J != 0) on["again"] = true; else on["from"] = ev.S;
+                    if (!Send(_peer!, on)) { RequestReturn(false); return; }
+                    var keyState = Msg.Of("key_state");
+                    keyState["caps"] = ev.F;
+                    Send(_peer!, keyState);
                     ControlState.SetControlling(_peer);
                     break;
 

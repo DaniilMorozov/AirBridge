@@ -16,7 +16,7 @@ namespace AirBridge
     /// </summary>
     public partial class DisplayArrangementWindow : Window
     {
-        private const double Pad = 66;          // room around the desktop for peer tiles
+        private const double Pad = 62;          // room around the desktop for peer tiles
         private const double Thickness = 48;    // tile depth perpendicular to its edge
         private const double Gap = 6;
 
@@ -36,6 +36,9 @@ namespace AirBridge
         public DisplayArrangementWindow()
         {
             InitializeComponent();
+            UiKit.Dark(this);
+            Height = Math.Min(Height, SystemParameters.WorkArea.Height - 16);
+            Width = Math.Min(Width, SystemParameters.WorkArea.Width - 16);
             Loaded += OnLoaded;
             Closed += OnClosed;
         }
@@ -58,16 +61,6 @@ namespace AirBridge
         }
 
         private void OnExternalChange() => Dispatcher.BeginInvoke(new Action(() => { if (_dragId == null && IsLoaded) Refresh(); }));
-
-        private void Window_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-            if (e.ChangedButton == MouseButton.Left && _dragId == null && e.ButtonState == MouseButtonState.Pressed)
-            {
-                try { DragMove(); } catch (InvalidOperationException) { }
-            }
-        }
-
-        private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
         // ------------------------------------------------------------------ settings
 
@@ -258,7 +251,7 @@ namespace AirBridge
             if (controlling != null)
             {
                 LeaseDot.Fill = Res("Accent");
-                LeaseText.Text = $"Controlling {ControlState.NameOf(controlling)} · Ctrl+Alt+Esc to return";
+                LeaseText.Text = $"Controlling {ControlState.NameOf(controlling)} · Esc 3× to return";
             }
             else if (controlledBy != null)
             {
@@ -344,8 +337,8 @@ namespace AirBridge
                 Child = new TextBlock
                 {
                     Text = r.Name, Foreground = Res(lit ? "OnAccent" : "Foreground"), FontSize = 11, FontWeight = FontWeights.SemiBold,
-                    TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Center,
-                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3),
+                    TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 3, 6, 3),
                 },
             };
             PlaceTile(tile, e, offset, size);
@@ -361,6 +354,8 @@ namespace AirBridge
             double len = e.IsVertical() ? _boxH : _boxW;
             double along = (e.IsVertical() ? _boxT : _boxL) + offset * len;
             double span = Math.Max(16, size * len);
+            // The name on one line, along the tile: upright tiles on the left and right read sideways instead of breaking up.
+            if (tile.Child is TextBlock name) name.LayoutTransform = e.IsVertical() ? new RotateTransform(e == Edge.Left ? -90 : 90) : Transform.Identity;
             switch (e)
             {
                 case Edge.Left: tile.Width = Thickness; tile.Height = span; Canvas.SetLeft(tile, _boxL - Thickness - Gap); Canvas.SetTop(tile, along); break;
@@ -420,7 +415,7 @@ namespace AirBridge
             var (r, edge) = tag;
             double size = r.Placement?.Size ?? 0.5;
             double offset = r.Placement?.Edge != null ? r.Placement.Offset : (1 - size) / 2;
-            Layout.Assign(r.Id, r.Name, edge, offset, size);
+            Layout.Place(r.Id, r.Name, edge, offset, size);
         }
 
         // ------------------------------------------------------------------ drag to assign
@@ -463,7 +458,7 @@ namespace AirBridge
             string id = _dragId;
             _dragId = null;
             _dragTile = null;
-            Layout.Assign(id, r.Name, _dragEdge, _dragOffset, _dragSize);
+            Layout.Place(id, r.Name, _dragEdge, _dragOffset, _dragSize);
             e.Handled = true;
         }
 
@@ -472,7 +467,7 @@ namespace AirBridge
             if (_dragId != null || sender is not Border { Tag: Row r } || r.Placement is not { } pl || EdgeExt.Parse(pl.Edge) is not Edge edge) return;
             double size = Math.Clamp(pl.Size + (e.Delta > 0 ? 0.05 : -0.05), 0.1, 1.0);
             double centre = pl.Offset + pl.Size / 2;
-            Layout.Assign(r.Id, r.Name, edge, Math.Clamp(centre - size / 2, 0, 1 - size), size);
+            Layout.Place(r.Id, r.Name, edge, Math.Clamp(centre - size / 2, 0, 1 - size), size);
             e.Handled = true;
         }
     }

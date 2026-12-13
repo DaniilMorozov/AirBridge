@@ -46,6 +46,7 @@ namespace AirBridge
                 App.Peers.TransfersChanged += QueueRefresh;
             }
             AirBridge.AirWeb.AirWebHost.StateChanged += QueueRefresh;
+            App.PairRequestsChanged += QueueRefresh;
         }
 
         /// <summary>Lets go of the services' events, so a thrown-away popup can be freed (it is built on demand).</summary>
@@ -53,6 +54,7 @@ namespace AirBridge
         {
             if (App.Peers != null) { App.Peers.StateChanged -= QueueRefresh; App.Peers.TransfersChanged -= QueueRefresh; }
             AirBridge.AirWeb.AirWebHost.StateChanged -= QueueRefresh;
+            App.PairRequestsChanged -= QueueRefresh;
         }
 
         /// <summary>Any thread: coalesces bursts into one refresh on the dispatcher.</summary>
@@ -124,6 +126,9 @@ namespace AirBridge
             ControlBand.Visibility = control == null ? Visibility.Collapsed : Visibility.Visible;
             ControlText.Text = control ?? "";
 
+            PairPanel.Children.Clear();
+            foreach (var a in App.PairRequests) PairPanel.Children.Add(BuildPairCard(a));
+
             // devices
             PeersPanel.Children.Clear();
             var paired = peers.PairedPeers();
@@ -169,6 +174,7 @@ namespace AirBridge
         /// <summary>A device: its glyph with a presence dot, its name and state, and one "…" menu with everything you can do with it.</summary>
         private UIElement BuildPeerRow(PairedPeerView p, bool hasLease, LinkStatusView link, bool joinCapable)
         {
+            if (_forgetting == p.Id) return BuildForgetRow(p);
             var grid = new Grid { Margin = new Thickness(2, 5, 0, 5) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -183,7 +189,9 @@ namespace AirBridge
             });
             grid.Children.Add(tile);
 
-            string state = p.Connected ? "Connected" : p.IsHost ? "Not connected" : "Waiting for it to connect";
+            if (p.Connected) _connecting.Remove(p.Id);
+            bool trying = _connecting.TryGetValue(p.Id, out var since) && DateTime.UtcNow - since < TimeSpan.FromSeconds(12);
+            string state = p.Connected ? "Connected" : trying ? "Connecting…" : "Not connected";
             string battery = p.Connected && DeviceBatteryStore.Get(p.Id) is { } b ? $" · {b.Pct}%{(b.Charging ? " charging" : "")}" : "";
             string lease = hasLease ? " · Under control" : "";
             bool linkShown = link.Phase != LinkPhase.Off; // a fast link is only worth a word while there is one
@@ -216,6 +224,38 @@ namespace AirBridge
             return row;
         }
 
+        private string? _forgetting;
+        private readonly System.Collections.Generic.Dictionary<string, DateTime> _connecting = new();
+
+        /// <summary>"Forget V2404?" in place of its row.</summary>
+        private UIElement BuildForgetRow(PairedPeerView p)
+        {
+            var sp = new StackPanel();
+            sp.Children.Add(new TextBlock { Text = $"Forget {p.Name}?", Style = St("AB.Text"), FontWeight = FontWeights.SemiBold });
+            sp.Children.Add(new TextBlock { Text = "You can pair it again any time.", Style = St("AB.Text.Caption"), Margin = new Thickness(0, 2, 0, 10) });
+            var yes = new Button { Content = "Forget", Style = St("AB.Button.Primary"), MinHeight = 30, Padding = new Thickness(14, 0, 14, 0) };
+            yes.Click += (_, _) => { _forgetting = null; App.Peers?.Forget(p.Id); Refresh(); };
+            var no = new Button { Content = "Cancel", Style = St("AB.Button.Secondary"), MinHeight = 30, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(8, 0, 0, 0) };
+            no.Click += (_, _) => { _forgetting = null; Refresh(); };
+            sp.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { yes, no } });
+            return new Border { Background = Res("AB.Fill"), BorderBrush = Res("AB.Hairline"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 10, 12, 12), Margin = new Thickness(0, 2, 0, 6), Child = sp };
+        }
+
+        /// <summary>A device wants to pair: its code and the answer, at the top of the panel.</summary>
+        private UIElement BuildPairCard(PairApproval a)
+        {
+            var sp = new StackPanel();
+            sp.Children.Add(new TextBlock { Text = $"{a.PeerName} wants to pair", Style = St("AB.Text"), FontWeight = FontWeights.SemiBold });
+            sp.Children.Add(new TextBlock { Text = $"{a.Digits[..3]} {a.Digits[3..]}", Style = St("AB.Text.Digits"), FontSize = 30, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 2) });
+            sp.Children.Add(new TextBlock { Text = $"Accept if {a.PeerName} shows the same code.", Style = St("AB.Text.Caption"), Margin = new Thickness(0, 0, 0, 10) });
+            var yes = new Button { Content = "Accept", Style = St("AB.Button.Primary"), MinHeight = 30, Padding = new Thickness(14, 0, 14, 0) };
+            var no = new Button { Content = "Reject", Style = St("AB.Button.Secondary"), MinHeight = 30, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(8, 0, 0, 0) };
+            yes.Click += (_, _) => { a.Decide(true); yes.IsEnabled = no.IsEnabled = false; yes.Content = "Accepted"; };
+            no.Click += (_, _) => a.Decide(false);
+            sp.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { yes, no } });
+            return new Border { Background = Res("AB.Fill"), BorderBrush = Res("AB.Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 12, 14, 14), Margin = new Thickness(0, 0, 0, 12), Child = sp };
+        }
+
         private ContextMenu PeerMenu(PairedPeerView p)
         {
             var menu = new ContextMenu();
@@ -242,13 +282,8 @@ namespace AirBridge
             }
             Line();
             if (p.Connected) Add("Disconnect", () => App.Peers?.Disconnect(p.Id));
-            else if (p.IsHost) Add("Connect", () => App.Peers?.ConnectNow(p.Id));
-            Add("Forget Device…", () =>
-            {
-                if (MessageBox.Show($"Forget {p.Name}? You will need to pair again.", "AirBridge",
-                        MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK)
-                    App.Peers?.Forget(p.Id);
-            });
+            else Add("Connect", () => { _connecting[p.Id] = DateTime.UtcNow; App.Peers?.ConnectNow(p.Id); Refresh(); });
+            Add("Forget Device…", () => { _forgetting = p.Id; Refresh(); }); // asked in the panel itself: a message box would close it
             return menu;
         }
 

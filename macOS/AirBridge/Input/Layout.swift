@@ -34,6 +34,22 @@ nonisolated final class Layout: @unchecked Sendable {
     private let lock = NSLock()
     private var map: [String: Placement] = [:]
 
+    /// Puts `id` on `edge` (nil parks it). One device per edge: whatever was there changes places with it and never
+    /// disappears. Returns the ids whose place changed, the moved one first. Pure (tests).
+    static func place(_ map: inout [String: Placement], _ id: String, edge: ScreenEdge?, start: Double, end: Double, name: String) -> [String] {
+        let was = map[id]?.edge
+        let a = max(0, min(1, min(start, end))), b = max(0, min(1, max(start, end)))
+        map[id] = Placement(edge: edge, start: a, end: max(b, min(1, a + 0.05)), name: name)
+        var moved = [id]
+        guard let edge else { return moved }
+        for other in map.keys.sorted() where other != id && map[other]?.edge == edge {
+            let taken = Set(map.filter { $0.key != other }.compactMap(\.value.edge))
+            map[other]?.edge = ([was, edge.opposite, .right, .left, .top, .bottom] as [ScreenEdge?]).compactMap { $0 }.first { !taken.contains($0) }
+            moved.append(other)
+        }
+        return moved
+    }
+
     private init() {
         let raw = UserDefaults.standard.dictionary(forKey: Self.defaultsKey) as? [String: [String: Any]] ?? [:]
         for (id, d) in raw {
@@ -48,6 +64,12 @@ nonisolated final class Layout: @unchecked Sendable {
         for id in map.keys.sorted() {
             guard let e = map[id]?.edge else { continue }
             if !seen.insert(e).inserted { map[id]?.edge = nil }
+        }
+        // Devices an older version pushed off an edge (only one fits) get a place again, once.
+        if !UserDefaults.standard.bool(forKey: "AirBridge.layout.replaced") {
+            UserDefaults.standard.set(true, forKey: "AirBridge.layout.replaced")
+            map = map.filter { $0.value.edge != nil }
+            persistLocked()
         }
     }
 
@@ -100,17 +122,26 @@ nonisolated final class Layout: @unchecked Sendable {
         notify()
     }
 
-    /// Assigns `id` to `edge` (nil parks it). Any other peer on that edge is parked (§8.1: one per edge).
-    func set(_ id: String, edge: ScreenEdge?, start: Double, end: Double, name: String) {
-        lock.lock()
-        let a = max(0, min(1, min(start, end))), b = max(0, min(1, max(start, end)))
-        if let edge {
-            for (other, p) in map where other != id && p.edge == edge { map[other]?.edge = nil }
+    /// The user put a device somewhere: it is saved, and every computer whose side changed is told where this Mac is now
+    /// (`ctl_side`), so both arrangements agree.
+    func userPlaced(_ id: String, edge: ScreenEdge?, start: Double, end: Double, name: String) {
+        let moved = set(id, edge: edge, start: start, end: end, name: name)
+        let peers = PeerBus.shared.peers()
+        for id in moved {
+            guard let p = placement(for: id), let e = p.edge, peers.contains(where: { $0.id == id && $0.caps.contains("ctl_pass") }) else { continue }
+            PeerBus.shared.send(to: id, ["t": "ctl_side", "edge": e.opposite.rawValue, "start": Msg.round(p.start, 10000), "end": Msg.round(p.end, 10000)])
         }
-        map[id] = Placement(edge: edge, start: a, end: max(b, min(1, a + 0.05)), name: name)
+    }
+
+    /// Assigns `id` to `edge` (nil parks it); a device already there changes places with it (`place`).
+    @discardableResult
+    func set(_ id: String, edge: ScreenEdge?, start: Double, end: Double, name: String) -> [String] {
+        lock.lock()
+        let moved = Self.place(&map, id, edge: edge, start: start, end: end, name: name)
         persistLocked()
         lock.unlock()
         notify()
+        return moved
     }
 
     /// First-seen controllable peers get a free LEFT or RIGHT edge with a middle span (§8.1: never the top or
@@ -118,11 +149,6 @@ nonisolated final class Layout: @unchecked Sendable {
     func autoAssign(_ peers: [PeerInfo]) {
         lock.lock()
         var changed = false
-        // An earlier build auto-placed peers on the full bottom/top edge, which hijacked normal Dock use. Undo that.
-        for (id, p) in map where (p.edge == .bottom || p.edge == .top) && p.start == 0 && p.end == 1 {
-            map[id]!.edge = nil
-            changed = true
-        }
         for peer in peers where map[peer.id] == nil {
             let used = Set(map.values.compactMap(\.edge))
             let edge = [ScreenEdge.right, .left].first { !used.contains($0) }
