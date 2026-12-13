@@ -44,7 +44,7 @@ nonisolated struct CaptureSettings: Sendable {
     /// Window over which outward motion is summed; a pause this long empties the accumulator.
     static let window: Double = 0.5
     /// After the cursor comes back through an edge, that edge ignores pushes this long.
-    static let returnCooldown: Double = 0.7
+    static let returnCooldown: Double = 0.25
     /// No capture while a drag is in progress or this long after one ends.
     static let dragCooldown: Double = 1.0
 

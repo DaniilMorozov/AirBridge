@@ -82,9 +82,9 @@ nonisolated final class Controller: @unchecked Sendable {
 
     private static let moveInterval = 1.0 / 120.0
     /// §8.1: the target must answer a ctl_enter with ctl_ack within this long, or we give the cursor back.
-    private static let ackTimeout = 0.6
+    private static let ackTimeout = 1.5
     /// Moving back this far (Mac points) through the entry edge returns control even if the target is silent.
-    private static let returnSlack = 40.0
+    private static let returnSlack = 200.0
 
     // MARK: thread / tap lifecycle
 
@@ -229,7 +229,8 @@ nonisolated final class Controller: @unchecked Sendable {
         guard let s = session, !s.acked else { return }
         let now = CFAbsoluteTimeGetCurrent()
         guard now - s.startedAt > Self.ackTimeout else { return }
-        refusedUntil[s.peer] = now + 5
+        refusedUntil[s.peer] = now + 1 // mostly a slow moment on the Wi-Fi: try again soon
+        InputLog.shared.log("\(peerName(s.peer)) didn't answer within \(Self.ackTimeout) s")
         let name = peerName(s.peer)
         end(resumeAt: returnPoint(s), sendLeave: true)
         ControlStatus.shared.showNotice("\(name) isn't ready to be controlled. Turn on the AirBridge accessibility service on it.", seconds: 8)
@@ -696,6 +697,7 @@ nonisolated final class Controller: @unchecked Sendable {
 
     private func end(resumeAt p: CGPoint, sendLeave: Bool) {
         guard let s = session else { return }
+        InputLog.shared.log("back from \(peerName(s.peer)) after \(String(format: "%.1f", CFAbsoluteTimeGetCurrent() - s.startedAt)) s (\(sendLeave ? "ended here" : "it let go"), depth \(Int(s.depth)))")
         flushMoves()
         let gone = !peers.contains { $0.id == s.peer }
         if case let .cancel(peer, id) = carry.end(peerGone: gone) {
@@ -748,7 +750,10 @@ nonisolated final class Controller: @unchecked Sendable {
             // Our own estimate of where the target's cursor is, so the way back never depends on the target.
             let deeper = Self.outward(s.out, dx, dy)
             let side = s.out.isVertical ? dy : dx
-            session!.depth = min(s.maxDepth, s.depth + deeper)
+            // At the wall: pushing on counts up, the first move inward starts from the wall again. With a button held
+            // (dragging a selection, a window) nothing is a way out.
+            session!.depth = s.depth < 0 && deeper > 0 ? min(s.maxDepth, deeper) : min(s.maxDepth, s.depth + deeper)
+            if !remoteButtons.isEmpty, session!.depth < 0 { session!.depth = 0 }
             session!.lateral += side
             if session!.depth <= -Self.returnSlack, remoteButtons.isEmpty {
                 if let b = s.back, !carry.isCarrying, peers.contains(where: { $0.id == b.peer }) { hop(to: b.peer, out: b.out, rel: s.rel, sendLeave: true) }
