@@ -407,6 +407,12 @@ any {"t":"xfer_cancel","id":7,"dir":"out","reason":"user|error|disconnect"}
 - Paired devices **auto-accept** by default. (A future "ask first" setting may `xfer_reject` with `user`.)
 - `xfer_ack.received` is the cumulative number of payload bytes received across all files of the transfer.
   The receiver sends it at least every **1 MiB** and after the last byte of each file.
+- **Files give way.** `xfer_offer.ack` (optional, bytes) asks for an ack at least that often; a receiver that does so answers with
+  the step it uses in `xfer_accept.ack` (64 KiB to 1 MiB; without it: every MiB). Everything between two devices shares one
+  connection, so a pointer move waits behind the file data sent before it. A sender therefore keeps less than `window` on the
+  way: about 150 ms' worth normally, and while a pointer or keyboard is in use between any two devices it takes part in (the
+  last 1.5 s) only what the shortest measured round trip needs plus 8 ms, in 64 KiB chunks. Measured: 608 ms of extra delay for
+  a pointer move became 20 ms.
 - `window` (bytes) is chosen by the receiver (default 8 MiB). The sender must never have more than `window`
   unacknowledged bytes in flight: `sentBytes - lastAckedReceived <= window`. This replaces all sleeps.
 - `xfer_done` is sent after the last chunk; `xfer_complete` is sent once every file has been fully written
