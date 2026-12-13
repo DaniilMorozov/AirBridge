@@ -79,13 +79,19 @@ object ClipboardSync {
 
     private val listener = ClipboardManager.OnPrimaryClipChangedListener { onChangeSignal("listener") }
     private val timer = Runnable { onTimer() }
+    /** Phones that copy a screenshot say nothing about it: see [PictureWatch]. */
+    private val pictures by lazy {
+        PictureWatch(ConnectionHub.app, ConnectionHub.main) { if (autoEnabled) { again = 2; onChangeSignal("picture") } }
+    }
 
     fun startListening() = ConnectionHub.main.post {
         if (!listening) { cm.addPrimaryClipChangedListener(listener); listening = true }
+        pictures.start()
     }
 
     fun stopListening() = ConnectionHub.main.post {
         if (listening) { cm.removePrimaryClipChangedListener(listener); listening = false }
+        pictures.stop()
         ConnectionHub.main.removeCallbacks(timer)
         focusWindow?.hide()
     }
@@ -140,7 +146,7 @@ object ClipboardSync {
                 if (e.parcelableData == null && e.text.any { CopySignals.isMessage(it) }) "message" else null
             else -> null
         } ?: return
-        if (why == "button") again = true // the app may still be busy putting it on the clipboard
+        if (why == "button") again = 1 // the app may still be busy putting it on the clipboard
         onChangeSignal(why)
     }
 
@@ -153,8 +159,8 @@ object ClipboardSync {
             (0 until minOf(node.childCount, 4)).any { i -> node.getChild(i)?.let { CopySignals.isButton(it.contentDescription ?: it.text, it.viewIdResourceName, words) } == true }
     }
 
-    /** The last signal was a tap on Copy: if the clipboard still held the old text, look once more. */
-    private var again = false
+    /** After a tap on Copy or a screenshot: how often to look once more if the clipboard still held the old content. */
+    private var again = 0
 
     /** The "Typing & clipboard" service was switched on: that is asking for copies to go by themselves (once; the switch stays the user's). */
     fun onTypingServiceOn() {
@@ -262,11 +268,8 @@ object ClipboardSync {
             val d = policy.onRead(clip?.let { metaOf(it.description, it) }, hash, bytes, Protocol.MAX_CLIP_BYTES)
             syncPending()
             Log.i(TAG, "auto: read len=${text?.length ?: 0} hash=${hash?.take(8)} → $d")
-            if (d == ClipAutoPolicy.Decision.Send && text != null) { again = false; pushText(text, "auto") }
-            else if (again && d is ClipAutoPolicy.Decision.Skipped && d.why in setOf(ClipAutoPolicy.Skip.UNCHANGED, ClipAutoPolicy.Skip.ECHO, ClipAutoPolicy.Skip.EMPTY)) {
-                again = false
-                ConnectionHub.main.postDelayed({ onChangeSignal("button, again") }, AGAIN_MS)
-            }
+            if (d == ClipAutoPolicy.Decision.Send && text != null) { again = 0; pushText(text, "auto") }
+            else lookAgain(d)
             return
         }
         when {
@@ -274,6 +277,14 @@ object ClipboardSync {
             media != null && clip != null -> pushMedia(media, clip, reason)
             reason != "copy" -> { policy.clearPending(); syncPending(); ConnectionHub.toast(ConnectionHub.app.getString(com.shazan.airbridge.R.string.cs_no_text)) }
         }
+    }
+
+    /** Nothing new was there: the app or the phone may still be busy putting it on the clipboard. */
+    private fun lookAgain(d: ClipAutoPolicy.Decision) {
+        if (again <= 0 || d !is ClipAutoPolicy.Decision.Skipped) return
+        if (d.why !in setOf(ClipAutoPolicy.Skip.UNCHANGED, ClipAutoPolicy.Skip.ECHO, ClipAutoPolicy.Skip.EMPTY, ClipAutoPolicy.Skip.OWN_CLIP)) return
+        again--
+        ConnectionHub.main.postDelayed({ onChangeSignal("again") }, AGAIN_MS)
     }
 
     /** Our activity just got focus: send if the clipboard changed since we last saw it (automatic). */
@@ -314,7 +325,8 @@ object ClipboardSync {
     }
 
     private fun mediaHash(uris: List<Uri>, clip: ClipData) =
-        Protocol.sha256Hex(uris.joinToString("|") + "|" + (clip.description.takeIf { it.mimeTypeCount > 0 }?.getMimeType(0) ?: ""))
+        // With the time of the copy: a phone may keep its latest screenshot under one fixed address.
+        Protocol.sha256Hex(uris.joinToString("|") + "|" + (clip.description.takeIf { it.mimeTypeCount > 0 }?.getMimeType(0) ?: "") + "|" + clip.description.timestamp)
 
     /** The clip description, if readable (null in the background on stock Android). */
     private fun describe(): ClipMeta? = try {
@@ -379,7 +391,8 @@ object ClipboardSync {
             val d = policy.onReadMedia(metaOf(clip.description, clip), hash)
             syncPending()
             Log.i(TAG, "auto: media ${uris.size} item(s) hash=${hash.take(8)} → $d")
-            if (d != ClipAutoPolicy.Decision.Send) return 0
+            if (d != ClipAutoPolicy.Decision.Send) { lookAgain(d); return 0 }
+            again = 0
         } else if (!force && policy.isDuplicate(hash)) return 0
         val targets = ConnectionHub.readySessions().filter { "clip_media" in it.peerCaps }
         if (targets.isEmpty()) {
