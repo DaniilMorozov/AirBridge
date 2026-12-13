@@ -37,6 +37,7 @@ mod settings;
 mod setup;
 mod state;
 mod ui;
+mod update;
 mod viewer;
 mod xfer;
 
