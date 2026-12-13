@@ -239,7 +239,7 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             if let Some(w) = weak.upgrade() {
                 w.set_setup_needed(!g.complete());
                 // Tidy up: finished transfers leave the list once their 5 seconds are over.
-                let st = s.lock().unwrap();
+                let st = s.lock().unwrap().clone();
                 // The widgets follow this computer's battery too.
                 #[cfg(target_os = "linux")]
                 crate::widgets::write(&st);
@@ -257,7 +257,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             match page.as_str() {
                 "time" => {
                     let _ = c.send(Command::ScreenTimeLooking);
-                    draw_screen_time(&w, &s.lock().unwrap());
+                    let now = s.lock().unwrap().clone();
+                    draw_screen_time(&w, &now);
                 }
                 "settings" | "displays" | "clipboard" => w.invoke_open_settings(),
                 _ => {}
@@ -283,7 +284,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             }
             if let Some(w) = w.upgrade() {
                 show_language(&w);
-                draw(&w, &s2.lock().unwrap());
+                let now = s2.lock().unwrap().clone();
+                draw(&w, &now);
             }
         });
         window.on_open_tips(crate::tips::show);
@@ -291,7 +293,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
         window.on_st_pick(move |i| {
             ST_SEL.with(|c| c.set((i.max(0) as usize, 0)));
             if let Some(w) = w.upgrade() {
-                draw_screen_time(&w, &s.lock().unwrap());
+                let now = s.lock().unwrap().clone();
+                draw_screen_time(&w, &now);
             }
         });
         let (w, s) = (window.as_weak(), state.clone());
@@ -301,7 +304,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
                 c.set((p, b + d as i64));
             });
             if let Some(w) = w.upgrade() {
-                draw_screen_time(&w, &s.lock().unwrap());
+                let now = s.lock().unwrap().clone();
+                draw_screen_time(&w, &now);
             }
         });
     }
@@ -343,7 +347,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             crate::promirror::set_enabled(&peer, on);
             let _ = c.send(Command::ProEnable { peer: peer.into(), on });
             if let Some(w) = w.upgrade() {
-                draw(&w, &s.lock().unwrap());
+                let now = s.lock().unwrap().clone();
+                draw(&w, &now);
             }
         });
         let (c, w, s) = (commands.clone(), window.as_weak(), state.clone());
@@ -351,7 +356,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             crate::promirror::forget(&peer);
             let _ = c.send(Command::ProForget { peer: peer.into() });
             if let Some(w) = w.upgrade() {
-                draw(&w, &s.lock().unwrap());
+                let now = s.lock().unwrap().clone();
+                draw(&w, &now);
             }
         });
     }
@@ -428,7 +434,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             w.set_capture_keyboard(st.capture_keyboard);
             w.set_home_shortcuts(st.home_shortcuts);
             draw_switches(&w, &st);
-            draw_displays(&w, &s.lock().unwrap());
+            let now = s.lock().unwrap().clone();
+            draw_displays(&w, &now);
         });
         // Settings › Phone › Ring on this computer.
         let (w, c) = (window.as_weak(), commands.clone());
@@ -464,7 +471,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             }
             if let Some(w) = w.upgrade() {
                 draw_switches(&w, &st);
-                draw(&w, &s.lock().unwrap());
+                let now = s.lock().unwrap().clone();
+                draw(&w, &now);
             }
         });
         let (w, c) = (window.as_weak(), commands.clone());
@@ -532,7 +540,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
                 PULLED.with(|p| *p.borrow_mut() = Some(layout.clone()));
             }
             if let Some(w) = w.upgrade() {
-                draw_layout(&w, &s.lock().unwrap(), &layout);
+                let now = s.lock().unwrap().clone();
+                draw_layout(&w, &now, &layout);
             }
         });
         let f = change.clone();
@@ -574,7 +583,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             crate::settings::save(&dir, &st);
             let _ = c.send(Command::ControlSettings);
             if let Some(w) = w.upgrade() {
-                draw_displays(&w, &s.lock().unwrap());
+                let now = s.lock().unwrap().clone();
+                draw_displays(&w, &now);
             }
         });
         window.on_set_autostart(|on| {
@@ -621,7 +631,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             slint::CloseRequestResponse::KeepWindowShown
         });
     }
-    draw(&window, &state.lock().unwrap().clone());
+    let now = state.lock().unwrap().clone();
+    draw(&window, &now);
     drops_setup(&window);
     w_first(&window);
     if !background {
@@ -903,6 +914,7 @@ fn draw_pro(w: &MainWindow, s: &AppState) {
     w.set_pro_done(v.done);
 }
 
+/// `s` is a copy, never the locked state: drawing can open a page, and that reads the state again.
 fn draw(w: &MainWindow, s: &AppState) {
     #[cfg(target_os = "linux")]
     crate::widgets::write(s);
