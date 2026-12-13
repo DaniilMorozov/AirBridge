@@ -44,24 +44,18 @@ pub fn find(english: &str) -> String {
     }
     let list = LIST.read().unwrap();
     let Some(d) = list.as_ref().filter(|d| !d.is_empty()) else { return english.into() };
-    if let Some(t) = d.get(english) {
-        return t.clone();
-    }
-    // One translation for "this PC", "this Mac", "this computer", and with or without the dots of a menu.
+    // One translation for "this PC" and "this Mac", for "Send Files…" and "Send files".
+    const ENDS: [char; 3] = ['.', '…', '।'];
     let same = ["PC", "Mac", "iPhone"].iter().fold(english.to_string(), |s, a| s.replace(&format!("his {a}"), "his computer"));
-    if let Some(t) = d.get(&same) {
-        return t.clone();
+    let Some(t) = d.get(&same.trim_end_matches(ENDS).trim().to_lowercase()) else { return english.into() };
+    let bare = t.trim_end_matches(ENDS);
+    if english.ends_with('…') {
+        format!("{bare}…")
+    } else if english.ends_with('.') {
+        if t.len() > bare.len() && !t.ends_with('…') { t.clone() } else { format!("{bare}.") }
+    } else {
+        bare.into()
     }
-    for end in ['…', '.'] {
-        if let Some(base) = same.strip_suffix(end) {
-            if let Some(t) = d.get(base) {
-                return format!("{t}{end}");
-            }
-        } else if let Some(t) = d.get(&format!("{same}{end}")) {
-            return t.trim_end_matches([end, '।']).to_string();
-        }
-    }
-    english.into()
 }
 
 /// [`find`] with {0}, {1}… filled in: `tr!("Send {0} to {1}", file, device)`.
@@ -106,6 +100,17 @@ macro_rules! words {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn spelling_does_not_matter() {
+        super::choose("de");
+        let f = super::find;
+        assert_eq!((f("Send files"), f("Send Files…"), f("Send files…")), ("Dateien senden".into(), "Dateien senden…".into(), "Dateien senden…".into()));
+        assert_eq!(f("This computer's screen time"), "Bildschirmzeit dieses PCs");
+        assert_eq!((f("Nothing here"), f("no such text")), ("Nichts hier".into(), "no such text".into()));
+        super::choose("en");
+        assert_eq!(f("Send files"), "Send files");
+    }
+
     #[test]
     fn every_language_has_its_list_and_the_placeholders_stay() {
         let all: std::collections::HashMap<String, std::collections::HashMap<String, String>> = serde_json::from_str(include_str!("../assets/words.json")).unwrap();
