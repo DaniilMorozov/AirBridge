@@ -316,6 +316,9 @@ nonisolated final class Session: @unchecked Sendable {
         case "error":
             // Mirror errors (a phone that did not allow its screen to be shown) belong to the mirror window.
             if msg.str("code")?.hasPrefix("mirror_") == true { PeerBus.shared.dispatchControl(from: peerId, msg) }
+        #if DEBUG
+        case "pong" where LagProbe.shared.take(msg): break
+        #endif
         case "pong", "hello", "auth", "pair", "pair_start":
             break
         case "bye":

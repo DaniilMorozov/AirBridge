@@ -75,13 +75,19 @@ nonisolated final class PeerBus: @unchecked Sendable {
     }
 
     @discardableResult
-    func send(to peerId: String, _ msg: [String: Any]) -> Bool { transport?.send(to: peerId, msg) ?? false }
+    func send(to peerId: String, _ msg: [String: Any]) -> Bool {
+        InputActivity.note(msg["t"] as? String)
+        return transport?.send(to: peerId, msg) ?? false
+    }
     func broadcast(_ msg: [String: Any]) { transport?.broadcast(msg) }
     @discardableResult
     func sendBinary(to peerId: String, _ frame: Data) -> Bool { transport?.sendBinary(to: peerId, frame) ?? false }
     func peers() -> [PeerInfo] { transport?.peers() ?? [] }
 
-    func dispatchControl(from peerId: String, _ msg: [String: Any]) { controlHandler?(peerId, msg) }
+    func dispatchControl(from peerId: String, _ msg: [String: Any]) {
+        InputActivity.note(msg["t"] as? String)
+        controlHandler?(peerId, msg)
+    }
     func dispatchBinary(from peerId: String, _ frame: Data) { binaryHandler?(peerId, frame) }
     func notifyPeers(_ peers: [PeerInfo]) { peersHandler?(peers) }
 }

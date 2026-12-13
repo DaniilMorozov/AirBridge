@@ -133,6 +133,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
                     if let cg = r.cgImage { try? NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out)) }
                 } else { SetupGuideWindow.shared.show() }
             }
+            #if DEBUG
+            // airbridge://debug/lag?to=ID&secs=5&hand=1&out=/path.txt - how long a small message takes there and back.
+            if url.path == "/lag", let to = q.first(where: { $0.name == "to" })?.value, let out = q.first(where: { $0.name == "out" })?.value {
+                LagProbe.shared.run(to: to, secs: Double(q.first(where: { $0.name == "secs" })?.value ?? "") ?? 5, hand: q.first(where: { $0.name == "hand" })?.value == "1", out: out)
+            }
+            #endif
             // airbridge://debug/tips?topic=N&out=/path.png - the tips window at topic N, drawn into a PNG (design review).
             if url.path == "/tips", let out = q.first(where: { $0.name == "out" })?.value {
                 let r = ImageRenderer(content: TipsView(topic: Int(q.first(where: { $0.name == "topic" })?.value ?? "") ?? 0, scrolls: false).frame(width: 820, height: 620).environment(\.colorScheme, .dark))
