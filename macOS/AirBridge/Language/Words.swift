@@ -62,24 +62,29 @@ nonisolated enum Words {
     /// The English for a text shown now (a window's title), nil when it is none of ours.
     static func key(_ shown: String) -> String? {
         let d = words()
-        return d.isEmpty ? (shown.isEmpty ? nil : shown) : d.first { $0.value == shown }?.key
+        return d.isEmpty ? (shown.isEmpty ? nil : shown) : d.first { bare($0.value) == bare(shown) }?.key.capitalizedFirst
+    }
+
+    private static func bare(_ s: String) -> String {
+        var t = s[...]
+        while let c = t.last, ".…।".contains(c) { t = t.dropLast() }
+        return String(t)
     }
 
     static func find(_ english: String) -> String {
         let d = words()
         if d.isEmpty { return english }
-        if let t = d[english] { return t }
-        // One translation for "this PC", "this Mac", "this computer", and with or without the dots of a menu.
+        // One translation for "this PC" and "this Mac", for "Send Files…" and "Send files".
         var same = english
         for a in ["PC", "Mac", "iPhone"] { same = same.replacingOccurrences(of: "his \(a)", with: "his computer") }
-        if let t = d[same] { return t }
-        for end in ["…", "."] {
-            if same.hasSuffix(end) { if let t = d[String(same.dropLast())] { return t + end } }
-            else if let t = d[same + end] { return t.hasSuffix(end) || t.hasSuffix("।") ? String(t.dropLast()) : t }
-        }
-        return english
+        guard let t = d[bare(same).trimmingCharacters(in: .whitespaces).lowercased()] else { return english }
+        if english.hasSuffix("…") { return bare(t) + "…" }
+        if english.hasSuffix(".") { return t != bare(t) && !t.hasSuffix("…") ? t : bare(t) + (code == "hi" || code == "bn" ? "।" : ".") }
+        return bare(t)
     }
 }
+
+private extension String { nonisolated var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() } }
 
 /// Draws what is in it again when the language changes.
 struct LanguageRoot<Content: View>: View {
