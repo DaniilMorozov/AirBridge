@@ -655,13 +655,17 @@ them from itself; the target accepts them only from that computer and only while
 answered with `kb_here` off). They never take or renew the lease. Using that computer's own mouse gives its keyboard back; when
 the holder's pointer moves again after 1.5 s of rest the target sends `on` once more. Esc three times ends it as well.
 
-**What a target does with competing input** - a target holds at most one **control lease**:
+**Together.** Every paired device may point, click and type on a target at the same time: a phone's trackpad with a PC's keyboard, a
+PC's mouse with the phone's keys. Held keys and buttons count together (Ctrl on one and a click on the other is a Ctrl-click) and
+are released per device. The **control lease** only says whose pointer came in through an edge and can go out by one; a target
+holds at most one:
 
 | Event | Effect |
 |-------|--------|
-| `ctl_enter` from peer A | A takes the lease immediately (a person physically pushing a cursor always wins). If B held it via `ctl_enter`, B receives `ctl_leave` (entry edge + current `rel`); if B held an implicit (trackpad/mirror) lease, B receives `ctl_busy {holder: A}`. Either way the target releases B's held keys/buttons. |
-| `ptr_*`/`key`/`action` from peer A while nobody holds a lease | A takes an **implicit** lease (trackpad/mirror use). It expires after **1500 ms** without input from A. |
-| Input from peer B while A holds the lease | Dropped. B receives `{"t":"ctl_busy","holder":"<A's name>"}` at most once per 2 s and shows "Being controlled by A". Exception: `ctl_enter` from B pre-empts as above. |
+| `ctl_enter` from peer A | A takes the lease immediately (a person physically pushing a cursor always wins). If B held it via `ctl_enter`, B receives `ctl_leave` (entry edge + current `rel`); the target releases what B held. If B held an implicit (trackpad/mirror) lease, nothing is sent and B goes on alongside. |
+| `ptr_*`/`key`/`action` from peer A while nobody holds a lease | A takes an **implicit** lease (trackpad/mirror use). It expires after **1500 ms** without input from anyone (60 s while A holds a key). |
+| Input from peer B while A holds the lease | Applied; the lease stays with A. The first time B moves the pointer of an explicit holder, A receives `{"t":"ctl_ack","shared":true}`: its own reckoning of where the pointer is no longer holds, so only the target says when it leaves. |
+| Input from a peer this device is driving itself | Dropped (no loops). It receives `{"t":"ctl_busy","holder":"<this device>"}` at most once per 2 s. |
 | `ctl_leave` from the holder, holder disconnects, or implicit lease expires | Lease released; held keys/buttons released. |
 
 **Passing on** (cap `ctl_pass`, both the controller and the target). A controlled device is not a dead end: its pointer
