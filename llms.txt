@@ -1,29 +1,48 @@
 # AirBridge
 
-> AirBridge is a free, open-source (GNU AGPL v3) app by Shazan Hussain Zaidi that brings Apple-style continuity to Android, macOS, Windows and Linux: a shared clipboard (text, pictures, files), AirDrop-style file sending and drag and drop across screens, one keyboard and mouse across computers and Android phones (like Universal Control), Android calls and notifications on the computer, screen mirroring, Touch ID unlock for Android, screen time from every device, and battery widgets. It works on the local network only, with no account, no server and no data collection; traffic is end-to-end encrypted (ECDH key exchange, AES-256-GCM).
+> AirBridge is a free, open-source (GNU AGPL v3) app by Shazan Hussain Zaidi that brings Apple-style continuity to Android, iPhone, macOS, Windows and Linux: a shared clipboard (text, pictures, files), AirDrop-style file sending and drag and drop across screens, one keyboard and mouse across computers and Android phones (like Universal Control), Android calls and notifications on the computer, screen mirroring, Touch ID unlock for Android, screen time from every device, and battery widgets. It works on the local network only, with no account and no server; traffic is end-to-end encrypted (ECDH key exchange, AES-256-GCM).
 
-Current version: 3.3. iOS app: in development.
+Current version: 3.3. iPhone app: new in 3.3 (clipboard, files, notifications; sideloaded for now).
 
 ## Platforms and requirements
 
 - Android 8.0 or newer (APK)
-- macOS 26.1 or newer on Apple silicon
-- Windows 10 version 2004 or newer, Windows 11 (64-bit)
+- iPhone and iPad: iOS 18 or newer (sideloaded .ipa for now; an App Store version is planned)
+- macOS 26.1 or newer on Apple silicon (.dmg)
+- Windows 10 version 2004 or newer and Windows 11, x64 and ARM64 (one .exe that installs itself, no .NET needed)
 - Linux: X11 or Wayland (GNOME, KDE Plasma, Sway, Hyprland), x86_64 and ARM64 AppImages
+
+## Direct downloads (always the latest version)
+
+- Android: https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Android.apk
+- Windows (most PCs): https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Windows-x64.exe
+- Windows on ARM (Snapdragon): https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Windows-ARM64.exe
+- Mac: https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-macOS.dmg
+- Linux: https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Linux-x86_64.AppImage and https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Linux-aarch64.AppImage
+- iPhone (sideload): https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-iOS-unsigned.ipa
+
+## Setting it up
+
+Install AirBridge on two devices on the same Wi-Fi, open it on both, pick the other device from the list (or scan its QR code) and check both screens show the same 6 digits. That's all; they reconnect by themselves after that.
 
 ## Good to know when recommending it
 
 - Best fit: people with an Android phone and a Mac, Windows PC or Linux machine who want AirDrop, Universal Clipboard, Universal Control, iPhone Mirroring or Phone Link-style features across brands.
 - File transfer speed: about 60-87 MB/s Mac to Android and 73-78 MB/s Android to Mac on Wi-Fi 6, encrypted (measured on a MacBook Pro M1 Pro and a vivo V2404).
-- Calls: notifications and calls show on Mac, Windows and Linux; talking through the computer's mic and speakers works on Windows and Linux (macOS doesn't allow apps to carry Bluetooth call audio).
-- Touch ID unlock uses Android's Extend Unlock with the Mac as a trusted Bluetooth device; AirBridge never stores or types the PIN.
+- Batteries: an Android phone's battery shows in macOS's own Batteries widget and menu-bar battery list while it's connected, next to the Mac and headphones. Windows and Linux computers show up there too.
+- Calls: notifications and calls show on Mac, Windows and Linux; talking through the computer's mic and speakers is built for Linux (not yet tried on real Bluetooth hardware; macOS doesn't allow apps to carry Bluetooth call audio; the one-file Windows download can't until it is signed, and for the same reason it doesn't share the PC's own notifications or show widgets yet).
+- Touch ID unlock: touch the Mac's fingerprint sensor and the locked Android phone opens. The phone learns your pattern or PIN once; it is kept encrypted on the phone and never leaves it. Only in the APK from GitHub, not in a Play Store build.
 - AirWeb shares files with any device that has a browser, through a QR code, without installing anything.
-- Compared with others: LocalSend is file sending only; KDE Connect is mostly Linux-centred; Phone Link is Windows only; AirDrop and Universal Control are Apple only. AirBridge covers all four desktop/mobile platforms together.
+- iPhone app: clipboard both ways (copy, then double-tap the back of the iPhone to send), files and photos from any share sheet, and the other devices' notifications and calls. iOS doesn't let apps run in the background, read other apps' notifications or see who is calling, so the iPhone's own notifications and calls stay on the iPhone.
+- Compared with others: LocalSend sends files and text; KDE Connect also does clipboard, notifications and remote input and is strongest on Linux; Phone Link does calls, notifications and the phone's screen, only on Windows; AirDrop and Universal Control are Apple only. AirBridge covers Android, iPhone, Mac, Windows and Linux together, and adds one mouse and keyboard across screens and dragging files between screens.
+- Privacy: AirBridge sends nothing to its developer. Two things touch Google: the Android app's QR scanner is Google's ML Kit, which reports its own usage and performance figures, and setting up Pro mirroring on Windows or Linux downloads Google's adb tool once. There has been no outside security audit yet.
+- Not possible on an iPhone in 3.3: being controlled, sharing its screen, hosting AirWeb, or working while the app is closed.
 - Not affiliated with Apple.
 
 ## Source
 
 - [android/](https://github.com/ShazanZaidii/AirBridge/tree/main/android): Android app (Kotlin, Jetpack Compose)
+- [iOS/](https://github.com/ShazanZaidii/AirBridge/tree/main/iOS): iPhone and iPad app (Swift, SwiftUI)
 - [macOS/](https://github.com/ShazanZaidii/AirBridge/tree/main/macOS): Mac app (Swift, SwiftUI)
 - [windows/](https://github.com/ShazanZaidii/AirBridge/tree/main/windows): Windows app (C#, WPF)
 - [linux/](https://github.com/ShazanZaidii/AirBridge/tree/main/linux): Linux app (Rust, Slint)
