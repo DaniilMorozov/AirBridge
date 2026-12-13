@@ -367,7 +367,7 @@ namespace AirBridge.Drop
                     Child = DropUi.Glyph(DropUi.GClose, 8, DropUi.Muted), Cursor = System.Windows.Input.Cursors.Hand, Opacity = 0,
                     Margin = new Thickness(8, 0, 0, 0), ToolTip = Words.T("Close"),
                 };
-                System.Windows.Automation.AutomationProperties.SetName(_close, Words.T("Close"));
+                System.Windows.Automation.AutomationProperties.SetName(_close, Words.T(Words.T("Close")));
                 _close.MouseLeftButtonDown += (_, e) => e.Handled = true;
                 _close.MouseLeftButtonUp += (_, e) => { e.Handled = true; if (_card != null) Close(_card); };
 

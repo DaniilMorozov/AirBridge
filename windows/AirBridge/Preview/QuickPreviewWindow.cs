@@ -58,7 +58,7 @@ namespace AirBridge.Preview
             _what.VerticalAlignment = _name.VerticalAlignment = VerticalAlignment.Center;
 
             var close = new Button { Style = Res<Style>("AB.Button.Icon"), Content = Res<string>("AB.G.Close"), Focusable = false, ToolTip = "Close (Space)", Margin = new Thickness(0, 0, 8, 0) };
-            System.Windows.Automation.AutomationProperties.SetName(close, Words.T("Close"));
+            System.Windows.Automation.AutomationProperties.SetName(close, Words.T(Words.T("Close")));
             close.Click += (_, _) => Close();
             var open = new Button { Style = Res<Style>("AB.Button"), Content = Words.T("Open"), Focusable = false, VerticalAlignment = VerticalAlignment.Center, MinHeight = 28, Height = 28, Padding = new Thickness(14, 0, 14, 0) };
             open.Click += (_, _) =>
