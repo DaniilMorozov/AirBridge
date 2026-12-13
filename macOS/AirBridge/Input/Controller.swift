@@ -28,6 +28,8 @@ nonisolated final class Controller: @unchecked Sendable {
         var back: (peer: String, out: ScreenEdge)?
         var hopped = false
         var rel = 0.5
+        /// Another device moves the target's pointer too: our own estimate of where it is no longer holds.
+        var shared = false
     }
     private var session: Session?
     private var remoteKeys: Set<UInt16> = []      // Mac keycodes whose down was sent to the target
@@ -230,6 +232,8 @@ nonisolated final class Controller: @unchecked Sendable {
         // Hand-off: the target's cursor is up, now the Mac's disappears.
         DispatchQueue.main.async { CursorHider.hide(); CaptureHUD.shared.show(deviceName: name, anchor: anchor) }
     }
+
+    func remoteShared(peer: String) { if session?.peer == peer { session!.shared = true } }
 
     /// No ack in time: the target can't or won't take control. Never leave the user's cursor hostage.
     private func watchSession() {
@@ -770,7 +774,7 @@ nonisolated final class Controller: @unchecked Sendable {
             session!.depth = s.depth < 0 && deeper > 0 ? min(s.maxDepth, deeper) : min(s.maxDepth, s.depth + deeper)
             if !remoteButtons.isEmpty, session!.depth < 0 { session!.depth = 0 }
             session!.lateral += side
-            if session!.depth <= -Self.returnSlack, remoteButtons.isEmpty {
+            if session!.depth <= -Self.returnSlack, remoteButtons.isEmpty, !s.shared {
                 if let b = s.back, !carry.isCarrying, peers.contains(where: { $0.id == b.peer }) { hop(to: b.peer, out: b.out, rel: s.rel, sendLeave: true) }
                 else { end(resumeAt: returnPoint(session!), sendLeave: true) }
             }

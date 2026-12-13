@@ -52,6 +52,7 @@ nonisolated final class Injector: @unchecked Sendable {
         let peer: String
         let edge: ScreenEdge?          // entry edge of an explicit (ctl_enter) lease; nil = implicit
         var last: CFAbsoluteTime       // last input from the holder
+        var toldShared = false         // it knows that another hand moves the pointer too
     }
     private var lease: Lease?
     private var busySent: [String: CFAbsoluteTime] = [:]
@@ -66,6 +67,8 @@ nonisolated final class Injector: @unchecked Sendable {
     private static let implicitLeaseTTL = 1.5      // §8.6
     private static let busyInterval = 2.0          // §8.6: ctl_busy at most once per 2 s per peer
     private static let buttonWatchdog = 5.0        // stuck-button guard for trackpad/mirror peers
+    private static let heldKeyLimit = 60.0         // a key held on one device while another one points
+    private var lastInput: CFAbsoluteTime = 0      // from any device
 
     /// The explicit (`ctl_enter`) controller, if any.
     private var entered: (peer: String, edge: ScreenEdge)? {
@@ -160,11 +163,10 @@ nonisolated final class Injector: @unchecked Sendable {
                 if now - pointerAt > 1.5 { PeerBus.shared.send(to: g.peer, ["t": "kb_here", "on": true, "for": g.holder]) }
                 pointerAt = now
             }
-            guard admit(peer) else {
+            guard admit(peer, t) else {
                 if t != "ptr_move" && t != "ptr_abs" && t != "ptr_scroll" {
                     InputLog.shared.log("DROPPED \(t)\((m["name"] as? String).map { " " + $0 } ?? "") from \(self.name(peer)): " +
-                        (ControlGate.shared.controlling == peer ? "this Mac is controlling it (loop guard)"
-                            : "lease held by \(lease.map { self.name($0.peer) } ?? "?")"))
+                        "this Mac is controlling it (loop guard)")
                 }
                 return
             }
@@ -272,13 +274,16 @@ nonisolated final class Injector: @unchecked Sendable {
     /// 5 s watchdog, so a paused drag isn't broken by the lease timer).
     private func implicitExpired(_ l: Lease, _ now: CFAbsoluteTime) -> Bool {
         guard l.edge == nil else { return false }
-        let holding = !(states[l.peer]?.buttons.isEmpty ?? true)
-        return now - l.last > (holding ? Self.buttonWatchdog : Self.implicitLeaseTTL)
+        let st = states[l.peer] ?? PeerState()
+        return now - l.last > (!st.keys.isEmpty ? Self.heldKeyLimit : !st.buttons.isEmpty ? Self.buttonWatchdog : Self.implicitLeaseTTL)
     }
 
-    /// Input gate. Returns true if `peer` holds (or just took) the lease.
-    private func admit(_ peer: String) -> Bool {
+    /// Input gate. Every device may use its trackpad, mouse and keys here at the same time (§8.6 "Together"): one hand can point
+    /// on the phone while the other types on the PC. The lease only says whose pointer came in through an edge. The one thing
+    /// refused is input from a device this Mac is driving itself.
+    private func admit(_ peer: String, _ type: String) -> Bool {
         let now = CFAbsoluteTimeGetCurrent()
+        lastInput = now
         if ControlGate.shared.controlling == peer {
             // Loop guard (§8.6): we are driving this peer; its trackpad/keyboard must not drive us back.
             if now - (busySent[peer] ?? 0) >= Self.busyInterval {
@@ -297,11 +302,15 @@ nonisolated final class Injector: @unchecked Sendable {
                 release(l.peer)
                 setLease(nil)
             } else {
-                if now - (busySent[peer] ?? 0) >= Self.busyInterval {
-                    busySent[peer] = now
-                    PeerBus.shared.send(to: peer, ["t": "ctl_busy", "holder": name(l.peer)])
+                if l.edge == nil { l.last = now } // both are at it
+                if l.edge != nil, !l.toldShared, type == "ptr_move" || type == "ptr_abs" {
+                    // The holder reckons where its pointer is from its own moves; from now on that is wrong.
+                    l.toldShared = true
+                    PeerBus.shared.send(to: l.peer, ["t": "ctl_ack", "shared": true])
                 }
-                return false
+                lease = l
+                startWatchdog()
+                return true
             }
         }
         setLease(Lease(peer: peer, edge: nil, last: now))
@@ -327,8 +336,7 @@ nonisolated final class Injector: @unchecked Sendable {
         }
         // Belt and braces: buttons held by any non-explicit peer with no input for 5 s.
         for (peer, st) in states where !st.buttons.isEmpty && entered?.peer != peer {
-            let last = lease?.peer == peer ? lease!.last : 0
-            if now - last > Self.buttonWatchdog {
+            if now - lastInput > Self.buttonWatchdog {
                 NSLog("[AirBridge] inject: releasing buttons held by silent peer %@", name(peer))
                 releaseButtons(peer)
             }
@@ -350,6 +358,9 @@ nonisolated final class Injector: @unchecked Sendable {
 
     private var heldButtons: Set<Int> { states.values.reduce(into: Set<Int>()) { $0.formUnion($1.buttons) } }
 
+    /// The modifiers held on all devices together: ⌘ on one and a click on the other is a ⌘-click.
+    private var modifiersNow: CGEventFlags { states.values.reduce(into: []) { $0.formUnion(modifierFlags($1)) } }
+
     private func modifierFlags(_ st: PeerState?) -> CGEventFlags {
         var raw: UInt64 = 0
         for kc in st?.keys ?? [] {
@@ -367,12 +378,8 @@ nonisolated final class Injector: @unchecked Sendable {
                 let g = geometry()
                 PeerBus.shared.send(to: old.peer, ["t": "ctl_leave", "edge": oldEdge.rawValue,
                                                    "rel": Msg.round(g.fraction(oldEdge, oldEdge.isVertical ? c.y : c.x), 10000)])
-            } else {
-                // Implicit (trackpad/mirror) holder has no edge to return to: tell it who has the Mac now.
-                busySent[old.peer] = CFAbsoluteTimeGetCurrent()
-                PeerBus.shared.send(to: old.peer, ["t": "ctl_busy", "holder": name(peer)])
-            }
-            release(old.peer)
+                release(old.peer)
+            } // a trackpad or mirror that was in use goes on alongside
         }
         release(peer)
         setLease(Lease(peer: peer, edge: edge, last: CFAbsoluteTimeGetCurrent()))
@@ -438,7 +445,7 @@ nonisolated final class Injector: @unchecked Sendable {
         case .pass(let t, let a): atOnce = a; to = t
         }
         // Dragging something (a selection, a window, a screenshot) to the edge is never a way out.
-        guard states[peer]?.buttons.isEmpty ?? true, let r = g.display(at: c) else { return false }
+        guard heldButtons.isEmpty, let r = g.display(at: c) else { return false }
         if !atOnce {
             if to != nil, !ready.contains(where: { $0.id == peer && $0.caps.contains("ctl_pass") }) { return false }
             if ghost.shown != nil { return false }
@@ -508,7 +515,7 @@ nonisolated final class Injector: @unchecked Sendable {
         guard let e = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: p, mouseButton: btn) else { return }
         e.setIntegerValueField(.mouseEventDeltaX, value: Int64((p.x - from.x).rounded()))
         e.setIntegerValueField(.mouseEventDeltaY, value: Int64((p.y - from.y).rounded()))
-        e.flags = modifierFlags(states[peer])
+        e.flags = modifiersNow
         Self.post(e)
         syncCursor(p)
         cursor = p
@@ -554,7 +561,7 @@ nonisolated final class Injector: @unchecked Sendable {
             // Gesture phases (began → changed … → ended) give AppKit smooth, responsive scrolling.
             e.setIntegerValueField(.scrollWheelEventScrollPhase, value: scrollPhaseOpen ? 2 : 1)
             scrollPhaseOpen = true
-            e.flags = modifierFlags(states[peer])
+            e.flags = modifiersNow
             Self.post(e)
             scheduleScrollEnd()
         } else {
@@ -563,7 +570,7 @@ nonisolated final class Injector: @unchecked Sendable {
             scrollRemainder.x -= i2
             guard let e = CGEvent(scrollWheelEvent2Source: source, units: .line, wheelCount: 2,
                                   wheel1: Int32(clamping: Int(i1)), wheel2: Int32(clamping: Int(i2)), wheel3: 0) else { return }
-            e.flags = modifierFlags(states[peer])
+            e.flags = modifiersNow
             Self.post(e)
         }
     }
@@ -620,7 +627,7 @@ nonisolated final class Injector: @unchecked Sendable {
         states[peer] = st
         let p = currentCursor()
         let clicks = down ? nextClickCount(b, p) : (lastDown.button == b ? lastDown.count : 1)
-        mouseEvent(b, down: down, at: p, clicks: clicks, flags: modifierFlags(st))
+        mouseEvent(b, down: down, at: p, clicks: clicks, flags: modifiersNow)
     }
 
     /// §8.2: one click per message; `n` is this click's count (1, then 2 for a double tap). Never
@@ -628,7 +635,7 @@ nonisolated final class Injector: @unchecked Sendable {
     private func click(_ peer: String, _ b: Int, count: Int) {
         guard (0...2).contains(b) else { return }
         let p = currentCursor()
-        let flags = modifierFlags(states[peer])
+        let flags = modifiersNow
         let n = Int64(max(1, min(count, 3)))
         lastDown = (b, CFAbsoluteTimeGetCurrent(), p, n)
         mouseEvent(b, down: true, at: p, clicks: n, flags: flags)
@@ -669,12 +676,12 @@ nonisolated final class Injector: @unchecked Sendable {
         if KeyMap.modifierFlags(forMac: kc) != nil {
             if down { guard st.keys.insert(kc).inserted else { return } } else { guard st.keys.remove(kc) != nil else { return } }
             states[peer] = st
-            keyEvent(kc, down: down, flags: modifierFlags(st))
+            keyEvent(kc, down: down, flags: modifiersNow)
             return
         }
         if down { st.keys.insert(kc) } else { guard st.keys.remove(kc) != nil else { return } }
         states[peer] = st
-        var flags = mods.map(KeyMap.flags(fromMods:)) ?? modifierFlags(st)
+        var flags = (mods.map(KeyMap.flags(fromMods:)) ?? []).union(modifiersNow)
         flags.formUnion(KeyMap.extraFlags(forMac: kc))
         keyEvent(kc, down: down, flags: flags, rep: rep)
     }
@@ -713,7 +720,7 @@ nonisolated final class Injector: @unchecked Sendable {
         var remaining = st
         for kc in st.keys where KeyMap.modifierFlags(forMac: kc) != nil {
             remaining.keys.remove(kc)
-            keyEvent(kc, down: false, flags: modifierFlags(remaining))
+            keyEvent(kc, down: false, flags: modifierFlags(remaining).union(modifiersNow))
         }
         for b in st.buttons { mouseEvent(b, down: false, at: p, clicks: 1, flags: []) }
     }
