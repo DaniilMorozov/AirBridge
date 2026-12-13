@@ -81,8 +81,17 @@ class TargetKeys(private val host: TargetController) {
      * phone's own, so none of the cursor-mode shortcuts below apply; Delete deletes, Tab tabs, Esc is Back.
      * ⌘ / Ctrl combinations (copy, paste, select all) work either way.
      */
-    fun onKey(hid: Int, down: Boolean, mods: Int, rep: Boolean, text: String?, mirror: Boolean = false) {
+    fun onKey(hidIn: Int, down: Boolean, modsIn: Int, rep: Boolean, text: String?, mirror: Boolean = false, pc: Boolean = false) {
         val now = SystemClock.uptimeMillis()
+        // Moving and deleting in text the way the keyboard's own computer does it (⌥⌫ or Ctrl+⌫ a word, ⌘← or Home the start of
+        // the line), in Android's keys. [pc]: the key comes from Windows or Linux.
+        val own = if (down && TypingAccessibilityService.isRunning) { if (pc) TextKeys.fromPc(hidIn, modsIn) else TextKeys.fromMac(hidIn, modsIn) } else null
+        if (own != null && typing()) {
+            pressed.add(hidIn); soloKey = -1
+            for ((h, m) in own) if (!imeKey(h, m)) { if (h == Hid.BACKSPACE) deleteChar(forward = false, 0) else if (h == Hid.HOME || h == Hid.END) homeEnd(h, m) }
+            return
+        }
+        val hid = hidIn; val mods = modsIn
         if (mirror) soloKey = -1
         else if (down) {
             if (hid in SOLO_KEYS) { if (!rep) { soloKey = hid; soloAt = now } }
@@ -113,6 +122,7 @@ class TargetKeys(private val host: TargetController) {
         }
         if (Hid.isModifier(hid) || hid == Hid.CAPS_LOCK) return // caps state is ignored on Android
 
+        if (pc && !mirror && down && !rep && pcShortcut(hid, mods)) return
         val cmd = mods and (Mods.CTRL or Mods.GUI) != 0
         if (cmd || (!mirror && hid == Hid.TAB && mods and Mods.ALT != 0)) {
             if (!rep) shortcut(hid, mods)
@@ -121,7 +131,7 @@ class TargetKeys(private val host: TargetController) {
         val shift = mods and Mods.SHIFT != 0
         when (hid) {
             Hid.ESC -> svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
-            Hid.ENTER, Hid.KP_ENTER -> if (textOn()) enter()
+            Hid.ENTER, Hid.KP_ENTER -> if (textOn()) enter(mods)
             Hid.BACKSPACE -> if (textOn()) deleteChar(forward = false, mods)
             Hid.DELETE -> if (textOn()) deleteChar(forward = true, mods)
             Hid.TAB -> if (textOn()) tab(shift)
@@ -131,7 +141,7 @@ class TargetKeys(private val host: TargetController) {
             Hid.PAGE_DOWN -> if (!imeKey(hid, mods)) host.swipe("up")
             else -> {
                 val s = printable(text) ?: KeyMap.text(hid, mods)
-                if (!s.isNullOrEmpty() && textOn()) type(s)
+                if (!s.isNullOrEmpty() && textOn()) { wroteAt = now; type(s) }
             }
         }
     }
@@ -161,8 +171,25 @@ class TargetKeys(private val host: TargetController) {
             hid == Hid.X -> cut()
             hid == Hid.V -> paste()
             hid == Hid.A -> selectAll()
-            else -> imeKey(hid, mods) // e.g. Ctrl+Z: let the editor handle it if it can
+            // ⌘Z, Ctrl+Z…: let the editor handle it if it can. Android knows Ctrl, not ⌘.
+            else -> imeKey(hid, if (gui) (mods and Mods.GUI.inv()) or Mods.CTRL else mods)
         }
+    }
+
+    /** What these keys do on Windows, on the phone: Alt+Left back, Win+Tab the open apps, Win+D the home screen… */
+    private fun pcShortcut(hid: Int, mods: Int): Boolean {
+        val m = mods and (Mods.CTRL or Mods.GUI or Mods.ALT or Mods.SHIFT)
+        val action = when {
+            m == Mods.ALT && hid == Hid.LEFT -> AccessibilityService.GLOBAL_ACTION_BACK
+            m == Mods.GUI && hid == Hid.TAB -> AccessibilityService.GLOBAL_ACTION_RECENTS
+            m == Mods.GUI && hid == Hid.D -> AccessibilityService.GLOBAL_ACTION_HOME
+            m == Mods.GUI && hid == Hid.N -> AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS
+            m == Mods.GUI && hid == Hid.A -> AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS
+            m == Mods.GUI && hid == Hid.S -> { host.appDrawerSwipe(); return true }
+            else -> return false
+        }
+        svc.performGlobalAction(action)
+        return true
     }
 
     internal fun lastApp() {
@@ -201,8 +228,8 @@ class TargetKeys(private val host: TargetController) {
 
     // ---------------------------------------------------------------- navigation / editing
 
-    private fun enter() {
-        if (imeKey(Hid.ENTER, 0)) return
+    private fun enter(mods: Int) {
+        if (imeKey(Hid.ENTER, mods and Mods.SHIFT)) return
         val t = textSvc ?: return
         val n = t.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
         if (n != null && n.isEditable) {
@@ -257,9 +284,9 @@ class TargetKeys(private val host: TargetController) {
 
     private fun arrow(hid: Int, mods: Int) {
         // Without the text service we can't see a field: arrows always scroll.
+        if (textSvc != null && typing() && imeKey(hid, mods)) return
         val n = textSvc?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
         if (n != null && n.isEditable) {
-            if (imeKey(hid, mods)) return
             n.refresh()
             moveCaret(n, hid, mods and Mods.SHIFT != 0)
             return
@@ -277,8 +304,8 @@ class TargetKeys(private val host: TargetController) {
     }
 
     private fun homeEnd(hid: Int, mods: Int) {
-        val n = editable() ?: return
         if (imeKey(hid, mods)) return
+        val n = editable() ?: return
         val t = textOf(n)
         val (anchor, head) = rawSelection(n, t)
         val target = if (hid == Hid.HOME) t.lastIndexOf('\n', (head - 1).coerceAtLeast(0)).let { if (head == 0) 0 else it + 1 }
@@ -409,17 +436,36 @@ class TargetKeys(private val host: TargetController) {
         if (code == KeyEvent.KEYCODE_UNKNOWN) return false
         val meta = KeyMap.metaState(mods and Mods.CAPS.inv())
         val t = SystemClock.uptimeMillis()
+        // Android's own text fields select only when they have seen Shift itself go down, not just its mark on the other key.
+        val select = mods and Mods.SHIFT != 0 && hid in SELECTS
+        if (select) ic.sendKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SHIFT_LEFT, 0, meta))
         ic.sendKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0, meta))
         ic.sendKeyEvent(KeyEvent(t, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, code, 0, meta))
+        if (select) ic.sendKeyEvent(KeyEvent(t, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT, 0, meta and (KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON).inv()))
         return true
     }
 
-    /** A focused text field: keys type. Without one, the v1 phone shortcuts apply. */
-    private fun typing(): Boolean = editable() != null
+    private var wroteAt = Long.MIN_VALUE / 2
+
+    /**
+     * Something is being typed into: keys type. Without it, the phone shortcuts apply. Many apps (ChatGPT, web pages, games) draw
+     * their own text fields and never tell which one has the focus, so anything that points to typing counts: the editor the
+     * keyboard is connected to, an open on-screen keyboard, letters that were typed a moment ago.
+     */
+    private fun typing(): Boolean {
+        if (editable() != null || SystemClock.uptimeMillis() - wroteAt < WROTE_MS) return true
+        if (Build.VERSION.SDK_INT >= 33) {
+            val im = textSvc?.inputMethod
+            if (im != null && im.currentInputStarted && (im.currentInputEditorInfo?.inputType ?: 0) != 0) return true
+        }
+        return TypingAccessibilityService.keyboardShown()
+    }
 
     private companion object {
+        val SELECTS = setOf(Hid.LEFT, Hid.RIGHT, Hid.UP, Hid.DOWN, Hid.HOME, Hid.END, Hid.PAGE_UP, Hid.PAGE_DOWN)
         val SOLO_KEYS = setOf(Hid.LGUI, Hid.RGUI, Hid.APPLICATION, Hid.LCTRL, Hid.RCTRL)
         const val SOLO_TAP_MS = 600L
         const val SHADE_RESET_MS = 8_000L
+        const val WROTE_MS = 6_000L
     }
 }
