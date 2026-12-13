@@ -8,7 +8,7 @@
 Copy on your phone, paste on your laptop. Push your mouse off the edge of the Mac and keep going on the Windows PC. Answer
 your Android's calls from Linux. AirBridge does what Apple's devices do for each other, for the devices you actually own.
 
-It runs on your own Wi-Fi. No account, no cloud, no server, nothing collected.
+It runs on your own Wi-Fi. No account, no cloud, no server.
 
 [![Android](https://img.shields.io/badge/Android-APK-1f1f1f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Android.apk)
 [![Windows](https://img.shields.io/badge/Windows-x64%20.exe-1f1f1f?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0xIDFoMTAuNXYxMC41SDF6TTEyLjUgMUgyM3YxMC41SDEyLjV6TTEgMTIuNWgxMC41VjIzSDF6TTEyLjUgMTIuNUgyM1YyM0gxMi41eiIvPjwvc3ZnPg%3D%3D)](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Windows-x64.exe)
@@ -44,15 +44,15 @@ Android only lets apps read the clipboard while they're in front, so the phone a
 settings tile for the times it can't send by itself.
 
 **Files.** Send anything, any size, to any paired device. Or drag files off the edge of your screen and drop them on the
-next one. About 75–85 MB/s between a Mac and a phone on Wi-Fi 6, encrypted ([numbers](#how-fast-it-is)).
+next one. About 60–87 MB/s between a Mac and a phone on Wi-Fi 6, encrypted ([numbers](#how-fast-it-is)).
 
 **One keyboard and mouse.** Arrange your screens once, then move the pointer across the edge onto another computer or
 your Android phone, like Universal Control. Your phone can also be a trackpad and keyboard for any computer.
 
 **Calls and notifications.** Your phone's notifications show on your computers: reply, clear, press their buttons. Calls
-ring on the computer you're using (only one of them), and you can answer, decline or end them there. On Windows and
-Linux you can also talk through the computer's mic and speakers. Computers share their own notifications with each other
-too.
+ring on the computer you're using (only one of them), and you can answer, decline or end them there. On Linux you
+can also talk through the computer's mic and speakers. A Mac and a Linux computer share their own notifications with your
+other devices too.
 
 **Screen mirroring.** Your phone's screen in a window on your computer, controlled with the mouse and keyboard. Any
 computer's screen on your phone or on another computer. Pro mirroring (one-time setup over wireless debugging) is
@@ -66,8 +66,9 @@ leaves it. Only in the APK from here, not in a Play Store build.
 files and photos from any share sheet, and shows your Android phone's and computers' notifications and calls. iOS lets
 apps work only while they're open, so it does less than the Android app.
 
-**Screen time and batteries.** Every device's screen time on one page, and every device's battery in widgets: the Mac's
-Notification Center, Windows 11's widget board, and on the Linux desktop.
+**Screen time and batteries.** Your Android phone's battery shows in macOS's own Batteries widget and in the menu bar's
+battery list, next to your Mac and headphones, and so do your Windows and Linux computers. Screen time from the phone and
+the computers adds up on one page, in a Mac widget, and on the Linux desktop.
 
 **AirWeb.** Show a QR code and anyone on the same Wi-Fi can swap files with you from a browser. Nothing to install on
 their side.
@@ -76,17 +77,19 @@ their side.
 
 | | Android | iPhone ⁵ | macOS | Windows | Linux |
 |---|:-:|:-:|:-:|:-:|:-:|
-| Send and receive files, drag them across screens | ✓ | ✓ | ✓ | ✓ | ✓ ¹ |
+| Send and receive files | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Drag files onto another screen | | | ✓ | ✓ | ✓ ¹ |
 | Shared clipboard (text, pictures, files) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Lead the keyboard and mouse onto other screens | | | ✓ | ✓ | ✓ |
 | Be controlled by another device | ✓ | | ✓ | ✓ | ✓ |
 | Phone as a trackpad and keyboard | ✓ | | | | |
-| Phone notifications and calls | | ✓ | ✓ | ✓ | ✓ |
+| Show your Android phone's notifications and calls | | ✓ | ✓ | ✓ | ✓ |
 | Talk on the computer during a call | | | ² | ⁴ | ✓ ³ |
 | Its own notifications on your other devices | ✓ | | ✓ | ⁴ | ✓ |
-| Mirror a phone and control it, Pro mirroring | | | ✓ | ✓ | ✓ |
+| Mirror an Android phone and control it, Pro mirroring | | | ✓ | ✓ | ✓ |
+| See and control a computer's screen | ✓ | | ✓ | ✓ | ✓ |
 | Share its screen with other devices | ✓ | | ✓ | ✓ | ✓ |
-| Unlock the phone with a fingerprint | | | ✓ | | |
+| Unlock an Android phone with Touch ID | | | ✓ | | |
 | Its screen time on every device | ✓ | | ✓ | ✓ | ✓ |
 | Battery widgets for all your devices | | | ✓ | ⁴ | ✓ |
 | AirWeb (files with any browser) | ✓ | | ✓ | ✓ | ✓ |
@@ -95,19 +98,22 @@ their side.
 
 ² macOS doesn't let apps carry a phone call's Bluetooth audio, so on a Mac the call's audio stays on the phone.
 
-³ New in 3.3 and not yet tried with many phones: tell us how it goes.
+³ New in 3.3 and not yet tried on real Bluetooth hardware: tell us how it goes.
 
 ⁴ Windows lets only signed, packaged apps read the PC's notifications, carry call audio and show widgets. The one-file download can't do that yet: it needs a code-signing certificate. Everything else works.
 
 ⁵ While AirBridge is open, or right after a double-tap or a share: iOS doesn't let apps stay connected in the background.
-"Phone notifications and calls" here means your Android phone's on the iPhone; iOS keeps the iPhone's own to itself.
+iOS keeps the iPhone's own notifications and calls to itself.
 
 ## Privacy and security
 
-- No server, no account, no analytics. Data goes from one of your devices to another over your network and nowhere else.
+- No server, no account. Your data goes from one of your devices to another over your network and nowhere else.
+- Two things touch Google: the Android app's QR scanner is Google's ML Kit, which reports its own usage and performance
+  figures, and setting up Pro mirroring on Windows or Linux downloads Google's adb tool once.
 - Devices pair once (QR code, or matching digits on both screens). After that everything is encrypted: an ECDH key
   exchange, then AES-256-GCM. The details are in [docs/protocol.md](docs/protocol.md).
-- The Android remote-control services switch themselves off while a banking or payment app is open.
+- The Android remote-control services switch themselves off while Google Pay, PhonePe, Paytm or BHIM is open (Android asks
+  once to allow that: Usage access).
 - There hasn't been an outside security audit yet. The code and the protocol are open so anyone can check.
 
 ## How fast it is
@@ -145,8 +151,10 @@ that; a phone hotspot works around it.
 **Does the phone have to be unlocked or open?** No. AirBridge runs in the background. Android asks for a few permissions
 (notification access, accessibility for remote control) and the app explains each one before it asks.
 
-**Is it like KDE Connect or LocalSend?** Same spirit. AirBridge puts its effort into things those don't do: moving the
-mouse across screens, dragging files between devices, mirroring, calls with audio on the computer, widgets.
+**Is it like KDE Connect, LocalSend or Phone Link?** Same spirit. LocalSend sends files and text. KDE Connect does much of
+this too and is at its best on Linux. Phone Link does calls, notifications and the phone's screen, but only on Windows.
+AirBridge does those across Android, iPhone, Mac, Windows and Linux, and adds one mouse and keyboard across screens,
+dragging files from one screen to the next, and Touch ID unlock.
 
 **What about iPhone?** There's an iPhone app now: clipboard, files and photos, and your other devices' notifications and
 calls. iOS keeps apps from running in the background, from reading other apps' notifications and from controlling the
