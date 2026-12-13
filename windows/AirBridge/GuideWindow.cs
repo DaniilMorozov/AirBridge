@@ -172,7 +172,7 @@ namespace AirBridge
             var ways = keys.Split(each ? '/' : '|');
             for (int i = 0; i < ways.Length; i++)
             {
-                if (i > 0) row.Children.Add(new TextBlock { Text = each ? "·" : "or", FontSize = 12, Foreground = Res<Brush>("AB.MutedForeground"), Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+                if (i > 0) row.Children.Add(new TextBlock { Text = each ? "·" : Words.T("or"), FontSize = 12, Foreground = Res<Brush>("AB.MutedForeground"), Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
                 foreach (var k in ways[i].Split(' '))
                     row.Children.Add(new Border
                     {

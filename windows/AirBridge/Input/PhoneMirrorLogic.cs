@@ -73,7 +73,7 @@ namespace AirBridge.Input
     {
         /// <summary>A mirror message written for a phone ("The phone disconnected"), with <paramref name="device"/> (a computer's name) in its place.</summary>
         public static string Wording(string text, string device) =>
-            text.Replace("The phone", device).Replace("the phone", device).Replace("this phone", device).Replace("Phone is", device + " is");
+            text.Replace(Words.T("The phone"), device).Replace("the phone", device).Replace(Words.T("this phone"), device).Replace(Words.T("Phone is"), device + " is");
 
         public static string StopText(string? reason) => reason switch
         {

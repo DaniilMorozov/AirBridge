@@ -1052,7 +1052,7 @@ struct MenuView: View {
                     Button(tr("Connect")) { PeerManager.shared.connect(peerId: d.id) }
                 }
                 Divider()
-                Button("Forget Device", role: .destructive) { PeerManager.shared.forget(peerId: d.id) }
+                Button(tr("Forget Device"), role: .destructive) { PeerManager.shared.forget(peerId: d.id) }
             } label: {
                 Image(systemName: "ellipsis.circle").font(.system(size: 15))
             }

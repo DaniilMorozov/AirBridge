@@ -216,7 +216,7 @@
             <Button x:Name="SendRow" Style="{StaticResource AB.Button.MenuRow}" Click="SendFiles_Click" AutomationProperties.Name="{w:T 'Send files'}">
                 <DockPanel>
                     <TextBlock Style="{StaticResource AB.Glyph}" Text="&#xE898;" FontSize="14" Width="20" Margin="0,0,9,0"/>
-                    <TextBlock Style="{StaticResource AB.Text}" Text="Send files…" VerticalAlignment="Center"/>
+                    <TextBlock Style="{StaticResource AB.Text}" Text="{w:T 'Send files…'}" VerticalAlignment="Center"/>
                 </DockPanel>
             </Button>
             <Button x:Name="SettingsToggle" Style="{StaticResource AB.Button.MenuRow}" Click="SettingsToggle_Click" AutomationProperties.Name="{w:T 'Settings'}">

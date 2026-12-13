@@ -24,10 +24,10 @@ namespace AirBridge
 
         private static (string Glyph, string Title, string Text)[] Slides => new (string Glyph, string Title, string Text)[]
         {
-            ("", "Your PC and phone, one desk", "Copy on one, paste on the other. Drop files across at full Wi-Fi speed. No cables, no accounts."),
-            ("", "One keyboard and mouse", "Push the cursor off the edge of the screen and it carries on on your phone or Mac, typing included."),
-            ("", "Calls and notifications", "Your phone's notifications and calls show up here, to answer, reply or clear."),
-            ("", "Screens in a window", "See and control your phone or another computer in a window, and use AirWeb for any browser."),
+            ("", "Your PC and phone, one desk", Words.T("Copy on one, paste on the other. Drop files across at full Wi-Fi speed. No cables, no accounts.")),
+            ("", Words.T("One keyboard and mouse"), "Push the cursor off the edge of the screen and it carries on on your phone or Mac, typing included."),
+            ("", Words.T("Calls and notifications"), Words.T("Your phone's notifications and calls show up here, to answer, reply or clear.")),
+            ("", Words.T("Screens in a window"), "See and control your phone or another computer in a window, and use AirWeb for any browser."),
         };
 
         private readonly List<Step> _steps;
@@ -91,10 +91,10 @@ namespace AirBridge
         {
             var steps = new List<Step>
             {
-                new("", "Firewall",
+                new("", Words.T("Firewall"),
                     "Lets your phone and other computers find this PC and connect to it.",
                     "Devices on some networks can't reach this PC.",
-                    "Allow AirBridge",
+                    Words.T("Allow AirBridge"),
                     async () => await FirewallHelper.IsConfiguredAsync(force: true) == true ? StepState.Done : StepState.Todo,
                     async () => { await FirewallHelper.AddRulesAsync(); }),
             };
@@ -121,7 +121,7 @@ namespace AirBridge
             if (Phone.PcNotifSource.Supported)
                 steps.Add(new("\uE8BD", Words.T("Share this PC's notifications"),
                     "Shows this PC's notifications on your Mac and other devices, where you can clear them.",
-                    "Your other devices don't see this PC's notifications.", "Allow",
+                    "Your other devices don't see this PC's notifications.", Words.T("Allow"),
                     async () => await Phone.PcNotifSource.AccessAllowed() ? StepState.Done : StepState.Todo,
                     async () => { await Phone.PcNotifSource.RequestAccess(); }));
             // AirBridge's widgets on the Widgets board: only the signed installer build can show them (WidgetFeed).

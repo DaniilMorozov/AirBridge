@@ -99,7 +99,7 @@ namespace AirBridge
                     Background = new SolidColorBrush(c), BorderThickness = new Thickness(2),
                     BorderBrush = on ? Brushes.White : Brushes.Transparent, Tag = hex, Focusable = true,
                 };
-                AutomationProperties.SetName(swatch, Words.T("Edge glow {0}", hex) + (on ? ", selected" : ""));
+                AutomationProperties.SetName(swatch, Words.T(Words.T("Edge glow {0}"), hex) + (on ? ", selected" : ""));
                 swatch.MouseLeftButtonUp += (_, _) => Layout.SetEdgeColor(hex);
                 swatch.KeyDown += (_, e) => { if (e.Key is Key.Enter or Key.Space) { Layout.SetEdgeColor(hex); e.Handled = true; } };
                 EdgeSwatches.Children.Add(swatch);
@@ -280,7 +280,7 @@ namespace AirBridge
                        new TextBlock { FontSize = 11, Margin = new Thickness(0, 2, 0, 0) },
                        new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = enabled, Tag = edge, VerticalAlignment = VerticalAlignment.Center });
                 grid.Children.Add(new StackPanel { Children = { row.Line, row.Sub } });
-                AutomationProperties.SetName(row.Toggle, Words.T("Allow crossing through the {0} edge", edge));
+                AutomationProperties.SetName(row.Toggle, Words.T(Words.T("Allow crossing through the {0} edge"), edge));
                 AutomationProperties.SetAutomationId(row.Toggle, $"edge:{edge}");
                 row.Toggle.Checked += EdgeToggle_Changed;
                 row.Toggle.Unchecked += EdgeToggle_Changed;
@@ -425,7 +425,7 @@ namespace AirBridge
                     IsChecked = c == current,
                     Tag = (r, c),
                 };
-                AutomationProperties.SetName(rb, c == null ? Words.T("{0}: not arranged", r.Name) : Words.T("{0}: {1} edge", r.Name, c));
+                AutomationProperties.SetName(rb, c == null ? Words.T(Words.T("{0}: not arranged"), r.Name) : Words.T(Words.T("{0}: {1} edge"), r.Name, c));
                 AutomationProperties.SetAutomationId(rb, $"peer:{r.Id}:{c?.ToWire() ?? "off"}");
                 rb.Checked += EdgeChoice_Checked;
                 seg.Children.Add(rb);

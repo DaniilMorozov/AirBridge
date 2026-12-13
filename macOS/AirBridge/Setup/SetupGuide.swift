@@ -71,9 +71,9 @@ struct SetupStep: Identifiable {
     private var bluetooth: CBCentralManager?
 
     static var slides: [(String, String, String)] { [
-        ("rectangle.on.rectangle", "Your Mac and phone, one desk", "Copy on one, paste on the other. Drop files across at full Wi-Fi speed. No cables, no accounts."),
-        ("cursorarrow.motionlines", "One keyboard and mouse", "Push the cursor off the edge of the screen and it carries on on your phone, typing included."),
-        ("phone.and.waveform", "Calls and notifications", "Your phone's notifications and calls show up here, to answer, reply or clear."),
+        ("rectangle.on.rectangle", "Your Mac and phone, one desk", tr("Copy on one, paste on the other. Drop files across at full Wi-Fi speed. No cables, no accounts.")),
+        ("cursorarrow.motionlines", tr("One keyboard and mouse"), "Push the cursor off the edge of the screen and it carries on on your phone, typing included."),
+        ("phone.and.waveform", tr("Calls and notifications"), tr("Your phone's notifications and calls show up here, to answer, reply or clear.")),
         ("iphone.gen3", "Your phone in a window", "Mirror the phone, use AirWeb for any browser, and see everything at a glance in the widgets."),
     ] }
 

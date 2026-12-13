@@ -474,7 +474,7 @@ namespace AirBridge.Net
             catch (Exception ex) when (ex is OperationCanceledException or TimeoutException or IOException or UnauthorizedAccessException
                                            or System.Net.WebSockets.WebSocketException)
             {
-                string reason = og.FailReason ?? (userCt.IsCancellationRequested ? "Cancelled" : ex.Message);
+                string reason = og.FailReason ?? (userCt.IsCancellationRequested ? Words.T("Cancelled") : ex.Message);
                 if (og.FailReason == null && _session.IsReady)
                 {
                     var c = Protocol.Msg("xfer_cancel"); c["id"] = id; c["dir"] = "out";

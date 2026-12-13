@@ -38,8 +38,8 @@ namespace AirBridge.Phone
         {
             if (!supported) return "Calls through this PC need the installed AirBridge (Windows 10 2004 or later).";
             if (s == null) return null; // the phone hasn't said; try
-            if (s.On == false) return $"Bluetooth is off on {phoneName}.";
-            if (!string.IsNullOrEmpty(s.Headset)) return $"{phoneName} is using {s.Headset}.";
+            if (s.On == false) return Words.T("Bluetooth is off on {0}.", phoneName);
+            if (!string.IsNullOrEmpty(s.Headset)) return Words.T("{0} is using {1}.", phoneName, s.Headset);
             return null;
         }
 

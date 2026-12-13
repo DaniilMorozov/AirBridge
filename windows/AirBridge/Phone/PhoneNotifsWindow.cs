@@ -301,7 +301,7 @@ namespace AirBridge.Phone
                         : Words.T("Turn on “Show phone notifications on your computers” in AirBridge on {0}.", p.Name));
             if (!PhoneSettings.ShowNotifs) Add("Phone notifications are turned off on this PC (tray menu).");
             else if (PhoneToasts.DoNotDisturb)
-                Add("Do Not Disturb is on in Windows, so new notifications arrive without a banner.", "Change", () =>
+                Add("Do Not Disturb is on in Windows, so new notifications arrive without a banner.", Words.T("Change"), () =>
                 {
                     try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:notifications") { UseShellExecute = true }); } catch { }
                 });
@@ -337,7 +337,7 @@ namespace AirBridge.Phone
                 row.Children.Add(title);
                 row.Children.Add(Faint($"{state} · {PhoneNotifHub.PhoneName(call.PhoneId)}"));
                 var hit = new Border { Background = Brushes.Transparent, Child = row, Cursor = Cursors.Hand, ToolTip = Words.T("Show the call") };
-                System.Windows.Automation.AutomationProperties.SetName(hit, Words.T("Call with {0}. Show the call", call.Caller));
+                System.Windows.Automation.AutomationProperties.SetName(hit, Words.T(Words.T("Call with {0}. Show the call"), call.Caller));
                 string phone = call.PhoneId;
                 hit.MouseLeftButtonDown += (_, e) => e.Handled = true;
                 hit.MouseLeftButtonUp += (_, e) => { e.Handled = true; CallWindow.ShowCall(phone); Close(); };
@@ -544,7 +544,7 @@ namespace AirBridge.Phone
                 more.Inlines.Clear();
                 more.Inlines.Add(new System.Windows.Documents.Run(expanded ? "Show less  " : "Show more  "));
                 more.Inlines.Add(new System.Windows.Documents.Run(expanded ? "" : "") { FontFamily = (FontFamily)Application.Current.FindResource("AB.Icons"), FontSize = 9 });
-                System.Windows.Automation.AutomationProperties.SetName(more, expanded ? Words.T("Show less") : Words.T("Show the whole notification"));
+                System.Windows.Automation.AutomationProperties.SetName(more, expanded ? Words.T(Words.T("Show less")) : Words.T(Words.T("Show the whole notification")));
                 more.Margin = new Thickness(0, 6, 0, 0);
                 row.Children.Add(more);
             }
@@ -552,7 +552,7 @@ namespace AirBridge.Phone
             if (connected && _replyingId == n.Id)
             {
                 var box = new TextBox { Style = Ui.Style("AB.TextBox"), AcceptsReturn = false, MinWidth = 180, Margin = new Thickness(0, 8, 6, 0) };
-                System.Windows.Automation.AutomationProperties.SetName(box, Words.T("Message"));
+                System.Windows.Automation.AutomationProperties.SetName(box, Words.T(Words.T("Message")));
                 void Send() { PhoneNotifHub.Reply(n, box.Text); _replyingId = null; Rebuild(); }
                 box.KeyDown += (_, e) =>
                 {

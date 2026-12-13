@@ -150,6 +150,7 @@ final class MirrorWindow: NSWindow {
     private var aspect: CGFloat = 9.0 / 19.5      // width / height of the phone picture
     var onClose: (() -> Void)?
     private var closing = false
+    private var sizeSettled: DispatchWorkItem?
 
     init(peer: PeerInfo) {
         self.peer = peer
@@ -316,6 +317,7 @@ final class MirrorWindow: NSWindow {
         usingPro = false
         root.screen.outlet = nil
         root.bar.setName(peer.name)
+        askForSize()
         session.start()
         if let hint { model.flash(hint, seconds: 6) }
     }
@@ -575,7 +577,20 @@ final class MirrorWindow: NSWindow {
         return NSSize(width: w.rounded(), height: (w / aspect + extra).rounded())
     }
 
-    func windowDidResize(_ notification: Notification) { window.invalidateShadow() }
+    func windowDidResize(_ notification: Notification) {
+        window.invalidateShadow()
+        sizeSettled?.cancel()
+        let w = DispatchWorkItem { [weak self] in self?.askForSize() }
+        sizeSettled = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: w)
+    }
+
+    /// The picture exactly as large as it is shown, pixel for pixel.
+    private func askForSize() {
+        let b = root.screen.convertToBacking(root.screen.bounds)
+        guard b.width > 50, b.height > 50 else { return }
+        session.want(Int(b.width.rounded()), Int(b.height.rounded()))
+    }
 
     func windowDidBecomeKey(_ notification: Notification) {
         // While this window has focus it is the phone's controller: the edge crossing must not grab the cursor.
