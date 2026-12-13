@@ -30,6 +30,7 @@ struct AirBridgeApp: App {
                 PeerManager.shared.appBecameActive()
                 ClipboardSync.shared.appBecameActive()
                 model.loadReceived()
+                AirWebSession.shared.returned()
                 Surfaces.appActive(true)
             case .background:
                 Surfaces.appActive(false)
@@ -104,7 +105,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
             MainActor.assumeIsolated {
-                let busy = AppModel.shared.transfers.contains { if case .active = $0.phase { return true }; if case .waiting = $0.phase { return true }; return false }
+                let busy = AirWebSession.shared.isBusy || AppModel.shared.transfers.contains { if case .active = $0.phase { return true }; if case .waiting = $0.phase { return true }; return false }
                 // 3 s in hand: the goodbye has to leave before iOS stops the app.
                 if (Date() > until && !busy) || (UIApplication.shared.backgroundTimeRemaining < 3 && !LongSend.isRunning) { finish() }
             }
