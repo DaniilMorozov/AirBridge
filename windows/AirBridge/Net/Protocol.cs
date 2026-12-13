@@ -12,7 +12,7 @@ namespace AirBridge.Net
     public static class Protocol
     {
         public const int Version = 2;
-        public const string AppVersion = "3.3.1";
+        public const string AppVersion = "3.4.0";
         public const string Platform = "windows";
         public const string ServiceType = "_airbridge._tcp";
         public const string Path = "/v2";

@@ -273,6 +273,13 @@
                     <TextBlock x:Name="RingModeText" Style="{StaticResource AB.Text}" Text="Smart" FontSize="12"/>
                 </Button>
             </Grid>
+            <Grid x:Name="IPhoneRow" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,10,0"><TextBlock Style="{StaticResource AB.Text}" Text="iPhone notifications and calls"/>
+                    <TextBlock Style="{StaticResource AB.Text.Caption}" TextWrapping="Wrap" Text="Over Bluetooth, also when AirBridge is closed there. Turn on Reach this iPhone in AirBridge on it, then choose Pair and Allow when it asks."/></StackPanel>
+                <CheckBox Grid.Column="1" x:Name="IPhoneSwitch" Style="{StaticResource AB.Switch}" Click="ToggleIPhone_Click" VerticalAlignment="Center"
+                          AutomationProperties.Name="iPhone notifications and calls"/>
+            </Grid>
             <Grid x:Name="TalkRow" Margin="0,0,0,10">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <StackPanel><TextBlock Style="{StaticResource AB.Text}" Text="Talk on this PC"/>

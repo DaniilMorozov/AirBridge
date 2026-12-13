@@ -5,7 +5,7 @@ import CryptoKit
 /// capabilities differ.
 nonisolated enum Proto {
     static let version = 2
-    static let appVersion = "3.3.0"
+    static let appVersion = "3.4.0"
     static let platform = "ios"
     static let path = "/v2"
     static let serviceType = "_airbridge._tcp"
