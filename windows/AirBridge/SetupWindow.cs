@@ -288,6 +288,9 @@ namespace AirBridge
             }
             else
             {
+                var tips = QuietButton("Tips and shortcuts");
+                tips.Click += (_, _) => { Close(); GuideWindow.ShowNow(); };
+                right.Children.Add(tips);
                 var done = PrimaryButton("Done");
                 done.Click += (_, _) => Close();
                 right.Children.Add(done);

@@ -126,11 +126,13 @@ namespace AirBridge
                     // §8.1: the user moved this PC in the other computer's arrangement; keep ours the other way round.
                     if (EdgeExt.Parse(Msg.Str(msg, "edge")) is Edge side && PeerDirectory.Find(peerId) is { } who)
                     {
+                        if (Msg.Num(msg, "start") == null && Layout.Snapshot().TryGetValue(peerId, out var has) && has.Edge == side.ToWire()) return;
                         double a = Math.Clamp(Msg.Num(msg, "start") ?? 0.25, 0, 0.9), b = Math.Clamp(Msg.Num(msg, "end") ?? 0.75, a + 0.1, 1);
                         Layout.Assign(peerId, who.Name, side, a, b - a);
                     }
                     return;
                 }
+                if (t == "kb_here") { _controller.OnKeyboardHere(peerId, msg); return; } // §8.6 "Any keyboard"
                 if (t == "ctl_leave") _controller.OnCtlLeave(peerId, msg);
                 else if (t == "ctl_busy") { _controller.OnCtlBusy(peerId, msg); return; }
                 else if (t == "ctl_ack") { _controller.OnCtlAck(peerId); return; }

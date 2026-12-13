@@ -194,18 +194,32 @@ internal static class Program
 
     private static void Swapping()
     {
-        Dictionary<string, PeerPlacement> Map(string? mac, string? phone, string? tablet = null) => new() { ["mac"] = new() { Edge = mac }, ["phone"] = new() { Edge = phone }, ["tab"] = new() { Edge = tablet } };
-        var m = Map("left", "right");
-        Check(Arrange.Place(m, "mac", Edge.Right, 0.2, 0.5).SequenceEqual(new[] { "mac", "phone" }) && m["mac"].Edge == "right" && m["phone"].Edge == "left", "the two swap sides");
-        m = Map(null, "right");
-        Arrange.Place(m, "mac", Edge.Right, 0.2, 0.5);
-        Check(m["mac"].Edge == "right" && m["phone"].Edge == "left", "an unplaced device takes the edge: the other moves across");
-        m = Map("bottom", "left", "right");
-        Arrange.Place(m, "mac", Edge.Left, 0.2, 0.5);
-        Check(m.Values.All(p => p.Edge != null) && m.Values.Select(p => p.Edge).Distinct().Count() == 3, "nobody disappears and nobody shares an edge");
-        m = Map("bottom", "left");
-        Arrange.Place(m, "mac", null, 0.2, 0.5);
-        Check(m["mac"].Edge == null && m["phone"].Edge == "left", "switching one off leaves the rest alone");
+        static PeerPlacement At(string? e, double a, double b) => new() { Edge = e, Offset = a, Size = b - a };
+        static bool Is(PeerPlacement p, string? e, double a, double b) => p.Edge == e && Near(p.Offset, a) && Near(p.Offset + p.Size, b);
+        var m = new Dictionary<string, PeerPlacement> { ["mac"] = At("left", .2, .7), ["phone"] = At("right", .25, .75) };
+        Check(Arrange.Place(m, "mac", Edge.Right, 0.0, 0.5).SequenceEqual(new[] { "mac", "phone" }) && Is(m["mac"], "right", 0, .5) && Is(m["phone"], "right", .5, 1), "two on one edge: half each, in the order they were dropped");
+        Arrange.Place(m, "mac", Edge.Right, 0, 0.7);
+        Check(Is(m["mac"], "right", 0, .7) && Is(m["phone"], "right", .7, 1), "one longer: the other gives way");
+        Arrange.Place(m, "mac", Edge.Right, 0, 0.3);
+        Check(Is(m["mac"], "right", 0, .3) && Is(m["phone"], "right", .3, 1), "one shorter: the other follows");
+        Arrange.Place(m, "mac", Edge.Right, 0, 1);
+        Check(Is(m["mac"], "right", 0, .9) && Is(m["phone"], "right", .9, 1), "nobody is squeezed out");
+        Arrange.Place(m, "phone", Edge.Right, .5, .5);
+        Check(Is(m["mac"], "right", 0, .5) && Is(m["phone"], "right", .5, 1), "pulled from the other end");
+        Arrange.Place(m, "mac", Edge.Right, .5, .5);
+        Check(Is(m["phone"], "right", 0, .5) && Is(m["mac"], "right", .5, 1), "dragged past the other one: they change places");
+        Arrange.Place(m, "tab", Edge.Right, .6, .3);
+        Check(m.Values.All(p => p.Edge == "right" && Near(p.Size, 1 / 3.0)) && m.Values.Select(p => p.Offset).Distinct().Count() == 3, "three: a third each");
+        Arrange.Place(m, "tab", null, .2, .5);
+        Check(m["tab"].Edge == null && Near(m["mac"].Size + m["phone"].Size, 1), "one leaves: the next one takes its part");
+        var (so, ss) = Arrange.Sized(m, "mac", .25);
+        Arrange.Place(m, "mac", Edge.Right, so, ss);
+        Check(Near(m["mac"].Size, .25) && Near(m["phone"].Size, .75), "set to 25 %: the other has the rest");
+        var d = new Doors();
+        d.Entered("mac", Edge.Right, null, false);
+        var both = new[] { "mac", "phone" };
+        Check(d.At(Edge.Right, "mac", both).Way == Doors.Way.Home && d.At(Edge.Right, "phone", both) is { Way: Doors.Way.Pass, To: "phone" }, "a shared edge: each part leads to its own device");
+        Check(d.At(Edge.Right, "phone", new[] { "phone" }).Way == Doors.Way.Home, "the edge it came in by still leads home when only the other one is placed there");
     }
 
     private static void Placement()
