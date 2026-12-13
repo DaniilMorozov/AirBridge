@@ -190,7 +190,7 @@ struct TipsView: View {
         let each = keys.contains("/") // one key for each thing named, not a choice
         return HStack(spacing: 4) {
             ForEach(Array(keys.split(separator: each ? "/" : "|").enumerated()), id: \.offset) { i, way in
-                if i > 0 { Text(each ? "·" : "or").font(.system(size: 11)).foregroundStyle(Ink.secondary).padding(.horizontal, 4) }
+                if i > 0 { Text(each ? "·" : tr("or")).font(.system(size: 11)).foregroundStyle(Ink.secondary).padding(.horizontal, 4) }
                 ForEach(Array(way.split(separator: " ").enumerated()), id: \.offset) { _, k in
                     Text(k == "right⌘" ? "right ⌘" : String(k))
                         .font(.system(size: 12, weight: .medium))
