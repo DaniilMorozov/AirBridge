@@ -166,6 +166,7 @@ import UniformTypeIdentifiers
         lastChangeCount = pb.changeCount
         if UIApplication.shared.applicationState == .background {
             // iOS may not let an app in the background change the clipboard: keep it for the next time AirBridge opens.
+            Self.dropLateFiles() // the newer copy counts
             UserDefaults.standard.set(text, forKey: Self.lateKey)
             let name = AppModel.shared.devices.first { $0.id == peerId }?.name ?? "another device"
             LocalAlerts.post(id: "clip", title: "Copied on \(name)", body: String(text.prefix(200)), thread: "clip", sound: false)
@@ -176,6 +177,14 @@ import UniformTypeIdentifiers
 
     /// A copy that arrived while AirBridge was closed goes on the clipboard now, unless something newer was copied since.
     private func applyLate() {
+        if let names = UserDefaults.standard.stringArray(forKey: Self.lateFilesKey) {
+            UserDefaults.standard.removeObject(forKey: Self.lateFilesKey)
+            LocalAlerts.remove(id: "clip")
+            let urls = names.map { Self.lateFolder.appendingPathComponent($0) }
+            if UIPasteboard.general.changeCount == lastChangeCount { put(urls) }
+            try? FileManager.default.removeItem(at: Self.lateFolder)
+            return
+        }
         guard let text = UserDefaults.standard.string(forKey: Self.lateKey) else { return }
         UserDefaults.standard.removeObject(forKey: Self.lateKey)
         LocalAlerts.remove(id: "clip")
@@ -187,6 +196,33 @@ import UniformTypeIdentifiers
 
     /// A clipboard transfer (§5.1) arrived: one image becomes a picture on the clipboard, anything else a list of files.
     func applyFiles(_ urls: [URL]) {
+        put(urls)
+        guard UIApplication.shared.applicationState == .background else {
+            for u in urls { try? FileManager.default.removeItem(at: u) }
+            return
+        }
+        // Like text: iOS may not let an app in the background change the clipboard, so it is kept for the next time AirBridge opens.
+        Self.dropLateFiles()
+        UserDefaults.standard.removeObject(forKey: Self.lateKey)
+        try? FileManager.default.createDirectory(at: Self.lateFolder, withIntermediateDirectories: true)
+        let kept = urls.filter { (try? FileManager.default.moveItem(at: $0, to: Self.lateFolder.appendingPathComponent($0.lastPathComponent))) != nil }
+        guard !kept.isEmpty else { return }
+        UserDefaults.standard.set(kept.map(\.lastPathComponent), forKey: Self.lateFilesKey)
+        let picture = kept.count == 1 && UTType(filenameExtension: kept[0].pathExtension)?.conforms(to: .image) == true
+        LocalAlerts.post(id: "clip", title: picture ? "Picture copied on another device" : "Files copied on another device",
+                         body: "Open AirBridge, then paste it anywhere.", thread: "clip", sound: false)
+    }
+
+    private static let lateFilesKey = "ClipboardFilesArrivedLate"
+    private static var lateFolder: URL { ClipboardInbox.root.appendingPathComponent("late", isDirectory: true) }
+
+    private static func dropLateFiles() {
+        UserDefaults.standard.removeObject(forKey: lateFilesKey)
+        try? FileManager.default.removeItem(at: lateFolder)
+    }
+
+    /// One picture becomes a picture on the clipboard, anything else a list of files.
+    private func put(_ urls: [URL]) {
         var items: [[String: Any]] = []
         var hashInput = Data()
         for url in urls {
@@ -201,7 +237,6 @@ import UniformTypeIdentifiers
         let pb = UIPasteboard.general
         pb.setItems(items)
         lastChangeCount = pb.changeCount
-        for u in urls { try? FileManager.default.removeItem(at: u) }
     }
 
     private static func hash(_ d: Data) -> Data { Data(SHA256.hash(data: d)) }
