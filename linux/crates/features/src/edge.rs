@@ -74,17 +74,23 @@ impl Layout {
         self.map.iter().find(|(_, p)| p.edge == Some(edge)).map(|(id, p)| (id.as_str(), p))
     }
 
-    /// Puts `id` on `edge` (None parks it) over `start..end`; a device already there is parked.
+    /// Puts `id` on `edge` (None parks it) over `start..end`. One device per edge: whatever was there changes places with it
+    /// and never disappears.
     pub fn set(&mut self, id: &str, edge: Option<Edge>, start: f64, end: f64, name: &str) {
-        if edge.is_some() {
-            for (other, p) in self.map.iter_mut() {
-                if other != id && p.edge == edge {
-                    p.edge = None;
-                }
-            }
-        }
+        let was = self.map.get(id).and_then(|p| p.edge);
         let (a, b) = (start.min(end).clamp(0.0, 1.0), start.max(end).clamp(0.0, 1.0));
         self.map.insert(id.into(), Placement { edge, start: a, end: b.max((a + 0.05).min(1.0)), name: name.into() });
+        let Some(e) = edge else { return };
+        let others: Vec<String> = self.map.iter().filter(|(o, p)| o.as_str() != id && p.edge == edge).map(|(o, _)| o.clone()).collect();
+        for other in others {
+            let free = [was, Some(e.opposite()), Some(Edge::Right), Some(Edge::Left), Some(Edge::Top), Some(Edge::Bottom)]
+                .into_iter()
+                .flatten()
+                .find(|x| !self.map.iter().any(|(o, p)| *o != other && p.edge == Some(*x)));
+            if let Some(p) = self.map.get_mut(&other) {
+                p.edge = free;
+            }
+        }
     }
 
     /// A device seen for the first time gets a free right or left edge over its middle half (§8.1: never the top or
@@ -760,7 +766,11 @@ mod tests {
         assert_eq!(l.map["c"].edge, None, "never top or bottom on its own");
         l.set("c", Some(Edge::Right), 0.0, 1.0, "C");
         assert_eq!(l.on(Edge::Right).unwrap().0, "c");
-        assert_eq!(l.map["a"].edge, None, "the old one is parked");
+        let mut on: Vec<_> = l.map.values().filter_map(|p| p.edge).map(|e| e.wire()).collect();
+        on.sort();
+        on.dedup();
+        assert_eq!(on.len(), l.map.len(), "nobody disappears and nobody shares an edge");
+        assert!(l.map["a"].edge.is_some(), "the old one moved over");
         assert_eq!(Layout::from_json(&l.to_json()), l);
         assert!(!l.auto_assign("c", "C"), "known and unchanged");
     }
