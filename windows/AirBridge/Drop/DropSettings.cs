@@ -11,7 +11,8 @@ namespace AirBridge.Drop
         private sealed class Stored
         {
             public bool ShelfEnabled { get; set; } = true;
-            public bool AutoHideFinished { get; set; }
+            /// <summary>New name with 3.4.6: until then the cards stayed unless you asked, and that was saved without anyone choosing it.</summary>
+            public bool TidyFinished { get; set; } = true;
             public HudCorner Corner { get; set; } = HudCorner.BottomRight;
         }
 
@@ -32,8 +33,8 @@ namespace AirBridge.Drop
         /// <summary>Hide finished transfer cards after a few seconds (off: they stay until closed).</summary>
         public static bool AutoHideFinished
         {
-            get { lock (Gate) return Load().AutoHideFinished; }
-            set { lock (Gate) { Load().AutoHideFinished = value; Save(); } Changed?.Invoke(); }
+            get { lock (Gate) return Load().TidyFinished; }
+            set { lock (Gate) { Load().TidyFinished = value; Save(); } Changed?.Invoke(); }
         }
 
         /// <summary>Where the transfer cards sit.</summary>

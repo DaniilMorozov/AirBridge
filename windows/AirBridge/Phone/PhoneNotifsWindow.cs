@@ -300,6 +300,11 @@ namespace AirBridge.Phone
                         ? $"Allow notification access for AirBridge on {p.Name} to see its notifications here."
                         : $"Turn on “Show phone notifications on your computers” in AirBridge on {p.Name}.");
             if (!PhoneSettings.ShowNotifs) Add("Phone notifications are turned off on this PC (tray menu).");
+            else if (PhoneToasts.DoNotDisturb)
+                Add("Do Not Disturb is on in Windows, so new notifications arrive without a banner.", "Change", () =>
+                {
+                    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:notifications") { UseShellExecute = true }); } catch { }
+                });
             if (PhoneNotifHub.LastError is string err) Add(err, "Dismiss", () => { PhoneNotifHub.ClearError(); Rebuild(); });
         }
 
