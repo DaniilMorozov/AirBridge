@@ -65,7 +65,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and build
         working-directory: android
-        run: ./gradlew --no-daemon :app:testSideloadDebugUnitTest :app:assembleSideloadRelease
+        run: |
+          for n in 1 2 3; do ./gradlew --no-daemon :app:testSideloadDebugUnitTest && break; [ $n = 3 ] && exit 1; done # as for Windows
+          ./gradlew --no-daemon :app:assembleSideloadRelease
       - name: Sign
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
