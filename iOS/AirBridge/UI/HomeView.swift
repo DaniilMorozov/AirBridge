@@ -11,6 +11,8 @@ struct HomeView: View {
     @State private var chooseTarget: StagedSend?
     /// A device picked from a row's menu: the next pick goes there.
     @State private var fixedTarget: String?
+    @State private var remote: RemoteTarget?
+    @State private var unlock = FaceUnlock.shared
 
     private var connected: [PeerInfo] { model.readyPeers }
     private var fileTargets: [PeerInfo] { connected.filter { $0.caps.contains("xfer") } }
@@ -22,6 +24,7 @@ struct HomeView: View {
                     header
                     quickActions
                     devicesSection
+                    if !model.devices.isEmpty { screenTimeLink }
                     if !model.hosts.isEmpty { nearbySection }
                     Button { pairing = true } label: { Label("Add a device", systemImage: "plus") }
                         .buttonStyle(PillButtonStyle(filled: model.devices.isEmpty))
@@ -35,6 +38,18 @@ struct HomeView: View {
             .toolbarTitleDisplayMode(.inlineLarge)
         }
         .sheet(isPresented: $pairing) { PairSheet().presentationBackground(.ultraThinMaterial) }
+        .fullScreenCover(item: $remote) { r in RemoteView(peer: r.peer, mode: r.mode) }
+        .onChange(of: model.openRemote) { _, _ in serveRemote() }
+        .onChange(of: model.readyPeers) { _, _ in serveRemote() }
+        .onAppear { serveRemote() }
+        #if DEBUG
+        // Test hook: `-AirBridgeRemote <trackpad|screen|slides|media>` opens it for the first computer that connects.
+        .onChange(of: model.readyPeers) { _, list in
+            if remote == nil, let m = UserDefaults.standard.string(forKey: "AirBridgeRemote"), let p = list.first(where: \.isComputer) {
+                remote = RemoteTarget(peer: p, mode: RemoteView.Mode(rawValue: m))
+            }
+        }
+        #endif
         .photosPicker(isPresented: $pickingPhotos, selection: $photoItems, maxSelectionCount: 50, matching: nil)
         .onChange(of: photoItems) { _, items in
             guard !items.isEmpty else { return }
@@ -55,6 +70,18 @@ struct HomeView: View {
                 Button("All \(fileTargets.count) devices") { if let s = chooseTarget { send(s, to: fileTargets.map(\.id)) }; chooseTarget = nil }
             }
         }
+    }
+
+    /// The trackpad was asked for from outside (Control Center, a widget): open it once that device is connected.
+    private func serveRemote() {
+        guard let want = model.openRemote, remote == nil else { return }
+        let p: PeerInfo? = switch want {
+        case .first: connected.first { $0.isComputer && $0.takesInput }
+        case .device(let id): connected.first { $0.id == id }
+        }
+        guard let p else { return }
+        model.openRemote = nil
+        remote = RemoteTarget(peer: p, mode: nil)
     }
 
     // MARK: Sections
@@ -106,15 +133,38 @@ struct HomeView: View {
         }
     }
 
-    private func deviceRow(_ d: DeviceRow) -> some View {
+    private var screenTimeLink: some View {
+        NavigationLink { ScreenTimeView() } label: {
+            Card(padding: 14) {
+                HStack(spacing: 14) {
+                    Image(systemName: "hourglass").font(.system(size: 20, weight: .light)).foregroundStyle(Ink.text).frame(width: 34)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Screen time").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
+                        let today = ScreenTimeStore.shared.total(nil, day: ScreenTimeStore.dayKey())
+                        Text(today > 0 ? "\(ScreenTimeStore.text(today)) today on your other devices" : "Your other devices, day by day")
+                            .font(.system(size: 13)).foregroundStyle(Ink.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Ink.tertiary)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func peer(_ id: String) -> PeerInfo? { connected.first { $0.id == id } }
+
+    @ViewBuilder private func deviceRow(_ d: DeviceRow) -> some View {
+        let p = peer(d.id)
         Card(padding: 14) {
+          VStack(spacing: 12) {
             HStack(spacing: 14) {
                 Image(systemName: Platform.symbol(d.plat)).font(.system(size: 22, weight: .light)).foregroundStyle(d.connected ? Ink.text : Ink.tertiary)
                     .frame(width: 34)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(d.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text).lineLimit(1)
                     HStack(spacing: 6) {
-                        Text(d.connected ? "Connected" : (d.status ?? "Not connected"))
+                        Text(model.sharingScreenTo == d.id ? "Showing this screen" : d.connected ? "Connected" : (d.status ?? "Not connected"))
                         if let b = model.batteries[d.id] {
                             Text("·")
                             Image(systemName: b.symbol)
@@ -128,6 +178,10 @@ struct HomeView: View {
                     if d.connected {
                         Button { fixedTarget = d.id; pickingPhotos = true } label: { Label("Send photos", systemImage: "photo.on.rectangle") }
                         Button { fixedTarget = d.id; importing = true } label: { Label("Send files", systemImage: "doc") }
+                        Button { ClipboardSync.shared.sendCurrent(manual: true, to: d.id) } label: { Label("Send clipboard", systemImage: "doc.on.clipboard") }
+                        if p?.isComputer == true {
+                            Button { ScreenShare.prepare(d.id) } label: { Label("Show this screen there", systemImage: "rectangle.on.rectangle") }
+                        }
                         Button { PeerManager.shared.disconnect(peerId: d.id) } label: { Label("Disconnect", systemImage: "bolt.horizontal") }
                     } else {
                         Button { PeerManager.shared.connect(peerId: d.id) } label: { Label("Connect", systemImage: "bolt.horizontal.fill") }
@@ -138,7 +192,24 @@ struct HomeView: View {
                         .frame(width: 36, height: 36).contentShape(Rectangle())
                 }
             }
+            if let p, p.takesInput || p.showsScreen || unlock.canOffer(d.id) {
+                HStack(spacing: 8) {
+                    if p.takesInput { rowButton("Trackpad", "rectangle.and.hand.point.up.left") { remote = RemoteTarget(peer: p, mode: .trackpad) } }
+                    if p.showsScreen { rowButton("Screen", "display") { remote = RemoteTarget(peer: p, mode: .screen) } }
+                    if unlock.canOffer(d.id) { rowButton("Unlock", "faceid") { unlock.unlock(d.id, name: d.name) }.disabled(unlock.busy.contains(d.id)) }
+                }
+            }
+          }
         }
+    }
+
+    private func rowButton(_ title: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol).font(.system(size: 14, weight: .medium)).foregroundStyle(Ink.text).lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: 42)
+                .background(Ink.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     private var nearbySection: some View {
@@ -187,6 +258,12 @@ struct HomeView: View {
         let left = CountDown(ids.count, then: s.cleanup)
         for id in ids { PeerManager.shared.sendFiles(s.files, to: id, cleanup: { left.one() }) }
     }
+}
+
+struct RemoteTarget: Identifiable {
+    let peer: PeerInfo
+    let mode: RemoteView.Mode?
+    var id: String { peer.id }
 }
 
 /// Files picked and copied into the outbox, waiting for a target.

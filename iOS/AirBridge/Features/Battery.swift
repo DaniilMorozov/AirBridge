@@ -60,7 +60,7 @@ nonisolated enum DeviceBatteries {
     static func receive(from peerId: String, _ msg: [String: Any]) {
         guard let pct = msg.int("pct"), (0...100).contains(pct) else { return }
         let charging = msg.bool("charging") ?? false
-        onMain { AppModel.shared.batteries[peerId] = BatteryLevel(pct: pct, charging: charging) }
+        onMain { AppModel.shared.batteries[peerId] = BatteryLevel(pct: pct, charging: charging); Surfaces.update() }
     }
 }
 

@@ -8,6 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		A1B2C3D40000000000000141 /* AirBridgeShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000101 /* AirBridgeShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1B2C3D40000000000000302 /* AirBridgeWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000301 /* AirBridgeWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1B2C3D40000000000000402 /* AirBridgeKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000401 /* AirBridgeKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1B2C3D40000000000000502 /* AirBridgeBroadcast.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000501 /* AirBridgeBroadcast.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -17,6 +20,27 @@
 			proxyType = 1;
 			remoteGlobalIDString = A1B2C3D40000000000000110;
 			remoteInfo = AirBridgeShare;
+		};
+		A1B2C3D40000000000000303 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1B2C3D40000000000000030 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1B2C3D40000000000000300;
+			remoteInfo = AirBridgeWidgets;
+		};
+		A1B2C3D40000000000000403 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1B2C3D40000000000000030 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1B2C3D40000000000000400;
+			remoteInfo = AirBridgeKeyboard;
+		};
+		A1B2C3D40000000000000503 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1B2C3D40000000000000030 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1B2C3D40000000000000500;
+			remoteInfo = AirBridgeBroadcast;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -28,6 +52,9 @@
 			dstSubfolderSpec = 13;
 			files = (
 				A1B2C3D40000000000000141 /* AirBridgeShare.appex in Embed Foundation Extensions */,
+				A1B2C3D40000000000000302 /* AirBridgeWidgets.appex in Embed Foundation Extensions */,
+				A1B2C3D40000000000000402 /* AirBridgeKeyboard.appex in Embed Foundation Extensions */,
+				A1B2C3D40000000000000502 /* AirBridgeBroadcast.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -37,6 +64,9 @@
 /* Begin PBXFileReference section */
 		A1B2C3D40000000000000101 /* AirBridgeShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AirBridgeShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1B2C3D40000000000000001 /* AirBridge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AirBridge.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C3D40000000000000301 /* AirBridgeWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AirBridgeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C3D40000000000000401 /* AirBridgeKeyboard.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AirBridgeKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B2C3D40000000000000501 /* AirBridgeBroadcast.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AirBridgeBroadcast.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -53,6 +83,27 @@
 				Info.plist,
 			);
 			target = A1B2C3D40000000000000110 /* AirBridgeShare */;
+		};
+		A1B2C3D40000000000000311 /* Exceptions for "Widgets" folder */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A1B2C3D40000000000000300 /* AirBridgeWidgets */;
+		};
+		A1B2C3D40000000000000411 /* Exceptions for "Keyboard" folder */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A1B2C3D40000000000000400 /* AirBridgeKeyboard */;
+		};
+		A1B2C3D40000000000000511 /* Exceptions for "Broadcast" folder */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A1B2C3D40000000000000500 /* AirBridgeBroadcast */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -78,6 +129,40 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		A1B2C3D40000000000000200 /* Common */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Common;
+			sourceTree = "<group>";
+		};
+		A1B2C3D40000000000000201 /* ExtensionStubs */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ExtensionStubs;
+			sourceTree = "<group>";
+		};
+		A1B2C3D40000000000000310 /* Widgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A1B2C3D40000000000000311 /* Exceptions for "Widgets" folder */,
+			);
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		A1B2C3D40000000000000410 /* Keyboard */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A1B2C3D40000000000000411 /* Exceptions for "Keyboard" folder */,
+			);
+			path = Keyboard;
+			sourceTree = "<group>";
+		};
+		A1B2C3D40000000000000510 /* Broadcast */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A1B2C3D40000000000000511 /* Exceptions for "Broadcast" folder */,
+			);
+			path = Broadcast;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -95,6 +180,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1B2C3D40000000000000305 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D40000000000000405 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D40000000000000505 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -103,7 +209,12 @@
 			children = (
 				A1B2C3D40000000000000003 /* AirBridge */,
 				A1B2C3D40000000000000104 /* Shared */,
+				A1B2C3D40000000000000200 /* Common */,
+				A1B2C3D40000000000000201 /* ExtensionStubs */,
 				A1B2C3D40000000000000103 /* Share */,
+				A1B2C3D40000000000000310 /* Widgets */,
+				A1B2C3D40000000000000410 /* Keyboard */,
+				A1B2C3D40000000000000510 /* Broadcast */,
 				A1B2C3D40000000000000006 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -113,6 +224,9 @@
 			children = (
 				A1B2C3D40000000000000001 /* AirBridge.app */,
 				A1B2C3D40000000000000101 /* AirBridgeShare.appex */,
+				A1B2C3D40000000000000301 /* AirBridgeWidgets.appex */,
+				A1B2C3D40000000000000401 /* AirBridgeKeyboard.appex */,
+				A1B2C3D40000000000000501 /* AirBridgeBroadcast.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -133,10 +247,14 @@
 			);
 			dependencies = (
 				A1B2C3D40000000000000144 /* PBXTargetDependency */,
+				A1B2C3D40000000000000304 /* PBXTargetDependency */,
+				A1B2C3D40000000000000404 /* PBXTargetDependency */,
+				A1B2C3D40000000000000504 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A1B2C3D40000000000000003 /* AirBridge */,
 				A1B2C3D40000000000000104 /* Shared */,
+				A1B2C3D40000000000000200 /* Common */,
 			);
 			name = AirBridge;
 			packageProductDependencies = (
@@ -160,12 +278,86 @@
 			fileSystemSynchronizedGroups = (
 				A1B2C3D40000000000000103 /* Share */,
 				A1B2C3D40000000000000104 /* Shared */,
+				A1B2C3D40000000000000200 /* Common */,
 			);
 			name = AirBridgeShare;
 			packageProductDependencies = (
 			);
 			productName = AirBridgeShare;
 			productReference = A1B2C3D40000000000000101 /* AirBridgeShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A1B2C3D40000000000000300 /* AirBridgeWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1B2C3D40000000000000320 /* Build configuration list for PBXNativeTarget "AirBridgeWidgets" */;
+			buildPhases = (
+				A1B2C3D40000000000000307 /* Sources */,
+				A1B2C3D40000000000000305 /* Frameworks */,
+				A1B2C3D40000000000000306 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A1B2C3D40000000000000310 /* Widgets */,
+				A1B2C3D40000000000000200 /* Common */,
+			);
+			name = AirBridgeWidgets;
+			packageProductDependencies = (
+			);
+			productName = AirBridgeWidgets;
+			productReference = A1B2C3D40000000000000301 /* AirBridgeWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A1B2C3D40000000000000400 /* AirBridgeKeyboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1B2C3D40000000000000420 /* Build configuration list for PBXNativeTarget "AirBridgeKeyboard" */;
+			buildPhases = (
+				A1B2C3D40000000000000407 /* Sources */,
+				A1B2C3D40000000000000405 /* Frameworks */,
+				A1B2C3D40000000000000406 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A1B2C3D40000000000000410 /* Keyboard */,
+				A1B2C3D40000000000000200 /* Common */,
+				A1B2C3D40000000000000201 /* ExtensionStubs */,
+				A1B2C3D40000000000000104 /* Shared */,
+			);
+			name = AirBridgeKeyboard;
+			packageProductDependencies = (
+			);
+			productName = AirBridgeKeyboard;
+			productReference = A1B2C3D40000000000000401 /* AirBridgeKeyboard.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A1B2C3D40000000000000500 /* AirBridgeBroadcast */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1B2C3D40000000000000520 /* Build configuration list for PBXNativeTarget "AirBridgeBroadcast" */;
+			buildPhases = (
+				A1B2C3D40000000000000507 /* Sources */,
+				A1B2C3D40000000000000505 /* Frameworks */,
+				A1B2C3D40000000000000506 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A1B2C3D40000000000000510 /* Broadcast */,
+				A1B2C3D40000000000000200 /* Common */,
+				A1B2C3D40000000000000201 /* ExtensionStubs */,
+				A1B2C3D40000000000000104 /* Shared */,
+			);
+			name = AirBridgeBroadcast;
+			packageProductDependencies = (
+			);
+			productName = AirBridgeBroadcast;
+			productReference = A1B2C3D40000000000000501 /* AirBridgeBroadcast.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -202,6 +394,9 @@
 			targets = (
 				A1B2C3D40000000000000010 /* AirBridge */,
 				A1B2C3D40000000000000110 /* AirBridgeShare */,
+				A1B2C3D40000000000000300 /* AirBridgeWidgets */,
+				A1B2C3D40000000000000400 /* AirBridgeKeyboard */,
+				A1B2C3D40000000000000500 /* AirBridgeBroadcast */,
 			);
 		};
 /* End PBXProject section */
@@ -215,6 +410,27 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A1B2C3D40000000000000112 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D40000000000000306 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D40000000000000406 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D40000000000000506 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -238,6 +454,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1B2C3D40000000000000307 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D40000000000000407 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D40000000000000507 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -245,6 +482,21 @@
 			isa = PBXTargetDependency;
 			target = A1B2C3D40000000000000110 /* AirBridgeShare */;
 			targetProxy = A1B2C3D40000000000000142 /* PBXContainerItemProxy */;
+		};
+		A1B2C3D40000000000000304 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1B2C3D40000000000000300 /* AirBridgeWidgets */;
+			targetProxy = A1B2C3D40000000000000303 /* PBXContainerItemProxy */;
+		};
+		A1B2C3D40000000000000404 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1B2C3D40000000000000400 /* AirBridgeKeyboard */;
+			targetProxy = A1B2C3D40000000000000403 /* PBXContainerItemProxy */;
+		};
+		A1B2C3D40000000000000504 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1B2C3D40000000000000500 /* AirBridgeBroadcast */;
+			targetProxy = A1B2C3D40000000000000503 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -328,6 +580,7 @@
 				INFOPLIST_FILE = AirBridge/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AirBridge;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "To unlock your Android phone from here, after checking it is you.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Only to read the pairing code on your computer's screen. Nothing is recorded or saved.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AirBridge finds your computers and phones on this network and talks to them directly.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "AirBridge saves photos and videos you receive to your library when you ask it to.";
@@ -372,6 +625,7 @@
 				INFOPLIST_FILE = AirBridge/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AirBridge;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "To unlock your Android phone from here, after checking it is you.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Only to read the pairing code on your computer's screen. Nothing is recorded or saved.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AirBridge finds your computers and phones on this network and talks to them directly.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "AirBridge saves photos and videos you receive to your library when you ask it to.";
@@ -466,6 +720,198 @@
 			};
 			name = Release;
 		};
+		A1B2C3D40000000000000321 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Share.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7BTSHV79B5;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AirBridge;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AirBridge finds your computers and phones on this network and talks to them directly.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 3.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shazan.AirBridge.iOS.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A1B2C3D40000000000000322 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Share.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7BTSHV79B5;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AirBridge;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AirBridge finds your computers and phones on this network and talks to them directly.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 3.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shazan.AirBridge.iOS.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A1B2C3D40000000000000421 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Share.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7BTSHV79B5;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Keyboard/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AirBridge;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AirBridge finds your computers and phones on this network and talks to them directly.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 3.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shazan.AirBridge.iOS.Keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A1B2C3D40000000000000422 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Share.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7BTSHV79B5;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Keyboard/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AirBridge;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AirBridge finds your computers and phones on this network and talks to them directly.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 3.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shazan.AirBridge.iOS.Keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A1B2C3D40000000000000521 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Share.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7BTSHV79B5;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Broadcast/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AirBridge;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AirBridge finds your computers and phones on this network and talks to them directly.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 3.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shazan.AirBridge.iOS.Broadcast;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A1B2C3D40000000000000522 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Share.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7BTSHV79B5;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Broadcast/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = AirBridge;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "AirBridge finds your computers and phones on this network and talks to them directly.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 3.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shazan.AirBridge.iOS.Broadcast;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -492,6 +938,33 @@
 			buildConfigurations = (
 				A1B2C3D40000000000000121 /* Debug */,
 				A1B2C3D40000000000000122 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1B2C3D40000000000000320 /* Build configuration list for PBXNativeTarget "AirBridgeWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1B2C3D40000000000000321 /* Debug */,
+				A1B2C3D40000000000000322 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1B2C3D40000000000000420 /* Build configuration list for PBXNativeTarget "AirBridgeKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1B2C3D40000000000000421 /* Debug */,
+				A1B2C3D40000000000000422 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1B2C3D40000000000000520 /* Build configuration list for PBXNativeTarget "AirBridgeBroadcast" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1B2C3D40000000000000521 /* Debug */,
+				A1B2C3D40000000000000522 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

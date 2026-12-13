@@ -13,7 +13,14 @@ struct AirBridgeApp: App {
                 .environment(model)
                 .preferredColorScheme(.dark)
                 .onOpenURL { url in
-                    if url.scheme == "airbridge", url.host == "pair" { PeerManager.shared.pair(link: url) }
+                    guard url.scheme == "airbridge" else { return }
+                    let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+                    switch url.host {
+                    case "pair": PeerManager.shared.pair(link: url)
+                    case "send": ClipboardSync.shared.requestSend(to: q.first { $0.name == "to" }?.value)
+                    case "remote": if let id = q.first(where: { $0.name == "id" })?.value { model.openRemote = .device(id) }
+                    default: break
+                    }
                 }
         }
         .onChange(of: phase) { _, now in
@@ -22,7 +29,9 @@ struct AirBridgeApp: App {
                 PeerManager.shared.appBecameActive()
                 ClipboardSync.shared.appBecameActive()
                 model.loadReceived()
+                Surfaces.appActive(true)
             case .background:
+                Surfaces.appActive(false)
                 Background.keepAliveBriefly()
             default:
                 break
@@ -40,6 +49,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         SharedKeychain.moveToSharedGroup(service: "com.shazan.AirBridge.peers")
         ClipboardInbox.purgeOld()
         Outbox.purge()
+        #if DEBUG
+        if FakeBroadcast.runIfAsked() { return true }
+        #endif
+        Surfaces.start()
         if AppModel.shared.setupDone { Start.network() }
         return true
     }
@@ -57,6 +70,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     static func network() {
         guard !started else { return }
         started = true
+        RemoteHub.start()
         PeerManager.shared.start()
         ClipboardSync.shared.start()
         BatterySharer.shared.start()
