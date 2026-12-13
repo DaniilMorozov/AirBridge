@@ -54,6 +54,9 @@
     <string name="bubble_unlocked">Position entsperrt (60 s)</string>
     <string name="clip_auto">Kopiertes automatisch an meine Computer senden</string>
     <string name="clip_auto_sub">Alles, was du kopierst, während AirBridge im Hintergrund läuft, landet auf deinen Computern. Passwörter und als vertraulich markierter Text werden nie automatisch gesendet.</string>
+    <string name="clip_shots">Screenshots</string>
+    <string name="clip_shots_on">Kaum gemacht, schon auf deinen Computern zum Einfügen bereit</string>
+    <string name="clip_shots_off">Wähle einmal deinen Screenshots-Ordner. AirBridge liest nur diesen Ordner.</string>
     <string name="clip_needs_perm">Berechtigung erforderlich</string>
     <string name="clip_needs_perm_sub">Automatische Synchronisierung benötigt „Über anderen Apps einblenden“</string>
     <string name="clip_help">Kann etwas Kopiertes nicht automatisch gesendet werden, zeigt die Bubble einen Punkt. Tippe darauf, um es zu senden. Manche Smartphones lassen AirBridge Kopiervorgänge nur erkennen, wenn der optionale Dienst „Tippen &amp; Zwischenablage“ an ist. Falls die automatische Synchronisierung nicht funktioniert, erlaube AirBridge in den App-Berechtigungen „Pop-up-Fenster im Hintergrund anzeigen“.</string>
