@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Arrange Displays" Width="776" Height="700" MinWidth="560" MinHeight="420"
         Background="{StaticResource AB.Charcoal}" WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
-        FontFamily="Plus Jakarta Sans, Segoe UI Variable Text, Segoe UI" TextOptions.TextFormattingMode="Display"
+        FontFamily="Segoe UI Variable Text, Segoe UI" TextOptions.TextFormattingMode="Display"
         >
 
     <!-- No emoji icons: vector paths only. -->
@@ -212,7 +212,7 @@
     </Window.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <Grid Margin="22,14,22,20" MaxWidth="760">
+        <Grid Margin="22,14,22,20" MaxWidth="880">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -243,7 +243,7 @@
             <!-- Desktop layout -->
             <StackPanel Grid.Row="2">
                 <Border Background="{StaticResource Card}" CornerRadius="12" ClipToBounds="True">
-                    <Canvas x:Name="LayoutCanvas" Width="700" Height="272" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent"/>
+                    <Canvas x:Name="LayoutCanvas" Width="780" Height="272" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent"/>
                 </Border>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                            Text="Drag a device tile onto an edge of your desktop. Scroll over a tile to change how much of the edge it uses."/>

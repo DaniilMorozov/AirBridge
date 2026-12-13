@@ -94,8 +94,8 @@ internal static class Program
     private static void AckTimeout()
     {
         var e = new CaptureEscape(Edge.Right, 1000, 40, startMs: 10_000);
-        Check(!e.AckOverdue(10_600), "ack: 600 ms is still in time");
-        Check(e.AckOverdue(10_601), "ack: overdue after 600 ms");
+        Check(!e.AckOverdue(11_500), "ack: 1500 ms is still in time");
+        Check(e.AckOverdue(11_501), "ack: overdue after 1500 ms");
         Check(e.Ack(), "ack: first ack accepted");
         Check(!e.Ack(), "ack: duplicate ignored");
         Check(!e.AckOverdue(20_000), "ack: never overdue once acked");
@@ -111,6 +111,16 @@ internal static class Program
 
         var held = new CaptureEscape(Edge.Right, 1000, 40, 0);
         Check(!held.Move(-100, 0, buttonHeld: true), "no return while a remote button is held (drag)");
+
+        // A drag (a selection, a snip) that ran far past the edge leaves nothing behind: letting go is not a return,
+        // and the way back is a full push from the wall.
+        Check(!held.Move(-30, 0, buttonHeld: false), "after a drag: 30 px back is not a return");
+        Check(held.Move(-11, 0, buttonHeld: false), "after a drag: a full push back is");
+        var wall = new CaptureEscape(Edge.Right, 1000, 40, 0);
+        wall.Move(-30, 0, false);
+        wall.Move(5, 0, false);
+        Check(Near(wall.Depth, 5), "a move inward starts from the wall again");
+        Check(!wall.Move(-40, 0, false), "small moves at the wall don't add up to a return");
 
         // Depth saturates at the target extent: the way back is extent + slack, not the total distance pushed.
         var deep = new CaptureEscape(Edge.Left, 500, 40, 0);

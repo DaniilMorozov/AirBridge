@@ -31,6 +31,7 @@ namespace AirBridge
             if (e.Args.Contains("--decode-selftest")) { Environment.Exit(Input.WindowsDecodeSelfTest.Run()); return; }
             base.OnStartup(e);
             InstallExceptionHandlers();
+            UiKit.ScrollByWheelAmount();
             // The one-file download installs itself and starts the installed copy; Installed apps' Uninstall lands here too.
             if (AirBridge.Install.Handle(e.Args)) { Shutdown(); return; }
             try
@@ -94,6 +95,7 @@ namespace AirBridge
             try
             {
                 Interceptor = new InputInterceptor();
+                _ = System.Threading.Tasks.Task.Run(Input.WheelLines.Settle); // in case it was ended while another device scrolled here
                 Interceptor.Start();
             }
             catch (Exception ex) { Log.Error("Input interceptor failed to start", ex); }
@@ -228,6 +230,7 @@ namespace AirBridge
             try { AirBridge.AirWeb.AirWebHost.Stop(); } catch { }
             try { Peers?.Dispose(); } catch (Exception ex) { Log.Error("Network shutdown failed", ex); }
             try { Interceptor?.Stop(); } catch (Exception ex) { Log.Error("Interceptor stop failed", ex); }
+            if (Interceptor != null) Input.WheelLines.Settle();
             ClipboardMonitor?.Stop();
             _ipcCts.Cancel();
             _hiddenClipboardWindow?.Close();

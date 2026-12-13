@@ -3,7 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="Transparent" AllowDrop="True" Drop="Border_Drop">
     <!-- Laid out like the Mac's and Linux's panel: name and address, devices, four things to do, three tools, Settings. -->
-    <Grid Margin="14,12,14,10">
+    <Grid x:Name="Pages" Margin="14,12,14,10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="HomeColumn" Width="*"/>
+            <ColumnDefinition x:Name="SettingsColumn" Width="0"/>
+        </Grid.ColumnDefinitions>
         <StackPanel x:Name="HomePage">
 
             <!-- header -->
@@ -229,7 +233,7 @@
         <!-- Settings: its own page, in three short tabs, so the panel always fits the screen -->
         <StackPanel x:Name="SettingsPanel" Visibility="Collapsed">
             <DockPanel Margin="-6,-4,0,8" LastChildFill="False">
-                <Button Style="{StaticResource AB.Button.Icon}" Content="&#xE72B;" FontSize="13" Width="30" Height="30" MinHeight="30" Click="SettingsToggle_Click"
+                <Button x:Name="BackButton" Style="{StaticResource AB.Button.Icon}" Content="&#xE72B;" FontSize="13" Width="30" Height="30" MinHeight="30" Click="SettingsToggle_Click"
                         ToolTip="Back" AutomationProperties.Name="Back"/>
                 <TextBlock Style="{StaticResource AB.Text}" Text="Settings" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,0,0"/>
             </DockPanel>

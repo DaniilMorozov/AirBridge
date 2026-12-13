@@ -30,6 +30,7 @@ namespace AirBridge
         private int _offset; // 0 = today / this week, -1 = the one before…
         private string? _device; // null = all devices
         private bool _pending;
+        private StackPanel _left = new(), _right = new();
 
         private static Brush Res(string key, Brush fallback) => Application.Current?.TryFindResource(key) as Brush ?? fallback;
         private static Brush Muted => Res("AB.MutedForeground", Brushes.Gray);
@@ -57,16 +58,15 @@ namespace AirBridge
         private ScreenTimeWindow()
         {
             Title = "Screen Time";
-            Width = 760; Height = 760; MinWidth = 560; MinHeight = 480;
-            Background = Res("AB.Background", Brushes.Black);
-            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            MinWidth = 720; MinHeight = 420;
             UiKit.Dark(this);
+            UiKit.Standard(this);
 
             _dayBtn = Seg("Day", () => { _week = false; _offset = 0; Rebuild(); });
             _weekBtn = Seg("Week", () => { _week = true; _offset = 0; Rebuild(); });
             _earlier = Step("", "Earlier", () => { _offset--; Rebuild(); });
             _later = Step("", "Later", () => { if (_offset < 0) { _offset++; Rebuild(); } });
-            var today = new Button { Content = _dateLabel, Background = Brushes.Transparent, BorderThickness = new Thickness(0), MinWidth = 90, Cursor = Cursors.Hand, ToolTip = "Back to today", Focusable = true };
+            var today = new Button { Content = _dateLabel, Background = Brushes.Transparent, BorderThickness = new Thickness(0), MinWidth = 90, Cursor = Cursors.Hand, ToolTip = "Back to today", Focusable = true, Template = SegTemplate, Padding = new Thickness(0, 4, 0, 5) };
             today.Click += (_, _) => { _offset = 0; Rebuild(); };
 
             var title = new StackPanel();
@@ -109,7 +109,7 @@ namespace AirBridge
         private static Border Pill(UIElement child) => new()
         {
             Child = child, CornerRadius = new CornerRadius(16), Padding = new Thickness(3),
-            Background = Res("AB.Muted", Brushes.DimGray), BorderBrush = Hairline, BorderThickness = new Thickness(1),
+            Background = Res("AB.Fill", Brushes.DimGray), BorderBrush = Hairline, BorderThickness = new Thickness(1),
         };
 
         private static Button Seg(string label, Action onClick)
@@ -127,6 +127,7 @@ namespace AirBridge
                 Content = new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 10, Foreground = Muted },
                 Width = 28, Height = 26, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, ToolTip = label,
             };
+            b.Template = SegTemplate;
             System.Windows.Automation.AutomationProperties.SetName(b, label);
             b.Click += (_, _) => onClick();
             return b;
@@ -150,6 +151,7 @@ namespace AirBridge
             bd.SetBinding(Border.PaddingProperty, new System.Windows.Data.Binding("Padding") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
             var cp = new FrameworkElementFactory(typeof(ContentPresenter));
             cp.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            cp.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
             bd.AppendChild(cp);
             t.VisualTree = bd;
             return t;
@@ -179,8 +181,18 @@ namespace AirBridge
             if (board.Devices.Count > 1) _body.Children.Add(DevicePicker(board));
 
             IEnumerable<string>? ids = _device == null ? null : new[] { _device };
+            _left = new StackPanel();
+            _right = new StackPanel();
             if (_week) WeekView(board, end, ids); else DayView(board, end, ids);
-            _body.Children.Add(DevicesCard(board, end));
+            _left.Children.Add(DevicesCard(board, end));
+            var columns = new Grid();
+            columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
+            columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
+            columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            Grid.SetColumn(_right, 2);
+            columns.Children.Add(_left);
+            columns.Children.Add(_right);
+            _body.Children.Add(columns);
             var foot = Txt("Counted on your own devices. Nothing leaves them.", 11.5, Muted);
             foot.Margin = new Thickness(2, 6, 0, 0);
             _body.Children.Add(foot);
@@ -188,7 +200,7 @@ namespace AirBridge
 
         private static Border Card(UIElement child) => new()
         {
-            Child = child, Background = Res("AB.Muted", Brushes.DimGray), BorderBrush = Hairline, BorderThickness = new Thickness(1),
+            Child = child, Background = Res("AB.Fill", Brushes.DimGray), BorderBrush = Hairline, BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(16), Padding = new Thickness(18, 16, 18, 16), Margin = new Thickness(0, 0, 0, 12),
         };
 
@@ -219,7 +231,7 @@ namespace AirBridge
             {
                 Child = Txt(title, 12, on ? Res("AB.Background", Brushes.Black) : Muted, on ? FontWeights.SemiBold : FontWeights.Normal),
                 CornerRadius = new CornerRadius(14), Padding = new Thickness(12, 5, 12, 6), Margin = new Thickness(0, 0, 6, 6),
-                Background = on ? Fg : Res("AB.Muted", Brushes.DimGray), BorderBrush = Hairline, BorderThickness = new Thickness(on ? 0 : 1), Cursor = Cursors.Hand,
+                Background = on ? Fg : Res("AB.Fill", Brushes.DimGray), BorderBrush = Hairline, BorderThickness = new Thickness(on ? 0 : 1), Cursor = Cursors.Hand,
             };
             System.Windows.Automation.AutomationProperties.SetName(chip, title);
             chip.MouseLeftButtonUp += (_, _) => { _device = id; Rebuild(); };
@@ -237,8 +249,8 @@ namespace AirBridge
             if (extras.Count > 0) top.Children.Add(Txt(string.Join(" · ", extras), 12.5, Muted));
             var labels = Enumerable.Range(0, 24).Select(h => h % 6 == 0 ? (h == 0 ? "12 AM" : h == 6 ? "6 AM" : h == 12 ? "12 PM" : "6 PM") : "").ToArray();
             if (d.HasHours) top.Children.Add(Bars(d.Hours.Select(x => (double)x).ToArray(), labels, 3600, i => $"{(i % 12 == 0 ? 12 : i % 12)} {(i < 12 ? "AM" : "PM")}: {ScreenTimeText.Duration(d.Hours[i])}"));
-            _body.Children.Add(Card(top));
-            _body.Children.Add(AppsCard(d.Apps));
+            _left.Children.Add(Card(top));
+            _right.Children.Add(AppsCard(d.Apps));
         }
 
         private void WeekView(ScreenTimeBoard board, DateTime end, IEnumerable<string>? ids)
@@ -252,7 +264,7 @@ namespace AirBridge
             var labels = week.Select(x => DateTime.ParseExact(x.Day, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture).ToString("ddd")).ToArray();
             double max = Math.Max(3600, week.Max(x => x.Seconds));
             top.Children.Add(Bars(week.Select(x => (double)x.Seconds).ToArray(), labels, max, i => $"{labels[i]}: {ScreenTimeText.Duration(week[i].Seconds)}"));
-            _body.Children.Add(Card(top));
+            _left.Children.Add(Card(top));
             var apps = new Dictionary<string, ScreenTimeBoard.AppUse>();
             foreach (var (day, _) in week)
                 foreach (var a in board.Day(day, ids).Apps)
@@ -260,7 +272,7 @@ namespace AirBridge
                     if (!apps.TryGetValue(a.Id, out var have)) apps[a.Id] = have = new ScreenTimeBoard.AppUse { Id = a.Id, Name = a.Name };
                     have.Seconds += a.Seconds;
                 }
-            _body.Children.Add(AppsCard(apps.Values.OrderByDescending(a => a.Seconds).ToList()));
+            _right.Children.Add(AppsCard(apps.Values.OrderByDescending(a => a.Seconds).ToList()));
         }
 
         /// <summary>Bars with a label row; <paramref name="scale"/> = the value of a full-height bar.</summary>
