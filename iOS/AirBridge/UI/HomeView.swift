@@ -13,6 +13,8 @@ struct HomeView: View {
     @State private var fixedTarget: String?
     @State private var remote: RemoteTarget?
     @State private var unlock = FaceUnlock.shared
+    @State private var airWeb = UserDefaults.standard.bool(forKey: "AirBridgeAirWeb") // test hook: -AirBridgeAirWeb YES
+    @State private var web = AirWebSession.shared
 
     private var connected: [PeerInfo] { model.readyPeers }
     private var fileTargets: [PeerInfo] { connected.filter { $0.caps.contains("xfer") } }
@@ -24,6 +26,7 @@ struct HomeView: View {
                     header
                     quickActions
                     devicesSection
+                    airWebLink
                     if !model.devices.isEmpty { screenTimeLink }
                     if !model.hosts.isEmpty { nearbySection }
                     Button { pairing = true } label: { Label("Add a device", systemImage: "plus") }
@@ -37,6 +40,7 @@ struct HomeView: View {
             .navigationTitle("AirBridge")
             .toolbarTitleDisplayMode(.inlineLarge)
         }
+        .sheet(isPresented: $airWeb) { AirWebView() }
         .sheet(isPresented: $pairing) { PairSheet().presentationBackground(.ultraThinMaterial) }
         .fullScreenCover(item: $remote) { r in RemoteView(peer: r.peer, mode: r.mode) }
         .onChange(of: model.openRemote) { _, _ in serveRemote() }
@@ -131,6 +135,25 @@ struct HomeView: View {
             }
             ForEach(model.devices) { d in deviceRow(d) }
         }
+    }
+
+    /// Works without any paired device: the other side only needs a browser.
+    private var airWebLink: some View {
+        Button { airWeb = true } label: {
+            Card(padding: 14) {
+                HStack(spacing: 14) {
+                    Image(systemName: "qrcode").font(.system(size: 20, weight: .light)).foregroundStyle(Ink.text).frame(width: 34)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("AirWeb").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
+                        Text(!web.running ? "Swap files with any browser on this Wi-Fi" : web.peers.isEmpty ? "On, nobody connected yet" : web.peers.count == 1 ? "On, 1 device connected" : "On, \(web.peers.count) devices connected")
+                            .font(.system(size: 13)).foregroundStyle(Ink.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Ink.tertiary)
+                }
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private var screenTimeLink: some View {
