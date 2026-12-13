@@ -28,7 +28,7 @@ struct AirWebView: View {
                         }
                     }
                     Button { session.end(); dismiss() } label: { Text(tr("Stop AirWeb")) }.buttonStyle(PillButtonStyle(filled: false))
-                    Text("Keep AirBridge open while others are sending or getting files: iOS pauses it soon after you leave. The same link works again when you come back.")
+                    Text(tr("Keep AirBridge open while others are sending or getting files: iOS pauses it soon after you leave. The same link works again when you come back."))
                         .font(.system(size: 12)).foregroundStyle(Ink.tertiary).fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 18)
@@ -62,7 +62,7 @@ struct AirWebView: View {
         .confirmationDialog(tr("Make a new link?"), isPresented: $confirmNewLink, titleVisibility: .visible) {
             Button(tr("New link")) { session.newLink(); short = nil }
         } message: {
-            Text("The old link and QR code stop working for anyone new. Pages that are already open show a message with the new one.")
+            Text(tr("The old link and QR code stop working for anyone new. Pages that are already open will show a message with the new link."))
         }
     }
 
@@ -72,7 +72,7 @@ struct AirWebView: View {
         if session.failed {
             problem("exclamationmark.triangle", tr("Couldn't start AirWeb"), "Try again in a moment.", tr("Try again")) { session.startServer() }
         } else if session.address == nil {
-            problem("wifi.slash", tr("Join a Wi-Fi network"), "Connect this iPhone to Wi-Fi, or turn on its Personal Hotspot. The others have to be on the same network.", nil) {}
+            problem("wifi.slash", tr("Join a Wi-Fi network"), tr("Connect this iPhone to Wi-Fi, or turn on its Personal Hotspot. The others have to be on the same network."), nil) {}
         } else if let link = session.link {
             Card(padding: 18) {
                 VStack(spacing: 14) {
@@ -82,7 +82,7 @@ struct AirWebView: View {
                             .frame(maxWidth: 250)
                             .accessibilityElement().accessibilityLabel(tr("QR code for the AirWeb link"))
                     }
-                    Text("Scan this with a camera and open the link. Everyone who joins shares the same files.")
+                    Text(tr("Scan or open this on a phone or computer on the same Wi-Fi. No app needed."))
                         .font(.system(size: 14)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
                         small(copied ? tr("Copied") : tr("Copy link"), copied ? "checkmark" : "link") {
@@ -151,7 +151,7 @@ struct AirWebView: View {
             Card(padding: 14) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(names.isEmpty ? tr("No one yet") : names.count == 1 ? "1 device" : tr("{0} devices", names.count)).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
-                    Text(names.isEmpty ? "Everyone who joins sees the same files, and can add and download." : names.prefix(4).joined(separator: " · ") + (names.count > 4 ? " · +\(names.count - 4)" : ""))
+                    Text(names.isEmpty ? tr("Everyone who joins sees the same files and can add or download.") : names.prefix(4).joined(separator: " · ") + (names.count > 4 ? " · +\(names.count - 4)" : ""))
                         .font(.system(size: 13)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -160,7 +160,7 @@ struct AirWebView: View {
 
     private func mine(_ now: Date) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Eyebrow(text: "Shared by this iPhone")
+            Eyebrow(text: tr("Shared by this iPhone"))
             ForEach(session.offered) { f in
                 row("doc", f.name, [f.size >= 0 ? bytes(f.size) : nil, f.downloads > 0 ? tr("Downloaded") : nil, airWebAgo(f.added, now: now)]) {
                     cross(tr("Remove {0}", f.name)) { session.remove(f.id) }

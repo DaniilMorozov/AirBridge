@@ -56,7 +56,7 @@ struct BackTapGuide: View {
         } else if shortcutRan {
             badge("exclamationmark.circle", "Set up, but the last send didn't go through")
         } else {
-            badge("circle.dashed", "Not set up yet")
+            badge("circle.dashed", tr("Not set up yet"))
         }
     }
 

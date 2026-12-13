@@ -131,7 +131,7 @@ import UniformTypeIdentifiers
         let h = ClipboardSync.hash(data)
         if !manual && (h == lastReceivedHash || h == lastSentHash) { return }
         guard data.count <= Proto.clipImageMaxBytes else {
-            AppModel.shared.notice("That image is too big to sync (over 25 MB)")
+            AppModel.shared.notice(tr("That image is too big to sync (over 25 MB)"))
             return
         }
         let targets = PeerManager.shared.peers().filter { $0.caps.contains("clip_media") && (only == nil || only == $0.id) }
@@ -209,7 +209,7 @@ import UniformTypeIdentifiers
         guard !kept.isEmpty else { return }
         UserDefaults.standard.set(kept.map(\.lastPathComponent), forKey: Self.lateFilesKey)
         let picture = kept.count == 1 && UTType(filenameExtension: kept[0].pathExtension)?.conforms(to: .image) == true
-        LocalAlerts.post(id: "clip", title: picture ? "Picture copied on another device" : "Files copied on another device",
+        LocalAlerts.post(id: "clip", title: picture ? tr("Picture copied on another device") : tr("Files copied on another device"),
                          body: tr("Open AirBridge, then paste it anywhere."), thread: "clip", sound: false)
     }
 
@@ -246,7 +246,7 @@ import UniformTypeIdentifiers
 nonisolated enum ClipboardInbox {
     static var root: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent(tr("Clipboard"), isDirectory: true)
+            .appendingPathComponent("Clipboard", isDirectory: true)
     }
     static var directory: URL { root.appendingPathComponent("in", isDirectory: true) }
     static var outbox: URL { root.appendingPathComponent("out", isDirectory: true) }

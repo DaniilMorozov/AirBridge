@@ -53,7 +53,7 @@ struct SettingsView: View {
                 Section {
                     Toggle(tr("Reach this iPhone when AirBridge is closed"), isOn: $wake)
                 } header: { Text(tr("In the background")) } footer: {
-                    Text("Your computers signal over Bluetooth when something is waiting, and AirBridge wakes for a few seconds to collect it: what you copied, new notifications, files. Needs Bluetooth on both. If you swipe AirBridge away in the app switcher, iOS stops this until you open it again.")
+                    Text(tr("Your computers signal over Bluetooth when something is waiting, and AirBridge wakes for a few seconds to collect it: what you copied, new notifications, files. Needs Bluetooth on both. If you swipe AirBridge away in the app switcher, iOS stops this until you open it again."))
                 }
                 .onChange(of: wake) { _, _ in WakeLink.shared.refresh() }
 
@@ -90,7 +90,7 @@ struct SettingsView: View {
                             }
                         }
                     } header: { Text(tr("Muted apps")) } footer: {
-                        Text("Hidden on this iPhone only. Press and hold a notification to mute its app.")
+                        Text(tr("Hidden on this iPhone only. Press and hold a notification to mute its app."))
                     }
                 }
 
@@ -137,7 +137,7 @@ struct KeyboardGuide: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Paste what your computer copied into any app, and send what you copied here, without opening AirBridge.")
+                Text(tr("Paste what your computer copied into any app, and send what you copied here, without opening AirBridge."))
                     .font(.system(size: 16)).foregroundStyle(Ink.text)
                 Card {
                     VStack(alignment: .leading, spacing: 14) {

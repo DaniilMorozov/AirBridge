@@ -460,7 +460,7 @@ nonisolated final class OutgoingTransfer: @unchecked Sendable {
                     guard let self else { return }
                     self.queue.async {
                         self.inFlight -= 1
-                        if !ok { self.finish(.failed("Connection lost"), notifyPeer: nil) } else { self.pump() }
+                        if !ok { self.finish(.failed(tr("The connection stopped")), notifyPeer: nil) } else { self.pump() }
                     }
                 }
                 pump()

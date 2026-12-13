@@ -382,7 +382,7 @@ nonisolated final class Session: @unchecked Sendable {
         case (.client, .awaitingHello, "hello"):
             guard acceptHello(msg) else { return }
             if let expected = expectedPeerId, expected != peerId {
-                finishClient(.badHost("A different device answered at that address"))
+                finishClient(.badHost(tr("A different device answered at that address")))
                 return
             }
             let hostKnowsUs = msg.bool("paired") ?? false

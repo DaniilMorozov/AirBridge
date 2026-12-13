@@ -42,14 +42,14 @@ struct SetupView: View {
 
     private var welcome: some View {
         page(symbol: "point.3.connected.trianglepath.dotted", title: tr("AirBridge on your iPhone"),
-             text: "Send your clipboard, photos and files to your Mac, Windows PC, Linux computer and Android phone, and see their notifications and calls here. Everything stays on your network, encrypted end to end.") {
+             text: tr("Send your clipboard, photos and files to your Mac, Windows PC, Linux computer and Android phone, and see their notifications and calls here. Everything stays on your network, encrypted end to end.")) {
             Button(tr("Get started")) { step = 1 }.buttonStyle(PillButtonStyle())
         }
     }
 
     private var naming: some View {
         page(symbol: "iphone", title: tr("Name this iPhone"),
-             text: "Your other devices show this name. iOS doesn't tell apps the name you gave your phone, so type it once here.") {
+             text: tr("Your other devices show this name.")) {
             VStack(spacing: 14) {
                 TextField("e.g. Asha's iPhone", text: $name)
                     .font(.system(size: 17))
@@ -65,7 +65,7 @@ struct SetupView: View {
 
     private var network: some View {
         page(symbol: "wifi", title: tr("Find your devices"),
-             text: "AirBridge talks to your devices directly over this Wi-Fi, never through a server. iOS will ask to let AirBridge find devices on your local network: choose Allow.") {
+             text: tr("AirBridge talks to your devices directly over this Wi-Fi, never through a server. iOS will ask to let AirBridge find devices on your local network: choose Allow.")) {
             Button(tr("Continue")) {
                 Start.network()
                 step = 3
@@ -76,7 +76,7 @@ struct SetupView: View {
 
     private var alerts: some View {
         page(symbol: "bell.badge", title: tr("Notifications"),
-             text: "Get a banner when a file arrives, and see your Android phone's calls and notifications. You can turn each of these off later.") {
+             text: tr("Get a banner when a file arrives, and see your Android phone's calls and notifications. You can turn each of these off later.")) {
             VStack(spacing: 10) {
                 Button(tr("Allow notifications")) {
                     Task {
@@ -107,7 +107,7 @@ struct SetupView: View {
     private var backTap: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(tr("Double-tap the back to send")).font(.system(size: 30, weight: .bold)).foregroundStyle(Ink.text)
-            Text("Copy, tap the back of your iPhone twice, and it's on your computer.")
+            Text(tr("Copy, tap the back of your iPhone twice, and it's on your computer."))
                 .font(.system(size: 16)).foregroundStyle(Ink.secondary)
             ScrollView { BackTapGuide(compact: true) }.scrollIndicators(.hidden)
             Button(model.sendRun?.ok == true ? tr("Continue") : tr("Skip for now")) { step = 6 }
@@ -135,7 +135,7 @@ struct SetupView: View {
 
     private var pair: some View {
         page(symbol: "qrcode.viewfinder", title: tr("Pair a device"),
-             text: "Open AirBridge on your computer or Android phone. Scan its pairing code, or pick it from the devices nearby.") {
+             text: tr("Open AirBridge on your computer or Android phone. Scan its pairing code, or pick it from the devices nearby.")) {
             VStack(spacing: 10) {
                 if !model.devices.isEmpty {
                     Card(padding: 12) {

@@ -160,7 +160,7 @@ struct KeyboardView: View {
         if !state.fullAccess {
             message("Turn on Allow Full Access to show what your devices copied", "Settings › General › Keyboard › Keyboards › AirBridge. This keyboard only ever sends your clipboard, when you press Send.")
         } else if state.glance.clips.isEmpty {
-            message("Nothing copied yet", "Text you copy on your other devices shows here, ready to insert.")
+            message(tr("Nothing copied yet"), tr("Text you copy on your other devices shows here, ready to insert."))
         } else {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
