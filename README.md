@@ -79,6 +79,9 @@ the computers adds up on one page, in a Mac widget, and on the Linux desktop.
 
 **Look inside a file.** On Windows, select a file in Explorer and press Space, as on a Mac.
 
+**Your language.** English, German, French, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati and Kannada, picked in AirBridge's
+Settings on every device.
+
 **Updates.** A new version says so in a small card in the app. One click installs it (Android, Windows, Mac and Linux).
 
 **AirWeb.** Show a QR code and anyone on the same Wi-Fi can swap files with you from a browser. Nothing to install on

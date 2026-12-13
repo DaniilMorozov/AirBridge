@@ -20,12 +20,16 @@ A Mac asks for the Accessibility permission again after this update, and then no
   keyboard, and a guide on the phone shows every key the first time.
 - **A ring of devices.** Mac, PC, phone, and on into the Mac from its other side. Nothing to set up on the phone. Linux joins in.
 - **Any hand, any device.** Point with the phone's trackpad and type on the PC, both on your Mac, at the same time.
+- **Your language.** AirBridge in German, French, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati and Kannada on every device.
+  Pick it in AirBridge's Settings; the rest of the system stays as it is.
+- **Linux has a new window.** Wide, with the devices on the left and everything else beside them. Drag a device to the edge
+  that leads to it, drop files on a small shelf, press Space in GNOME Files or Nemo to look inside a file.
 - **Updates from inside the app** on Android, Windows, Mac and Linux. Small card, one click, or not now.
 - **Android:** a Files tab with everything you received, and a glass tab bar.
 - **Screenshots** taken on the phone are ready to paste on your computers (pick the folder once in Settings).
-- **Windows:** another computer's screen is sharp and fills the window exactly. Big pictures show up in Win+V.
+- **Windows:** another computer's screen is sharp and fills the window exactly, on the Mac and Linux too. Big pictures show up in Win+V.
 - **Esc three times** leaves a full-screen view and gives you your keyboard and mouse back.
 - The pointer stays smooth while files are being sent.
 
-Not on Linux yet: lending its keyboard to another device, and looking inside a file with Space.
+A few rare error messages are still in English. On Wayland, Linux can't lend its keyboard to another device.
 The iPhone app has no updater: iOS doesn't allow it outside the App Store.

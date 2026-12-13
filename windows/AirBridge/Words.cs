@@ -10,8 +10,8 @@ using System.Windows.Markup;
 namespace AirBridge
 {
     /// <summary>
-    /// The app in the user's language. English is the key; the other languages come from i18n/*.json, the same lists for every system
-    /// (tools/i18n). What has no translation yet stays English.
+    /// The app in the user's language. English is the key; the other languages are in Words.json, made from i18n/*.json, the same
+    /// lists for every system (tools/i18n/build.py). What has no translation yet stays English.
     /// </summary>
     public static class Words
     {
@@ -51,8 +51,8 @@ namespace AirBridge
             var d = new Dictionary<string, string>();
             if (c != "en")
             {
-                using Stream? s = typeof(Words).Assembly.GetManifestResourceStream($"i18n/{c}.json");
-                if (s != null) d = JsonSerializer.Deserialize<Dictionary<string, string>>(s) ?? d;
+                using Stream? s = typeof(Words).Assembly.GetManifestResourceStream("Words.json");
+                if (s != null && JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(s)?.GetValueOrDefault(c) is { } l) d = l;
             }
             (_list, _loaded) = (d, c);
             return d;
@@ -69,15 +69,11 @@ namespace AirBridge
         private static string Find(string english)
         {
             var d = List();
-            if (d.Count == 0) return english;
-            if (d.TryGetValue(english, out var t)) return t;
-            // One translation for "this PC", "this Mac", "this computer", and with or without the dots of a menu.
-            string same = Regex.Replace(english, @"\b([Tt])his (PC|Mac|iPhone)\b", "$1his computer");
-            if (d.TryGetValue(same, out t)) return t;
-            foreach (string end in new[] { "…", "." })
-                if (same.EndsWith(end, StringComparison.Ordinal)) { if (d.TryGetValue(same[..^end.Length], out t)) return t + end; }
-                else if (d.TryGetValue(same + end, out t)) return t[..^Math.Min(t.Length, t.EndsWith(end) || t.EndsWith('।') ? 1 : 0)];
-            return english;
+            // One translation for "this PC" and "this Mac", for "Send Files…" and "Send files".
+            if (d.Count == 0 || !d.TryGetValue(Regex.Replace(english, @"\b([Tt])his (PC|Mac|iPhone)\b", "$1his computer").TrimEnd('.', '…').Trim().ToLowerInvariant(), out var t)) return english;
+            string bare = t.TrimEnd('.', '…', '।');
+            if (english.EndsWith('…')) return bare + "…";
+            return english.EndsWith('.') ? (t.Length > bare.Length && !t.EndsWith('…') ? t : bare + (Code is "hi" or "bn" ? "।" : ".")) : bare;
         }
     }
 

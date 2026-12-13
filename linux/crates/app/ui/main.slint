@@ -1004,9 +1004,9 @@ export component MainWindow inherits Window {
                                 spacing: 8px;
                                 alignment: start;
                                 Btn { label: W.t("Copy link"); clicked => { root.aw-copy(); } }
-                                if root.aw-short == "": Btn { label: W.t("Short link to type"); clicked => { root.aw-ask-short(); } }
                                 Btn { label: W.t("New link"); clicked => { root.aw-new-link(); } }
                             }
+                            if root.aw-short == "": HorizontalLayout { alignment: start; Btn { label: W.t("Short link to type"); clicked => { root.aw-ask-short(); } } }
                         }
                     }
                     if root.aw-running: Text { text: root.aw-who; color: Ink.secondary; font-size: 12.5px; wrap: word-wrap; }

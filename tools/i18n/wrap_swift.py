@@ -2,7 +2,7 @@
 """Puts tr(...) round the texts of i18n/keys.json in the Mac's and the iPhone's sources: tools/i18n/wrap_swift.py (safe to run again)."""
 import glob, io, json, re
 keys = set(json.load(io.open('i18n/keys.json', encoding='utf-8')))
-SKIP = re.compile(r'/Language/|/Tests/|Intents?\.swift|AppShortcut|LagProbe|MacUsageHistory|UpdateList|Protocol\.swift|MacInputSimulator|KeyMap|AirBridgeApp\+Debug|macOS/Widgets/|NotificationCenterAX')
+SKIP = re.compile(r'/Language/|/Tests/|Intents?\.swift|AppShortcut|LagProbe|MacUsageHistory|UpdateList|Protocol\.swift|MacInputSimulator|KeyMap|AirBridgeApp\+Debug|iOS/Widgets/|macOS/Widgets/|NotificationCenterAX')
 LINE = re.compile(r'case \w+ = "|NSLog|InputLog|\.log\(|^\s*//|case "|== "|!= "|forKey|UserDefaults|AppStorage|LocalizedStringResource|IntentDescription|hasPrefix|hasSuffix|contains\("|\["|static let [a-zA-Z]+ = "|Window\("|#Preview|@Parameter|Summary\(|AttributedString|identifier:|withIdentifier|userInfo|print\(|fatalError|replacingOccurrences|LAContext')
 def literal(s, i):
     j = i + 1; key = ''; args = []
