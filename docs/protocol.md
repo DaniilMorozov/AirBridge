@@ -506,8 +506,12 @@ controller→target {"t":"ctl_leave"}
 - Trackpad/direct mode: a `trackpad` controller sends `ptr_*`/`key`/`action` **without** `ctl_enter`;
   targets accept them from any ready session.
 
-Layouts (which peer sits on which edge, and the span of the edge) belong to each controller, at most one peer per edge.
-Putting a device on a taken edge swaps the two; a device never loses its place because of another.
+Layouts (which peer sits on which edge, and the span of the edge) belong to each controller.
+**Sharing an edge.** Any number of peers can share one edge; their spans never overlap. A peer that is put on an edge others are
+on shares it with them in equal parts (two: half each), in the order along the edge. Making one longer or shorter moves the
+border to the next one with it (none gets less than 10 %); moving one past the middle of another swaps the two; when one leaves,
+its neighbour takes its part. A device never loses its place because of another. On a target, the part of the entry edge that
+another device has leads to that device, the rest of it back where the pointer came from.
 
 When the **user** places a computer that has the cap `ctl_pass`, it is told, so both arrangements agree:
 
@@ -515,7 +519,7 @@ When the **user** places a computer that has the cap `ctl_pass`, it is told, so 
 {"t":"ctl_side","edge":"top","start":0.25,"end":0.75}
 ```
 
-`edge` is the edge of the **receiver** on which the sender now sits. The receiver places the sender there (same swap rule)
+`edge` is the edge of the **receiver** on which the sender now sits. The receiver places the sender there (same sharing rule). Without `start`/`end` (the sender has others on that edge too) a receiver that has it there already changes nothing
 and sends nothing back. Nothing is sent for a device that was only switched off.
 
 ### 8.2 Pointer
@@ -532,6 +536,10 @@ and sends nothing back. Nothing is sent for a device that was only switched off.
 - `ptr_scroll` values describe **content motion**: positive `dy` = content moves up, positive `dx` = content
   moves left. The controller converts its physical input using its own natural-scrolling preference; targets
   apply the values as-is and never invert again.
+- `ptr_scroll.ph` (optional, with `px:true`): where the fingers are. `"move"` = on the trackpad, `"end"` = they just lifted
+  (deltas may be 0), `"glide"` = the controller's own momentum afterwards. A phone scrolls with one continuous touch that goes
+  down past its tap distance, follows the deltas and lifts on `end`, so it glides by itself and ignores `glide`. Without `ph`
+  it lifts after 70 ms without news. A scroll must never reach the app as a tap.
 - `ptr_btn`: `b:0` is the primary button. Down/up are always paired by the controller. Drags are button-down +
   moves + button-up; the target must support real-time drag (Android: `StrokeDescription` with `willContinue`).
 - `ptr_click.n` is the click count **of this click** (like macOS `clickState`): a double tap arrives as `n:1`
@@ -627,11 +635,19 @@ Platform mapping (each implementation owns a complete table):
 
 ### 8.6 Control arbitration - who controls whom
 
-**Which device gets controlled** is decided on the controller: each outer edge of its screen layout has at most
-one assigned peer (Display Arrangement), each peer sits on at most one edge, and the controller's UI always
-shows the mapping ("Right edge → Pixel 9"). Pushing through an edge controls exactly that peer. Trackpad and
+**Which device gets controlled** is decided on the controller: each outer edge of its screen layout has its
+assigned peers, each with its own part of the edge (Display Arrangement), each peer sits on at most one edge, and the controller's UI always
+shows the mapping ("Right edge → Pixel 9"). Pushing through a part of an edge controls exactly that peer. Trackpad and
 mirror modes target the peer the user picked on the phone (a chooser appears when more than one desktop is
 connected; the last choice is remembered and shown on screen).
+
+**Any keyboard** (cap `kb_guest`, computers). When a pointer reaches a target **through** another computer (`ctl_enter.from`),
+the keyboard on that computer types on the target too, so a hand can use one device's trackpad and the other one's keys. The
+target tells it `{"t":"kb_here","on":true,"for":<holder id>}` when the pointer arrives and `{"t":"kb_here","on":false}` when it
+leaves. Meanwhile that computer sends its own key presses as ordinary `key`/`action` messages with `"for":<holder id>` and keeps
+them from itself; the target accepts them only from that computer and only while `for` holds the lease (anything else is
+answered with `kb_here` off). They never take or renew the lease. Using that computer's own mouse gives its keyboard back; when
+the holder's pointer moves again after 1.5 s of rest the target sends `on` once more. Esc three times ends it as well.
 
 **What a target does with competing input** - a target holds at most one **control lease**:
 
