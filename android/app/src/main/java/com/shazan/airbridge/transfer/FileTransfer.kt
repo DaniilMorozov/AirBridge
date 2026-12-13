@@ -540,7 +540,7 @@ class FileTransfer(private val s: Session) {
                 Saver.shareUri(ctx, t)?.let { clipItems.add(it to Saver.mimeFor(t.name, files[cur].mime)) }
             } else {
                 saved.add(Saver.publish(ctx, t))
-                Saver.shareUri(ctx, t)?.let { savedFiles.add(ReceivedFiles.Item(it, Saver.mimeFor(t.name, null))) }
+                Saver.shareUri(ctx, t)?.let { savedFiles.add(ReceivedFiles.Item(it, Saver.mimeFor(t.name, null))); ReceivedList.note(ctx, it, peerName) }
             }
             target = null
             cur++

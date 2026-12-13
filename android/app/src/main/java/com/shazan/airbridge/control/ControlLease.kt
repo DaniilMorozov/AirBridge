@@ -29,7 +29,7 @@ class ControlLease(
     var driving: String? = null
 
     sealed interface Decision {
-        /** Apply the input. [gained] = the lease was just taken (implicitly). */
+        /** Apply the input, whoever holds the lease. [gained] = the lease was just taken (implicitly). */
         data class Accept(val gained: Boolean) : Decision
         /**
          * Drop it. [busyTo] = send `ctl_busy` to this peer now (throttled), or null. [loop] = the sender
@@ -67,7 +67,8 @@ class ControlLease(
                 Decision.Accept(gained = true)
             }
             h == peer -> { lastInput = t; Decision.Accept(gained = false) }
-            else -> Decision.Drop(busyTo = throttleBusy(peer, t))
+            // §8.6 "Together": another device joins in. One hand points here, the other types there.
+            else -> { if (!explicit) lastInput = t; Decision.Accept(gained = false) }
         }
     }
 

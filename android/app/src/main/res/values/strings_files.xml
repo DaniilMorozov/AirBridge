@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files">Files</string>
+    <string name="files_received">Received</string>
+    <string name="files_empty">No files yet</string>
+    <string name="files_empty_sub">Files sent to this phone land here and in Downloads, in the folder AirBridge Transfers.</string>
+    <string name="files_from">From %1$s</string>
+    <string name="files_more">More for %1$s</string>
+    <string name="files_share">Share</string>
+    <string name="files_open_folder">Open the folder</string>
+    <string name="files_delete">Delete</string>
+    <string name="files_delete_q">Delete %1$s?</string>
+    <string name="files_delete_body">It is removed from this phone for good.</string>
+    <string name="files_delete_failed">It couldn\'t be deleted</string>
+</resources>

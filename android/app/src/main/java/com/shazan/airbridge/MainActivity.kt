@@ -35,6 +35,18 @@ fun isVpnActive(context: Context): Boolean {
 }
 /** An `airbridge://pair?...` link opened from another app (tapped link, shared QR text); consumed by [AirBridgeRoot]. */
 internal val pendingPairLink = mutableStateOf<String?>(null)
+/**
+ * After an update Android opens the app again with the link it was last opened by. One that has paired is used up and must not run
+ * again, or get in the way of a new one; one that failed or was cut off may be tapped again.
+ */
+internal object UsedPairLink {
+    private const val KEY = "LAST_PAIR_LINK"
+    private var running: String? = null
+    private fun prefs(c: Context) = c.getSharedPreferences("AirBridgePrefs", Context.MODE_PRIVATE)
+    fun was(c: Context, link: String) = prefs(c).getInt(KEY, 0) == link.hashCode()
+    fun started(link: String) { running = link }
+    fun paired(c: Context) { running?.let { prefs(c).edit().putInt(KEY, it.hashCode()).apply() }; running = null }
+}
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) { super.attachBaseContext(AppLanguage.wrap(newBase)) }
 
@@ -48,7 +60,7 @@ class MainActivity : ComponentActivity() {
         // A pairing link is one-shot: only a fresh launch carries it, and it is removed from the activity's intent so a
         // process restart, rotation or recreate never re-runs an old link (which would fail and drop the connection).
         if (savedInstanceState == null) {
-            intent?.dataString?.takeIf { it.startsWith("airbridge://") }?.let { pendingPairLink.value = it }
+            intent?.dataString?.takeIf { it.startsWith("airbridge://") && !UsedPairLink.was(this, it) }?.let { pendingPairLink.value = it }
         }
         intent?.data = null
         // Browse mDNS while visible (discovery list, QR address lookup); the service keeps its own reference.
@@ -65,7 +77,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.dataString?.takeIf { it.startsWith("airbridge://") }?.let { pendingPairLink.value = it }
+        intent.dataString?.takeIf { it.startsWith("airbridge://") && !UsedPairLink.was(this, it) }?.let { pendingPairLink.value = it }
         intent.data = null
         setIntent(intent)
     }

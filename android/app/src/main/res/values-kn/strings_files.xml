@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files">ಫೈಲ್‌ಗಳು</string>
+    <string name="files_received">ಬಂದವು</string>
+    <string name="files_empty">ಇನ್ನೂ ಫೈಲ್‌ಗಳಿಲ್ಲ</string>
+    <string name="files_empty_sub">ಈ ಫೋನ್‌ಗೆ ಕಳುಹಿಸಿದ ಫೈಲ್‌ಗಳು ಇಲ್ಲಿ ಮತ್ತು ಡೌನ್‌ಲೋಡ್‌ಗಳ AirBridge Transfers ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಬರುತ್ತವೆ.</string>
+    <string name="files_from">%1$s ಇಂದ</string>
+    <string name="files_more">%1$s ಗೆ ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು</string>
+    <string name="files_share">ಹಂಚಿಕೊಳ್ಳಿ</string>
+    <string name="files_open_folder">ಫೋಲ್ಡರ್ ತೆರೆಯಿರಿ</string>
+    <string name="files_delete">ಅಳಿಸಿ</string>
+    <string name="files_delete_q">%1$s ಅಳಿಸಬೇಕೇ?</string>
+    <string name="files_delete_body">ಇದು ಈ ಫೋನ್‌ನಿಂದ ಶಾಶ್ವತವಾಗಿ ತೆಗೆದುಹಾಕಲ್ಪಡುತ್ತದೆ.</string>
+    <string name="files_delete_failed">ಅಳಿಸಲು ಆಗಲಿಲ್ಲ</string>
+</resources>

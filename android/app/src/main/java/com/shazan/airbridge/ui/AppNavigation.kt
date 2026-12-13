@@ -6,7 +6,11 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -23,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,6 +50,7 @@ import com.shazan.airbridge.ui.common.granted
 import com.shazan.airbridge.ui.common.rememberResumeTick
 import com.shazan.airbridge.ui.common.toast
 import com.shazan.airbridge.ui.devices.DevicesScreen
+import com.shazan.airbridge.ui.files.FilesScreen
 import com.shazan.airbridge.ui.pairing.AddDeviceScreen
 import com.shazan.airbridge.ui.pairing.DigitsText
 import com.shazan.airbridge.ui.pairing.PairingDialog
@@ -56,7 +62,7 @@ import com.shazan.airbridge.ui.theme.AbTheme
 import com.shazan.airbridge.ui.theme.Dimens
 import kotlinx.coroutines.launch
 
-internal enum class Screen { DEVICES, ADD, SCANNER, SETTINGS, SETUP, AUTO_GUIDE, LINK_DEBUG }
+internal enum class Screen { DEVICES, FILES, ADD, SCANNER, SETTINGS, SETUP, AUTO_GUIDE, LINK_DEBUG }
 /** A finished pairing attempt that failed, shown until dismissed. */
 private data class PairError(val message: String)
 private fun pairFailText(ctx: Context, reason: String, name: String): String = when (reason) {
@@ -117,6 +123,7 @@ internal fun AirBridgeRoot() {
             when (e) {
                 is NetEvent.PairResult -> {
                     if (e.ok) {
+                        com.shazan.airbridge.UsedPairLink.paired(ctx)
                         pairError = null
                         screen = Screen.DEVICES
                         toast(ctx, ctx.getString(R.string.paired_with, e.peerName))
@@ -164,6 +171,7 @@ internal fun AirBridgeRoot() {
     LaunchedEffect(openedLink) {
         val raw = openedLink ?: return@LaunchedEffect
         pendingPairLink.value = null
+        com.shazan.airbridge.UsedPairLink.started(raw)
         handlePairLink(raw)
     }
 
@@ -211,10 +219,9 @@ internal fun AirBridgeRoot() {
         )
     }
 
-    when (screen) {
+    @Composable fun Current() = when (screen) {
         Screen.DEVICES -> DevicesScreen(
             paired = paired,
-            onOpenSettings = { screen = Screen.SETTINGS },
             onAddDevice = { screen = Screen.ADD },
             onForget = { peer ->
                 ConnectionHub.forget(peer.id)
@@ -225,7 +232,10 @@ internal fun AirBridgeRoot() {
             },
         )
 
+        Screen.FILES -> FilesScreen(onBack = { screen = Screen.DEVICES })
+
         Screen.SETTINGS -> SettingsScreen(
+            tab = paired.isNotEmpty(),
             onBack = { screen = if (paired.isEmpty()) Screen.ADD else Screen.DEVICES },
             onOpenLinkDebug = { screen = Screen.LINK_DEBUG },
             onOpenSetup = { screen = Screen.SETUP },
@@ -249,5 +259,13 @@ internal fun AirBridgeRoot() {
             onCancel = { screen = Screen.ADD },
             onPair = { raw -> handlePairLink(raw) },
         )
+    }
+
+    // Nothing paired yet = there is one thing to do, and no tabs to get lost in.
+    if (!hasTabs(screen) || paired.isEmpty()) { Current(); return }
+    val kept = rememberSaveableStateHolder()
+    Column {
+        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { kept.SaveableStateProvider(screen.name) { Current() } }
+        TabBar(screen) { screen = it }
     }
 }

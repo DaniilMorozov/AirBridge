@@ -62,6 +62,7 @@ class TargetController(internal val service: AccessibilityService) {
     /** The other edges, towards the next device: a firmer push than back where it came from. */
     private val edgePass = EdgeLeave(60f * density)
     private var passEdge: String? = null
+    private var toldShared = false
 
     private var btnDown = false
     private var downX = 0f
@@ -259,6 +260,11 @@ class TargetController(internal val service: AccessibilityService) {
             if (t - pointerAt > 1_500) guest?.let { tellGuest(it, true) }
             pointerAt = t
         }
+        if (controllerId != null && peerId != controllerId && !toldShared && (type == "ptr_move" || type == "ptr_abs")) {
+            // The holder reckons where its pointer is from its own moves; from now on that is wrong.
+            toldShared = true
+            controllerId?.let { PeerBus.send(it, JSONObject().put("t", TargetAck.ACK).put("shared", true)) }
+        }
         when (type) {
             "ptr_abs" -> absolute(peerId, num(msg, "x", 0.5f), num(msg, "y", 0.5f))
             "ptr_move" -> move(peerId, num(msg, "dx"), num(msg, "dy"))
@@ -428,15 +434,15 @@ class TargetController(internal val service: AccessibilityService) {
         if (prev != null) {
             // Pre-empted: an edge controller gets its entry edge + current rel; an implicit
             // (trackpad/mirror) holder never entered through an edge and gets a bare ctl_leave.
-            val msg = if (prev == controllerId) leaveMsg(entryEdge ?: "left", relAlong(entryEdge ?: "left"))
-            else JSONObject().put("t", "ctl_leave")
-            PeerBus.send(prev, msg)
+            // One that only points or mirrors goes on alongside.
+            if (prev == controllerId) PeerBus.send(prev, leaveMsg(entryEdge ?: "left", relAlong(entryEdge ?: "left")))
         }
         applyCarry(carry.onLeave(null)) // a new controller: any earlier carry is over
         releaseAll()
         main.removeCallbacks(idleHide)
         val edge = if (edgeIn in setOf("left", "right", "top", "bottom")) edgeIn else "left"
         controllerId = peerId
+        toldShared = false
         entryEdge = edge
         edgeLeave.entered(SystemClock.uptimeMillis())
         edgePass.entered(SystemClock.uptimeMillis())
