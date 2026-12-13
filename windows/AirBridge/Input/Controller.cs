@@ -85,7 +85,7 @@ namespace AirBridge.Input
         private volatile int _hookEvents;           // every mouse hook call; read by the idle watchdog
 
         // ---------- capture intent (hook thread) ----------
-        private const long ReturnCooldownMs = 700;
+        private const long ReturnCooldownMs = 250;
         private const long BusyCooldownMs = 2000;
         private const long DragQuietMs = 1000;
         private const long RawFreshMs = 250;
@@ -1106,7 +1106,7 @@ namespace AirBridge.Input
             ControlGate.Shared.EndControlling(p.PeerId);
             long now = Environment.TickCount64;
             _noCaptureUntil[(int)p.PcEdge] = now + ReturnCooldownMs; // no bounce
-            if (why.Refuses()) _refused.Refuse(p.PeerId, now);
+            if (why.Refuses()) _refused.Refuse(p.PeerId, now, why == CaptureEnd.NoAck ? RefusalList.SlowMs : RefusalList.RefuseMs);
             Unpin();
 
             for (int id = 0; id < 512; id++)
@@ -1221,6 +1221,7 @@ namespace AirBridge.Input
             switch (ev.Kind)
             {
                 case K.Enter:
+                    AirBridge.Net.Log.Info($"pointer: crossing to {ControlState.NameOf(ev.Peer!)}");
                     _peer = ev.Peer;
                     _anchorX = ev.I; _anchorY = ev.J;
                     _watchdogMisses = 0;
@@ -1244,6 +1245,7 @@ namespace AirBridge.Input
                 case K.Hop:
                     if (_peer == null) return;
                     if (ev.I != 0) { Flush(); Send(_peer, Msg.Of("ctl_leave")); }
+                    AirBridge.Net.Log.Info($"pointer: from {ControlState.NameOf(_peer)} on to {ControlState.NameOf(ev.Peer!)}");
                     _peer = ev.Peer;
                     _pdx = _pdy = _sdx = _sdy = 0;
                     _pendingMove = _pendingScroll = false;
@@ -1265,6 +1267,7 @@ namespace AirBridge.Input
                 case K.Acked:
                     if (_peer == null || _peer != ev.Peer) return;
                     _acked = true;
+                    if (Now - _enterMs > 300) AirBridge.Net.Log.Info($"pointer: it took {Now - _enterMs:0} ms to answer");
                     // Hand-off: the target's cursor is up, now ours disappears; only then jump it to the monitor centre.
                     CursorHider.Hide();
                     _anchorX = ev.I; _anchorY = ev.J;
@@ -1301,6 +1304,7 @@ namespace AirBridge.Input
                     break;
 
                 case K.Leave:
+                    AirBridge.Net.Log.Info($"pointer: back from {ControlState.NameOf(ev.Peer ?? "")} ({(CaptureEnd)ev.I}{(ev.F ? ", we ended it" : ", it let go")})");
                     _senderCarrying = false;
                     if (ev.F && ev.Peer != null) Send(ev.Peer, Msg.Of("ctl_leave"));
                     if (_peer == ev.Peer) { _peer = null; _acked = false; ControlState.SetControlling(null); }

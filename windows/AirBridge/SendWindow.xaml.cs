@@ -32,6 +32,7 @@ namespace AirBridge
         {
             InitializeComponent();
             UiKit.Dark(this);
+            UiKit.Standard(this, 640, 440);
             UiKit.Glass(this);
             _files = paths.Where(File.Exists).ToArray();
             int folders = paths.Count(Directory.Exists);

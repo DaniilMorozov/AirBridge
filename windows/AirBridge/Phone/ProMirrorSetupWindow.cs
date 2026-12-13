@@ -40,7 +40,8 @@ namespace AirBridge.Phone
         {
             _peer = peer; _name = name; _ip = ip;
             Title = "Set Up Pro Mirroring";
-            Width = 480; SizeToContent = SizeToContent.Height;
+            Width = 640; SizeToContent = SizeToContent.Height; MaxHeight = SystemParameters.WorkArea.Height - 24;
+            UiKit.Dark(this);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ResizeMode = ResizeMode.NoResize;
             Background = new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1E));

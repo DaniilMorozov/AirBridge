@@ -1,8 +1,9 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -17,6 +18,53 @@ namespace AirBridge
         [DllImport("dwmapi.dll")] private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
         [StructLayout(LayoutKind.Sequential)] private struct Margins { public int Left, Right, Top, Bottom; }
         [DllImport("kernel32.dll")] private static extern bool SetProcessWorkingSetSize(IntPtr process, IntPtr min, IntPtr max);
+
+        /// <summary>
+        /// Scrolls by how much the wheel really turned. WPF moves a fixed three lines per wheel message whatever its size, and a
+        /// trackpad (this PC's own, or a Mac's through AirBridge) sends many small ones: everything flew past.
+        /// </summary>
+        public static void ScrollByWheelAmount() =>
+            EventManager.RegisterClassHandler(typeof(ScrollViewer), UIElement.MouseWheelEvent, new System.Windows.Input.MouseWheelEventHandler(OnWheel));
+
+        private static ScrollViewer? _wheelList;
+        private static double _wheelRest;
+
+        private static void OnWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+        {
+            var v = (ScrollViewer)sender;
+            if (e.Handled) return;
+            e.Handled = true;
+            if (v.ScrollableHeight <= 0)
+            {
+                // Nothing to scroll in here: whatever it sits in may have.
+                if (VisualTreeHelper.GetParent(v) is UIElement parent)
+                    parent.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = UIElement.MouseWheelEvent, Source = v });
+                return;
+            }
+            int lines = SystemParameters.WheelScrollLines;
+            double notches = e.Delta / 120.0;
+            if (lines < 0) { v.ScrollToVerticalOffset(v.VerticalOffset - notches * v.ViewportHeight); return; } // "one screen at a time"
+            if (!v.CanContentScroll) { v.ScrollToVerticalOffset(v.VerticalOffset - notches * lines * 16); return; }
+            // A list scrolls by whole rows: small turns add up until they make one.
+            if (_wheelList != v) { _wheelList = v; _wheelRest = 0; }
+            _wheelRest += notches * lines;
+            double rows = Math.Truncate(_wheelRest);
+            _wheelRest -= rows;
+            if (rows != 0) v.ScrollToVerticalOffset(v.VerticalOffset - rows);
+        }
+
+        /// <summary>The shape of AirBridge's windows: landscape, and never larger than the screen has room for.</summary>
+        public static void Standard(Window w, double width = 900, double height = 560)
+        {
+            var area = SystemParameters.WorkArea;
+            w.MinWidth = Math.Min(w.MinWidth, area.Width - 24);
+            w.MinHeight = Math.Min(w.MinHeight, area.Height - 24);
+            w.Width = Math.Min(width, area.Width - 24);
+            w.Height = Math.Min(height, area.Height - 24);
+            w.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            w.Background = (Brush)Application.Current.FindResource("AB.Charcoal");
+            w.UseLayoutRounding = true;
+        }
 
         /// <summary>
         /// A normal, resizable window with a dark native title bar (Windows 10 1809+ / 11): cheap to draw, unlike a

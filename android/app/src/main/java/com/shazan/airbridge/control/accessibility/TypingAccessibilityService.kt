@@ -33,6 +33,11 @@ class TypingAccessibilityService : AccessibilityService() {
         /** [isRunning] as a flow, for the UI. */
         val runningFlow: StateFlow<Boolean> = _runningFlow
 
+        /** Whether the on-screen keyboard is open (false when the service is off: not known). Main thread. */
+        fun keyboardShown(): Boolean = try {
+            running?.windows?.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD } == true
+        } catch (_: Exception) { false }
+
         /** Switches this service off (Android offers no way to switch it back on): used around payment apps. False if it isn't connected. */
         fun turnOff(): Boolean {
             val s = running ?: return false

@@ -14,13 +14,9 @@ namespace AirBridge
         public MainWindow()
         {
             Title = "AirBridge";
-            Width = 400;
-            Height = Math.Min(640, SystemParameters.WorkArea.Height - 16);
-            MinWidth = 372;
+            MinWidth = 700;
             MinHeight = 420;
-            WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            UseLayoutRounding = true;
-            Background = (Brush)Application.Current.FindResource("AB.Charcoal");
+            UiKit.Standard(this);
             UiKit.Dark(this);
             UiKit.Glass(this);
             var content = new TrayPopupControl { Embedded = true };

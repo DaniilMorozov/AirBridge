@@ -34,6 +34,18 @@ namespace AirBridge
             Loaded += (_, _) =>
             {
                 OpenWindowButton.Visibility = Embedded ? Visibility.Collapsed : Visibility.Visible;
+                if (Embedded)
+                {
+                    // In a window there is room: Settings sits beside the devices instead of taking their place.
+                    Pages.Margin = new Thickness(24, 18, 24, 18);
+                    HomeColumn.Width = new GridLength(1, GridUnitType.Star);
+                    SettingsColumn.Width = new GridLength(1.15, GridUnitType.Star);
+                    Grid.SetColumn(SettingsPanel, 1);
+                    SettingsPanel.Visibility = Visibility.Visible;
+                    SettingsPanel.Margin = new Thickness(32, 0, 0, 0);
+                    BackButton.Visibility = Visibility.Collapsed;
+                    SettingsToggle.Visibility = Visibility.Collapsed;
+                }
                 App.Peers?.Secrets.OnQrShown();
                 App.Peers?.Discovery.Boost();
                 Refresh();

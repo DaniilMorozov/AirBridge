@@ -168,7 +168,8 @@ pub fn start(outgoing: mpsc::UnboundedSender<Out>) -> ClipHandle {
 /// §5.1: one image becomes an image on the clipboard, anything else a list of files; remembered so it isn't sent back.
 fn set_media(board: &mut Clipboard, sync: &mut ClipSync, items: Vec<(PathBuf, String)>) {
     if let [(path, mime)] = &items[..] {
-        if mime.starts_with("image/") {
+        // The type is optional in an offer: the name tells too.
+        if mime.starts_with("image/") || image::ImageFormat::from_path(path).is_ok() {
             if let Some(img) = image::open(path).ok().map(|i| i.to_rgba8()) {
                 let (w, h) = (img.width() as usize, img.height() as usize);
                 let px = img.into_raw();

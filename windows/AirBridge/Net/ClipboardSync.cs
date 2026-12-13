@@ -155,7 +155,16 @@ namespace AirBridge.Net
             {
                 _ = Task.Run(async () =>
                 {
-                    try { await s.Files.SendAsync(files, null, CancellationToken.None, clip: true).ConfigureAwait(false); }
+                    try
+                    {
+                        var r = await s.Files.SendAsync(files, null, CancellationToken.None, clip: true).ConfigureAwait(false);
+                        if (r.Ok) Log.Info($"clipboard: {(files.Count == 1 ? "one item" : files.Count + " items")} now on {s.PeerName}'s clipboard");
+                        else
+                        {
+                            Log.Warn($"clipboard: {s.PeerName} didn't take it: {r.Error}");
+                            lock (_gate) _lastMediaSent = null; // copying it again tries again
+                        }
+                    }
                     catch (Exception ex) { Log.Warn($"Clipboard transfer to {s.PeerName} failed: {ex.Message}"); }
                     finally { if (Interlocked.Decrement(ref left) == 0) cleanup?.Invoke(); }
                 });

@@ -489,9 +489,9 @@ controller→target {"t":"ctl_leave"}
   every pressed key, button-up for every pressed button; the controller resets its modifier tracking.
 - **Acknowledgement (required).** A target answers `ctl_enter` with `{"t":"ctl_ack"}` as soon as its virtual cursor
   is shown and it can inject input. If it cannot (for example Android's accessibility service is off) it answers
-  `{"t":"ctl_leave","reason":"unavailable"}` instead. A controller that has no `ctl_ack` within **600 ms** of
+  `{"t":"ctl_leave","reason":"unavailable"}` instead. A controller that has no `ctl_ack` within **1500 ms** of
   `ctl_enter` ends the capture itself: it puts its cursor back at the entry point, tells the user the device is not
-  ready for remote control, and does not capture that peer again for 5 s.
+  ready for remote control, and does not capture that peer again for a second (5 s after `unavailable`).
 - **Escape is the controller's job.** A controller never depends on the target to give the cursor back. It also
   tracks the depth of the target's cursor from the deltas it sends and returns control when the user moves back
   through the entry edge, on `ctl_leave`, on the recall hotkey, and when the peer disappears. While captured it
@@ -645,10 +645,11 @@ connected; the last choice is remembered and shown on screen).
 **Passing on** (cap `ctl_pass`, both the controller and the target). A controlled device is not a dead end: its pointer
 leaves through any edge that leads somewhere. The target decides which way, from what it knows:
 
-1. The edge the pointer came in by leads back where it came from, at once.
+1. The edge the pointer came in by leads back where it came from, after a light push (about 60 px within half a second), so
+   reaching for something at that edge stays on the target.
 2. Any other edge leads where the **target's own arrangement** says: to the controller, or to another connected device. These
    need the same deliberate push as §8.2 (with the same glow), no button held and no carried drag.
-3. An edge with nobody on it is a wall.
+3. An edge with nobody on it is a wall. With a button held every edge is one: a drag (a selection, a window) never leaves.
 
 ```json
 T→C {"t":"ctl_leave","edge":"left","home":true}                      back to the controller

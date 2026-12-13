@@ -10,6 +10,7 @@ namespace AirBridge
         {
             InitializeComponent();
             UiKit.Dark(this);
+            UiKit.Standard(this, 760, 460);
             UiKit.Glass(this);
             RefreshList();
         }
