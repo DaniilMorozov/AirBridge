@@ -538,7 +538,7 @@ nonisolated final class AirWebServer: @unchecked Sendable {
             case "/api/short":
                 guard req.method == "POST" else { try simple(fd, 405, "Method Not Allowed"); return }
                 let s = shortLink.issue()
-                try json(fd, 200, "OK", "{\"code\":\"\(s.code)\",\"ttl\":\(s.secondsLeft)}")
+                try json(fd, 200, tr("OK"), "{\"code\":\"\(s.code)\",\"ttl\":\(s.secondsLeft)}")
             case "/qr.svg":
                 guard req.method == "GET" else { try simple(fd, 405, "Method Not Allowed"); return }
                 try qr(fd, req, host)
@@ -568,7 +568,7 @@ nonisolated final class AirWebServer: @unchecked Sendable {
     private func moved(_ fd: Int32, _ req: AirWebHTTP.Request) throws {
         let to = "/?t=\(token)"
         if req.path == "/api/state" && req.method == "GET" {
-            try json(fd, 200, "OK", "{\"moved\":\(AirWebHTTP.jsonString(to))}")
+            try json(fd, 200, tr("OK"), "{\"moved\":\(AirWebHTTP.jsonString(to))}")
         } else if req.path == "/" && (req.method == "GET" || req.method == "HEAD") {
             let body = Array("This link was replaced. Opening the new one…\n".utf8)
             let head = AirWebHTTP.head(302, "Found", "text/plain; charset=utf-8", Int64(body.count), extra: "Location: \(to)\r\n")
@@ -591,10 +591,10 @@ nonisolated final class AirWebServer: @unchecked Sendable {
             let head = AirWebHTTP.head(302, "Found", "text/plain; charset=utf-8", Int64(body.count), extra: "Location: /?t=\(token)\r\n")
             try Self.sendAll(fd, Array(head.utf8) + (req.method == "HEAD" ? [] : body))
         case .miss:
-            try html(fd, 404, "Not Found", AirWebHTTP.shortMissPage("This short link has expired or isn't right",
+            try html(fd, 404, "Not Found", AirWebHTTP.shortMissPage(tr("This short link has expired or isn't right"),
                 "On a device that is already connected, open the Invite section and ask for a new short link."))
         case .locked:
-            try html(fd, 429, "Too Many Requests", AirWebHTTP.shortMissPage("Too many wrong tries", "Wait a minute, then type the short link again."))
+            try html(fd, 429, "Too Many Requests", AirWebHTTP.shortMissPage(tr("Too many wrong tries"), tr("Wait a minute, then type the short link again.")))
         }
     }
 
@@ -650,7 +650,7 @@ nonisolated final class AirWebServer: @unchecked Sendable {
             s += "]"
         }
         s += "}"
-        try json(fd, 200, "OK", s)
+        try json(fd, 200, tr("OK"), s)
     }
 
     private func qr(_ fd: Int32, _ req: AirWebHTTP.Request, _ host: AirWebHost) throws {
@@ -659,7 +659,7 @@ nonisolated final class AirWebServer: @unchecked Sendable {
               h.allSatisfy({ $0.isLetter || $0.isNumber || ".-:[]".contains($0) }),
               let matrix = host.qr("http://\(h)/?t=\(token)"), !matrix.isEmpty else { try simple(fd, 404, "Not Found"); return }
         let body = Array(AirWebHTTP.qrSvg(matrix).utf8)
-        try Self.sendAll(fd, Array(AirWebHTTP.head(200, "OK", "image/svg+xml; charset=utf-8", Int64(body.count)).utf8) + body)
+        try Self.sendAll(fd, Array(AirWebHTTP.head(200, tr("OK"), "image/svg+xml; charset=utf-8", Int64(body.count)).utf8) + body)
     }
 
     private func download(_ fd: Int32, _ req: AirWebHTTP.Request, _ host: AirWebHost) throws {
@@ -670,7 +670,7 @@ nonisolated final class AirWebServer: @unchecked Sendable {
         let type = f.mime.flatMap { $0.contains("/") ? $0 : nil } ?? "application/octet-stream"
         let extra = "Content-Disposition: \(AirWebHTTP.contentDisposition(f.name))\r\n"
         if req.method == "HEAD" {
-            try Self.sendAll(fd, Array(AirWebHTTP.head(200, "OK", type, f.size >= 0 ? f.size : nil, extra: extra).utf8))
+            try Self.sendAll(fd, Array(AirWebHTTP.head(200, tr("OK"), type, f.size >= 0 ? f.size : nil, extra: extra).utf8))
             return
         }
         guard acquireSlot() else { try busy(fd); return }
@@ -682,7 +682,7 @@ nonisolated final class AirWebServer: @unchecked Sendable {
         let file = Darwin.open(f.url.path, O_RDONLY | O_CLOEXEC)
         if file < 0 { try simple(fd, 410, "Gone"); return }
         defer { close(file) }
-        try Self.sendAll(fd, Array(AirWebHTTP.head(200, "OK", type, f.size >= 0 ? f.size : nil, extra: extra).utf8))
+        try Self.sendAll(fd, Array(AirWebHTTP.head(200, tr("OK"), type, f.size >= 0 ? f.size : nil, extra: extra).utf8))
         var buf = [UInt8](repeating: 0, count: Self.bufSize)
         var sent: Int64 = 0
         while true {
@@ -718,7 +718,7 @@ nonisolated final class AirWebServer: @unchecked Sendable {
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         let archive = AirWebZip(files.map { AirWebZip.Entry(name: $0.name, size: $0.size, timeMs: $0.added > 0 ? $0.added : now, path: $0.url.path) })
         let extra = "Content-Disposition: \(AirWebHTTP.contentDisposition("AirWeb-\(files.count)-files.zip"))\r\n"
-        let head = Array(AirWebHTTP.head(200, "OK", "application/zip", archive.length >= 0 ? archive.length : nil, extra: extra).utf8)
+        let head = Array(AirWebHTTP.head(200, tr("OK"), "application/zip", archive.length >= 0 ? archive.length : nil, extra: extra).utf8)
         if req.method == "HEAD" { try Self.sendAll(fd, head); return }
         guard acquireSlot() else { try busy(fd); return }
         lock.withLock { transfers += 1 }
@@ -776,7 +776,7 @@ nonisolated final class AirWebServer: @unchecked Sendable {
             target.discard()
             throw error
         }
-        try json(fd, 200, "OK", "{\"ok\":true,\"name\":\(AirWebHTTP.jsonString(saved?.lastPathComponent ?? ""))}")
+        try json(fd, 200, tr("OK"), "{\"ok\":true,\"name\":\(AirWebHTTP.jsonString(saved?.lastPathComponent ?? ""))}")
     }
 
     // MARK: Socket writes
@@ -1010,7 +1010,7 @@ nonisolated enum AirWebHTTP {
         }))
         let collapsed = kept.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
         let cut = collapsed.count > 40 ? String(collapsed.prefix(40)).trimmingCharacters(in: .whitespaces) : collapsed
-        return cut.isEmpty ? "Browser" : cut
+        return cut.isEmpty ? tr("Browser") : cut
     }
 
     /// A short fingerprint of the pool (ids, names, sizes, owners): the page sends it back to skip an unchanged list.

@@ -79,7 +79,7 @@ struct DisplayArrangementView: View {
         var list = online.map { Item(id: $0.id, name: $0.name, online: true, platform: $0.platform) }
         let ids = Set(list.map(\.id))
         for (id, p) in placements where p.edge != nil && !ids.contains(id) && PeerStore.shared.hasKey(id) {
-            list.append(Item(id: id, name: p.name.isEmpty ? "Device" : p.name, online: false))
+            list.append(Item(id: id, name: p.name.isEmpty ? tr("Device") : p.name, online: false))
         }
         return list.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
@@ -130,7 +130,7 @@ struct DisplayArrangementView: View {
                 .frame(width: 40, height: 40)
                 .background(RoundedRectangle(cornerRadius: Tok.radius).fill(Tok.primary))
             VStack(alignment: .leading, spacing: 2) {
-                Text("Arrange Devices").font(.title3.weight(.semibold))
+                Text(tr("Arrange Devices")).font(.title3.weight(.semibold))
                 Text("Drag a device to the edge that leads to it. Push the cursor firmly through that edge to cross.")
                     .font(.callout)
                     .foregroundStyle(Tok.mutedFg)
@@ -173,7 +173,7 @@ struct DisplayArrangementView: View {
                 .stroke(Tok.border, style: StrokeStyle(lineWidth: 1, dash: [4]))
                 .frame(width: canvas.width - 2 * Tok.md, height: trayHeight - Tok.md)
                 .overlay(alignment: .trailing) {
-                    Label("Not used", systemImage: "tray")
+                    Label(tr("Not used"), systemImage: "tray")
                         .font(.caption)
                         .foregroundStyle(Tok.mutedFg)
                         .padding(.trailing, Tok.sm + 2)
@@ -183,7 +183,7 @@ struct DisplayArrangementView: View {
                 peerTile(item)
             }
             if items.isEmpty {
-                Label("No connected device can be controlled right now.", systemImage: "antenna.radiowaves.left.and.right.slash")
+                Label(tr("No connected device can be controlled right now."), systemImage: "antenna.radiowaves.left.and.right.slash")
                     .font(.callout)
                     .foregroundStyle(Tok.mutedFg)
                     .position(x: canvas.width / 2, y: canvas.height + trayHeight / 2 - Tok.xs)
@@ -239,7 +239,7 @@ struct DisplayArrangementView: View {
             .overlay {
                 VStack(spacing: 2) {
                     Image(systemName: isMain ? "laptopcomputer" : "display").font(.system(size: 14))
-                    Text(isMain ? "This Mac" : "Display").font(.caption.weight(.semibold))
+                    Text(isMain ? "This Mac" : tr("Display")).font(.caption.weight(.semibold))
                     Text("\(Int(r.width)) × \(Int(r.height))").font(.caption2).foregroundStyle(Tok.mutedFg)
                 }
             }
@@ -313,10 +313,10 @@ struct DisplayArrangementView: View {
                         drop(item, at: CGPoint(x: r.midX + v.translation.width, y: r.midY + v.translation.height))
                     }
             )
-            .help(item.online ? "\(item.name): drag to an edge, or to the tray to stop crossing"
-                              : "\(item.name) is offline; its edge does nothing until it reconnects")
+            .help(item.online ? tr("{0}: drag to an edge, or to the tray to stop crossing", item.name)
+                              : tr("{0} is offline; its edge does nothing until it reconnects", item.name))
             .accessibilityLabel(item.name)
-            .accessibilityValue(edge.map { "\($0.rawValue) edge" } ?? "not used")
+            .accessibilityValue(edge.map { tr("{0} edge", $0.rawValue) } ?? "not used")
     }
 
     /// The two ends of a tile: pull one to change how much of the edge leads there.
@@ -397,7 +397,7 @@ struct DisplayArrangementView: View {
     }
 
     private var edgesCard: some View {
-        card("Edges", "arrow.left.and.right.square") {
+        card(tr("Edges"), "arrow.left.and.right.square") {
             VStack(spacing: Tok.sm) {
                 ForEach(ScreenEdge.allCases, id: \.self) { edge in
                     edgeRow(edge)
@@ -420,8 +420,8 @@ struct DisplayArrangementView: View {
                 Image(systemName: Self.symbol(edge))
                     .foregroundStyle(enabled && here.contains { isOnline($0.0) } ? Tok.accent : Tok.mutedFg)
                     .frame(width: 18)
-                Text("\(edge.rawValue.capitalized) edge").font(.callout.weight(.medium))
-                if here.isEmpty { Text("Not assigned").font(.caption).foregroundStyle(Tok.mutedFg) }
+                Text(tr("{0} edge", edge.rawValue.capitalized)).font(.callout.weight(.medium))
+                if here.isEmpty { Text(tr("Not assigned")).font(.caption).foregroundStyle(Tok.mutedFg) }
                 Spacer(minLength: Tok.sm)
                 if !more.isEmpty {
                     Menu {
@@ -435,14 +435,14 @@ struct DisplayArrangementView: View {
                     .menuIndicator(.hidden)
                     .fixedSize()
                     .pointerStyle(.link)
-                    .help(here.isEmpty ? "Put a device on this edge" : "Share this edge with another device")
+                    .help(here.isEmpty ? tr("Put a device on this edge") : tr("Share this edge with another device"))
                 }
                 Toggle("", isOn: edgeBinding(edge))
                     .toggleStyle(.switch)
                     .controlSize(.mini)
                     .labelsHidden()
-                    .help(enabled ? "Crossing on this edge is on" : "Crossing on this edge is off")
-                    .accessibilityLabel("\(edge.rawValue.capitalized) edge crossing")
+                    .help(enabled ? tr("Crossing on this edge is on") : tr("Crossing on this edge is off"))
+                    .accessibilityLabel(tr("{0} edge crossing", edge.rawValue.capitalized))
             }
             ForEach(here, id: \.0) { id, p in deviceRow(id, p) }
         }
@@ -451,7 +451,7 @@ struct DisplayArrangementView: View {
 
     /// A device on an edge and how much of the edge it has.
     private func deviceRow(_ id: String, _ p: Placement) -> some View {
-        let online = isOnline(id), name = p.name.isEmpty ? "Device" : p.name
+        let online = isOnline(id), name = p.name.isEmpty ? tr("Device") : p.name
         let pct = Int(((p.end - p.start) * 100).rounded())
         return HStack(spacing: Tok.xs) {
             Text(name).lineLimit(1).foregroundStyle(online ? Tok.fg : Tok.mutedFg)
@@ -459,17 +459,17 @@ struct DisplayArrangementView: View {
             Spacer(minLength: Tok.sm)
             Button { Layout.shared.resize(id, to: Double(max(10, (pct - 1) / 5 * 5)) / 100) } label: { Image(systemName: "minus").frame(width: 20, height: 18).contentShape(Rectangle()) }
                 .disabled(pct <= 10)
-                .help("Less of the edge")
-                .accessibilityLabel("\(name): less of the edge")
+                .help(tr("Less of the edge"))
+                .accessibilityLabel(tr("{0}: less of the edge", name))
             Text("\(pct)%").monospacedDigit().frame(width: 36)
-                .help("How much of the edge leads to \(name)")
+                .help(tr("How much of the edge leads to {0}", name))
             Button { Layout.shared.resize(id, to: Double(min(100, pct / 5 * 5 + 5)) / 100) } label: { Image(systemName: "plus").frame(width: 20, height: 18).contentShape(Rectangle()) }
                 .disabled(pct >= 100)
-                .help("More of the edge")
-                .accessibilityLabel("\(name): more of the edge")
+                .help(tr("More of the edge"))
+                .accessibilityLabel(tr("{0}: more of the edge", name))
             Button { Layout.shared.userPlaced(id, edge: nil, start: p.start, end: p.end, name: p.name) } label: { Image(systemName: "xmark").frame(width: 20, height: 18).contentShape(Rectangle()) }
-                .help("Take \(name) off this edge")
-                .accessibilityLabel("Take \(name) off this edge")
+                .help(tr("Take {0} off this edge", name))
+                .accessibilityLabel(tr("Take {0} off this edge", name))
         }
         .buttonStyle(.plain)
         .font(.caption)
@@ -502,25 +502,25 @@ struct DisplayArrangementView: View {
     }
 
     private var crossingCard: some View {
-        card("Crossing", "cursorarrow.motionlines") {
+        card(tr("Crossing"), "cursorarrow.motionlines") {
             VStack(alignment: .leading, spacing: Tok.xs) {
-                Text("Push-through").font(.caption).foregroundStyle(Tok.mutedFg)
-                Picker("Push-through", selection: strengthBinding) {
+                Text(tr("Push-through")).font(.caption).foregroundStyle(Tok.mutedFg)
+                Picker(tr("Push-through"), selection: strengthBinding) {
                     ForEach(CaptureStrength.allCases) { Text($0.label).tag($0.rawValue) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
             }
             Toggle(isOn: $requireOption) {
-                Label("Also hold Option to cross", systemImage: "option")
+                Label(tr("Also hold Option to cross"), systemImage: "option")
                     .font(.callout)
             }
             .toggleStyle(.checkbox)
             HStack(spacing: Tok.sm) {
-                ColorPicker("Edge glow", selection: edgeColorBinding, supportsOpacity: false)
+                ColorPicker(tr("Edge glow"), selection: edgeColorBinding, supportsOpacity: false)
                     .font(.callout)
                 if edgeColorHex.uppercased() != CaptureSettings.defaultEdgeColorHex {
-                    Button("Reset") { edgeColorHex = CaptureSettings.defaultEdgeColorHex; previewEdge() }
+                    Button(tr("Reset")) { edgeColorHex = CaptureSettings.defaultEdgeColorHex; previewEdge() }
                         .buttonStyle(.link)
                 }
             }
@@ -537,12 +537,12 @@ struct DisplayArrangementView: View {
         card("This Mac", "lock.shield") {
             VStack(alignment: .leading, spacing: Tok.sm) {
                 statusRow(symbol: "arrow.up.forward.app", active: status.controlling != nil,
-                          text: status.controlling.map { "Controlling \($0)" } ?? "Not controlling another device")
+                          text: status.controlling.map { tr("Controlling {0}", $0) } ?? tr("Not controlling another device"))
                 statusRow(symbol: "hand.point.up.left", active: status.controlledBy != nil,
-                          text: status.controlledBy.map { "Controlled by \($0)" + (status.leaseImplicit ? " (trackpad)" : "") }
-                              ?? "Nobody is controlling this Mac")
+                          text: status.controlledBy.map { tr("Controlled by {0}", $0) + (status.leaseImplicit ? " (trackpad)" : "") }
+                              ?? tr("Nobody is controlling this Mac"))
                 if let m = status.mirroring {
-                    statusRow(symbol: "rectangle.on.rectangle.angled", active: true, text: "Screen shared with \(m)")
+                    statusRow(symbol: "rectangle.on.rectangle.angled", active: true, text: tr("Screen shared with {0}", m))
                 }
                 if let n = status.notice {
                     statusRow(symbol: "exclamationmark.triangle", active: false, text: n, warn: true)

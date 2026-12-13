@@ -60,7 +60,7 @@ import SwiftUI
     var audioCaption: String {
         if route == .mac { return "This Mac" }
         if let r = phoneRoute { return RouteText.name(r, phoneName: phoneName) }
-        return call.speaker ? "Speaker" : phoneName
+        return call.speaker ? tr("Speaker") : phoneName
     }
 
     /// Highlighted when the sound isn't at the phone's ear (speaker, a headset or this Mac), as on iPhone.
@@ -117,7 +117,7 @@ struct RoundCallButton: View {
     private var color: Color { kind == .accept ? Color(nsColor: .systemGreen) : Color(nsColor: .systemRed) }
     private var symbol: String { kind == .accept ? "phone.fill" : "phone.down.fill" }
     private var label: String {
-        switch kind { case .accept: "Accept"; case .decline: "Decline"; case .end: "End" }
+        switch kind { case .accept: tr("Accept"); case .decline: tr("Decline"); case .end: tr("End") }
     }
 
     var body: some View {
@@ -167,7 +167,7 @@ struct IncomingCallBanner: View {
                     .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Text(ui.ended ? "Call Ended" : ui.subtitle)
+                Text(ui.ended ? tr("Call Ended") : ui.subtitle)
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -188,7 +188,7 @@ struct IncomingCallBanner: View {
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.45).onEnded { _ in ui.perform(.options) })
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: ui.ended)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Incoming call from \(ui.title), \(ui.subtitle)")
+        .accessibilityLabel(tr("Incoming call from {0}, {1}", ui.title, ui.subtitle))
     }
 }
 
@@ -212,7 +212,7 @@ struct InCallView: View {
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .padding(.top, 2)
-            if let f = ui.flash ?? (ui.switching ? "Moving the call to this Mac…" : nil) {
+            if let f = ui.flash ?? (ui.switching ? tr("Moving the call to this Mac…") : nil) {
                 Text(f)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
@@ -223,12 +223,12 @@ struct InCallView: View {
                     .transition(.opacity)
             }
             HStack(alignment: .top, spacing: 22) {
-                ToggleCircle(symbol: "mic.slash.fill", title: "Mute", on: ui.isMuted,
+                ToggleCircle(symbol: "mic.slash.fill", title: tr("Mute"), on: ui.isMuted,
                              enabled: !ui.ended && ui.canMute) { ui.perform(.toggleMute) }
                 AudioRouteButton(ui: ui)
                 VStack(spacing: 6) {
                     RoundCallButton(kind: .end, size: 50, enabled: !ui.ended && ui.call.can.contains("end")) { ui.perform(.end) }
-                    Text("End").font(.system(size: 11)).foregroundStyle(.secondary)
+                    Text(tr("End")).font(.system(size: 11)).foregroundStyle(.secondary)
                 }
             }
             .padding(.top, 20)
@@ -239,7 +239,7 @@ struct InCallView: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: ui.flash)
         .animation(.easeOut(duration: 0.2), value: ui.ended)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Call with \(ui.title)")
+        .accessibilityLabel(tr("Call with {0}", ui.title))
     }
 }
 
@@ -248,15 +248,15 @@ struct CallStatusText: View {
     @ObservedObject var ui: CallUI
     var body: some View {
         if ui.ended {
-            Text("Call Ended")
+            Text(tr("Call Ended"))
         } else if ui.call.state == .held {
-            Text("On Hold")
+            Text(tr("On Hold"))
         } else if let since = ui.call.since {
             TimelineView(.periodic(from: since, by: 1)) { ctx in
                 Text(CallerText.duration(ctx.date.timeIntervalSince(since))).monospacedDigit()
             }
         } else {
-            Text(ui.call.state == .ringing ? "Incoming Call" : "Connecting…")
+            Text(ui.call.state == .ringing ? tr("Incoming Call") : tr("Connecting…"))
         }
     }
 }
@@ -277,7 +277,7 @@ struct ToggleCircle: View {
                 .opacity(enabled ? 1 : 0.45)
                 .help(title)
                 .accessibilityLabel(title)
-                .accessibilityValue(on ? "On" : "Off")
+                .accessibilityValue(on ? tr("On") : tr("Off"))
             Text(title).font(.system(size: 11)).foregroundStyle(.secondary)
         }
     }
@@ -318,8 +318,8 @@ struct AudioRouteButton: View {
             .buttonStyle(PressDimStyle())
             .background(MenuAnchor { anchor = $0 })
             .disabled(ui.ended)
-            .help("Audio")
-            .accessibilityLabel("Audio, \(ui.audioCaption)")
+            .help(tr("Audio"))
+            .accessibilityLabel(tr("Audio, {0}", ui.audioCaption))
             Text(ui.audioCaption)
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
@@ -352,14 +352,14 @@ struct CallPillView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Show the call")
-            .accessibilityLabel("Call with \(ui.title). Show the call")
+            .help(tr("Show the call"))
+            .accessibilityLabel(tr("Call with {0}. Show the call", ui.title))
             Button { ui.perform(.toggleMute) } label: { ToggleCircleFace(symbol: "mic.slash.fill", on: ui.isMuted, size: 30) }
                 .buttonStyle(PressDimStyle())
                 .disabled(ui.ended || !ui.canMute)
-                .help(ui.isMuted ? "Unmute" : "Mute")
-                .accessibilityLabel("Mute")
-                .accessibilityValue(ui.isMuted ? "On" : "Off")
+                .help(ui.isMuted ? tr("Unmute") : tr("Mute"))
+                .accessibilityLabel(tr("Mute"))
+                .accessibilityValue(ui.isMuted ? tr("On") : tr("Off"))
             RoundCallButton(kind: .end, size: 30, enabled: !ui.ended && ui.call.can.contains("end")) { ui.perform(.end) }
         }
         .padding(6)

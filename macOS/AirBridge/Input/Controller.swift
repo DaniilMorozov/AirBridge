@@ -165,17 +165,17 @@ nonisolated final class Controller: @unchecked Sendable {
     /// `ctl_busy` from a peer (§8.6): it is held by someone else. Stop forwarding, give the cursor back.
     func busy(peer: String, holder: String) {
         let name = peerName(peer)
-        let who = holder.isEmpty ? "another device" : holder
+        let who = holder.isEmpty ? tr("another device") : holder
         if let s = session, s.peer == peer {
             end(resumeAt: returnPoint(s), sendLeave: true)
-            ControlStatus.shared.showNotice("\(name) is being used by \(who)")
+            ControlStatus.shared.showNotice(tr("{0} is being used by {1}", name, who))
         } else if let l = lastEnded, l.peer == peer, CFAbsoluteTimeGetCurrent() - l.at < 2 {
-            ControlStatus.shared.showNotice("\(name) is being used by \(who)")
+            ControlStatus.shared.showNotice(tr("{0} is being used by {1}", name, who))
         }
     }
 
     private func peerName(_ id: String) -> String {
-        peers.first { $0.id == id }?.name ?? Layout.shared.placement(for: id)?.name ?? "The device"
+        peers.first { $0.id == id }?.name ?? Layout.shared.placement(for: id)?.name ?? tr("The device")
     }
 
     /// `ctl_leave` from the peer we control: resume at the matching point of our edge.
@@ -406,7 +406,7 @@ nonisolated final class Controller: @unchecked Sendable {
                 diagnoseEdge(edge, "\(peerName(id)) is connected but is not offering control (on Android: AirBridge Universal Control must be on in Accessibility)")
                 continue
             }
-            guard !drag || DragCarryController.eligible(who.caps) else { diagnoseEdge(edge, "\(peerName(id)) can't take dropped files"); continue }
+            guard !drag || DragCarryController.eligible(who.caps) else { diagnoseEdge(edge, tr("{0} can't take dropped files", peerName(id))); continue }
             if let until = refusedUntil[id], CFAbsoluteTimeGetCurrent() < until { continue }
             let span = g.span(edge, pl.start, pl.end)
             let along = edge.isVertical ? p.y : p.x

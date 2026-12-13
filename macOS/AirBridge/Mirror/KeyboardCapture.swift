@@ -159,13 +159,13 @@ private struct KeyboardGuideView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Your keyboard on \(name)").font(.system(size: 20, weight: .semibold))
+                Text(tr("Your keyboard on {0}", name)).font(.system(size: 20, weight: .semibold))
                 Text("This Mac's keys, working the \(system) way.").font(.system(size: 13)).foregroundStyle(.secondary)
             }
             Toggle(isOn: $capture) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Capture the keyboard in full screen").font(.system(size: 13, weight: .medium))
-                    Text(capture ? "⌘Tab, ⌘Space and every other shortcut go to \(name)."
+                    Text(tr("Capture the keyboard in full screen")).font(.system(size: 13, weight: .medium))
+                    Text(capture ? tr("⌘Tab, ⌘Space and every other shortcut go to {0}.", name)
                          : "Typing works; shortcuts this Mac uses itself (⌘Tab, ⌘Space) stay on this Mac.")
                         .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -174,7 +174,7 @@ private struct KeyboardGuideView: View {
             .onChange(of: capture) { _, v in CastKeyboardPrefs.capture = v; onChange() }
             Picker("", selection: $style) {
                 Text("Shortcuts like this Mac").tag(KeyStyle.home)
-                Text("Keys as printed").tag(KeyStyle.printed)
+                Text(tr("Keys as printed")).tag(KeyStyle.printed)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -197,7 +197,7 @@ private struct KeyboardGuideView: View {
                 .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
-                Button("Done", action: onDone).keyboardShortcut(.defaultAction).controlSize(.large)
+                Button(tr("Done"), action: onDone).keyboardShortcut(.defaultAction).controlSize(.large)
             }
         }
         .padding(24)

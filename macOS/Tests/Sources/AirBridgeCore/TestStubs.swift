@@ -25,3 +25,10 @@ nonisolated enum Msg {
     static func int(_ v: Any?) -> Int? { num(v).map { Int($0) } }
     static func round(_ v: Double, _ places: Double = 100) -> Double { (v * places).rounded() / places }
 }
+
+/// The tests read English: tr without its lists and settings (Language/Words.swift).
+nonisolated func tr(_ english: String, _ with: Any?...) -> String {
+    var s = english
+    for (i, v) in with.enumerated() { s = s.replacingOccurrences(of: "{\(i)}", with: v.map { "\($0)" } ?? "") }
+    return s
+}

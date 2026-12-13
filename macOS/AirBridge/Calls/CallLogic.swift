@@ -279,7 +279,7 @@ nonisolated enum CallerText {
     static func title(name: String?, number: String?) -> String {
         if let n = name?.trimmingCharacters(in: .whitespaces), !n.isEmpty { return n }
         if let n = number?.trimmingCharacters(in: .whitespaces), !n.isEmpty { return n }
-        return "Unknown Caller"
+        return tr("Unknown Caller")
     }
 
     /// Under the name: "Mobile · V2404" for a contact, the phone's name otherwise (as macOS shows "iPhone").
@@ -329,7 +329,7 @@ nonisolated enum RouteText {
         case "wired": return r.name ?? "Headphones"
         case "usb": return r.name ?? "USB Headset"
         case "hearing_aid": return r.name ?? "Hearing Aid"
-        default: return r.name ?? "Bluetooth Headset"
+        default: return r.name ?? tr("Bluetooth Headset")
         }
     }
 

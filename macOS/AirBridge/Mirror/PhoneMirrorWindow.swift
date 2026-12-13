@@ -307,7 +307,7 @@ final class MirrorWindow: NSWindow {
         if !usingPro { session.stop() }
         usingPro = true
         root.screen.outlet = { [weak p] msg in p?.input(msg) }
-        root.bar.setName("\(peer.name) · Pro")
+        root.bar.setName(tr("{0} · Pro", peer.name))
         p.begin()
     }
 
@@ -342,22 +342,22 @@ final class MirrorWindow: NSWindow {
             let screen = MenuAction("Keep Phone Screen Off") { [weak self] in self?.pro?.setScreenOff(!off) }
             screen.state = off ? .on : .off
             m.addItem(screen)
-            m.addItem(MenuAction("Rotate Phone") { [weak self] in self?.pro?.rotate() })
+            m.addItem(MenuAction(tr("Rotate Phone")) { [weak self] in self?.pro?.rotate() })
             if PhoneMirrorHub.canMirror(peer) {
-                m.addItem(MenuAction("Use Normal Mirroring") { [weak self] in
+                m.addItem(MenuAction(tr("Use Normal Mirroring")) { [weak self] in
                     self?.root.screen.renderer?.clear()
                     self?.startNormal(hint: nil)
                 })
             }
             m.addItem(.separator())
         } else if setUp {
-            let item = MenuAction("Use Pro Mirroring") { [weak self] in
+            let item = MenuAction(tr("Use Pro Mirroring")) { [weak self] in
                 self?.root.screen.renderer?.clear()
                 self?.startPro()
             }
             m.addItem(item)
             if ProMirrorHub.phoneHasHelper(peer.id) {
-                m.addItem(MenuAction("Open Wireless Debugging on Phone") { [weak self] in
+                m.addItem(MenuAction(tr("Open Wireless Debugging on Phone")) { [weak self] in
                     guard let self else { return }
                     ProMirrorHub.shared.openWirelessDebugging(self.peer.id)
                     self.model.flash("Turn on Wireless debugging on \(self.peer.name), then choose Use Pro Mirroring.", seconds: 6)
@@ -366,7 +366,7 @@ final class MirrorWindow: NSWindow {
             m.addItem(.separator())
         }
         let peerId = peer.id, name = peer.name
-        m.addItem(MenuAction(setUp ? "Pro Mirroring Settings…" : "Set Up Pro Mirroring…") {
+        m.addItem(MenuAction(setUp ? tr("Pro Mirroring Settings…") : tr("Set Up Pro Mirroring…")) {
             ProMirrorSetupWindow.shared.show(peerId: peerId, name: name)
         })
         return m
@@ -508,7 +508,7 @@ final class MirrorWindow: NSWindow {
                 self.keysSuspended = true
                 self.model.flash("Keyboard given back to this Mac. Click the screen to capture it again.")
             }
-            if started { model.flash("Every key goes to \(peer.name). Press esc three times to leave full screen.") }
+            if started { model.flash(tr("Every key goes to {0}. Press esc three times to leave full screen.", peer.name)) }
             else { model.flash("Allow AirBridge in System Settings › Privacy & Security › Accessibility to capture the keyboard.", seconds: 6) }
         } else if !want, cap.active {
             cap.stop()
@@ -778,13 +778,13 @@ final class MirrorBarView: NSView {
         capsule.addSubview(title)
 
         let specs: [(String, String, Selector)] = [
-            ("xmark", "Close", #selector(closeTapped)),
-            ("minus", "Minimise", #selector(minimizeTapped)),
-            ("chevron.backward", "Back", #selector(backTapped)),
-            ("circle", "Home", #selector(homeTapped)),
-            ("square.on.square", "Recent apps", #selector(recentsTapped)),
+            ("xmark", tr("Close"), #selector(closeTapped)),
+            ("minus", tr("Minimise"), #selector(minimizeTapped)),
+            ("chevron.backward", tr("Back"), #selector(backTapped)),
+            ("circle", tr("Home"), #selector(homeTapped)),
+            ("square.on.square", tr("Recent apps"), #selector(recentsTapped)),
             ("ellipsis", "Options", #selector(optionsTapped)),
-            ("arrow.up.left.and.arrow.down.right", "Maximise", #selector(maximizeTapped)),
+            ("arrow.up.left.and.arrow.down.right", tr("Maximise"), #selector(maximizeTapped)),
         ]
         for (symbol, label, sel) in specs {
             let b = NSButton(image: NSImage(systemSymbolName: symbol, accessibilityDescription: label) ?? NSImage(),
@@ -834,7 +834,7 @@ final class MirrorBarView: NSView {
     /// The maximise button shows which way it goes.
     func setMaximized(_ on: Bool) {
         let name = on ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right"
-        let label = on ? "Restore size" : "Maximise"
+        let label = on ? tr("Restore size") : tr("Maximise")
         buttons[6].image = NSImage(systemSymbolName: name, accessibilityDescription: label)
         buttons[6].toolTip = label
         buttons[6].setAccessibilityLabel(label)
@@ -880,7 +880,7 @@ struct MirrorOverlay: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "touchid").font(.system(size: 13, weight: .semibold))
-                    Text(busy ? "Unlocking…" : "Unlock with Touch ID").font(.system(size: 13, weight: .semibold))
+                    Text(busy ? tr("Unlocking…") : tr("Unlock with Touch ID")).font(.system(size: 13, weight: .semibold))
                 }
                 .foregroundStyle(Color(white: 0.1))
                 .padding(.horizontal, 16).padding(.vertical, 7)
@@ -919,7 +919,7 @@ struct MirrorOverlay: View {
         if let h = model.hint { return h }
         if model.state.phase == .streaming, model.state.hasPicture, !model.state.control, !model.state.locked {
             // iOS takes no input from other devices, so there is nothing to turn on.
-            return model.viewOnly ? nil : "Turn on AirBridge Universal Control on the phone to control it"
+            return model.viewOnly ? nil : tr("Turn on AirBridge Universal Control on the phone to control it")
         }
         return nil
     }
@@ -927,21 +927,21 @@ struct MirrorOverlay: View {
     @ViewBuilder private var center: some View {
         switch model.state.phase {
         case .connecting:
-            card { ProgressView().controlSize(.small).tint(.white); line("Connecting to \(model.name)…", sub: nil) }
+            card { ProgressView().controlSize(.small).tint(.white); line(tr("Connecting to {0}…", model.name), sub: nil) }
         case .waitingForConsent:
             card {
                 Image(systemName: "iphone.gen3").font(.system(size: 30, weight: .light)).foregroundStyle(.white.opacity(0.85))
-                line("Allow on your phone", sub: "Tap Allow on \(model.name) to show its screen here.")
+                line(tr("Allow on your phone"), sub: tr("Tap Allow on {0} to show its screen here.", model.name))
             }
         case .streaming:
             if model.state.locked {
                 card(dim: 0.55) {
                     Image(systemName: "lock.fill").font(.system(size: 24)).foregroundStyle(.white.opacity(0.9))
-                    line("Phone is locked", sub: "Unlock \(model.name) to continue.")
+                    line(tr("Phone is locked"), sub: tr("Unlock {0} to continue.", model.name))
                     unlockButton(thenRetry: false)
                 }
             } else if !model.state.hasPicture {
-                card { ProgressView().controlSize(.small).tint(.white); line("Starting…", sub: nil) }
+                card { ProgressView().controlSize(.small).tint(.white); line(tr("Starting…"), sub: nil) }
             }
         case .stopped(let why):
             card {
@@ -950,7 +950,7 @@ struct MirrorOverlay: View {
                 line(why, sub: nil)
                 if why == "Phone is locked" { unlockButton(thenRetry: true) }
                 Button(action: retry) {
-                    Text("Try Again")
+                    Text(tr("Try Again"))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color(white: 0.1))
                         .padding(.horizontal, 16).padding(.vertical, 7)

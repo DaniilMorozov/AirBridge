@@ -21,7 +21,7 @@ import SwiftUI
         }
         s.add(urls, batches: batches)
         if window == nil {
-            let host = NSHostingController(rootView: AirWebView(session: s))
+            let host = NSHostingController(rootView: LanguageRoot { AirWebView(session: s) })
             host.sizingOptions = [.minSize]
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 540),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -45,10 +45,10 @@ import SwiftUI
         func end() { endSession(); window?.close() }
         guard session?.isBusy == true, let w = window else { end(); return }
         let alert = NSAlert()
-        alert.messageText = "Stop AirWeb?"
-        alert.informativeText = "A file is still being sent. Stopping now cuts it off."
-        alert.addButton(withTitle: "Stop")
-        alert.addButton(withTitle: "Keep Sharing")
+        alert.messageText = tr("Stop AirWeb?")
+        alert.informativeText = tr("A file is still being sent. Stopping now cuts it off.")
+        alert.addButton(withTitle: tr("Stop"))
+        alert.addButton(withTitle: tr("Keep Sharing"))
         alert.beginSheetModal(for: w) { response in if response == .alertFirstButtonReturn { end() } }
     }
 

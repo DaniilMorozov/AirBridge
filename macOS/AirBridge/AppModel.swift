@@ -234,8 +234,8 @@ import UserNotifications
 
         let content = UNMutableNotificationContent()
         content.title = "AirBridge"
-        content.subtitle = "Received from \(peer)"
-        content.body = urls.count == 1 ? urls[0].lastPathComponent : "\(urls.count) files copied to the clipboard"
+        content.subtitle = tr("Received from {0}", peer)
+        content.body = urls.count == 1 ? urls[0].lastPathComponent : tr("{0} files copied to the clipboard", urls.count)
         content.sound = .default
         content.categoryIdentifier = "FILE_TRANSFER"
         content.userInfo = ["filePaths": urls.map(\.path)]
@@ -265,7 +265,7 @@ nonisolated enum ShareInbox {
         let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupId)
             ?? FileManager.default.homeDirectoryForCurrentUser
                 .appendingPathComponent("Library/Group Containers/\(groupId)", isDirectory: true)
-        return base.appendingPathComponent("Pending", isDirectory: true)
+        return base.appendingPathComponent(tr("Pending"), isDirectory: true)
     }
 
     /// Reads pending batches off the main thread and presents the target picker.

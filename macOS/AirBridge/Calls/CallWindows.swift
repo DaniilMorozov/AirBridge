@@ -5,10 +5,10 @@ import SwiftUI
 /// pointer (as notification banners), above other windows, on every Space and over full-screen apps. It never takes
 /// focus from the app the user is typing in, and has no close button: it stays until the call is answered or over.
 @MainActor final class CallBannerPanel: NSPanel {
-    private let host: NSHostingView<IncomingCallBanner>
+    private let host: NSHostingView<LanguageRoot<IncomingCallBanner>>
 
     init(ui: CallUI) {
-        host = NSHostingView(rootView: IncomingCallBanner(ui: ui))
+        host = NSHostingView(rootView: LanguageRoot { IncomingCallBanner(ui: ui) })
         super.init(contentRect: NSRect(x: 0, y: 0, width: IncomingCallBanner.width, height: 70),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isOpaque = false
@@ -21,7 +21,7 @@ import SwiftUI
         isReleasedWhenClosed = false
         animationBehavior = .none
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .stationary]
-        title = "Incoming Call"
+        title = tr("Incoming Call")
         // A little room around the glass (its edge highlight and the pointer's hover state).
         let pad: CGFloat = 8
         let container = NSView()
@@ -90,14 +90,14 @@ import SwiftUI
     var onCollapse: (() -> Void)?
 
     init(ui: CallUI) {
-        let host = NSHostingView(rootView: InCallView(ui: ui))
+        let host = NSHostingView(rootView: LanguageRoot { InCallView(ui: ui) })
         let size = host.fittingSize
         super.init(contentRect: NSRect(origin: .zero, size: size),
                    styleMask: [.titled, .closable, .fullSizeContentView],
                    backing: .buffered, defer: false)
         titlebarAppearsTransparent = true
         titleVisibility = .hidden
-        title = "Call with \(ui.title)"
+        title = tr("Call with {0}", ui.title)
         isMovableByWindowBackground = true
         isReleasedWhenClosed = false
         level = .floating
@@ -182,7 +182,7 @@ import SwiftUI
 /// long as the call lasts. A panel (not in ⌘Tab), never takes focus.
 @MainActor final class CallPillPanel: NSPanel {
     init(ui: CallUI) {
-        let host = NSHostingView(rootView: CallPillView(ui: ui))
+        let host = NSHostingView(rootView: LanguageRoot { CallPillView(ui: ui) })
         let size = host.fittingSize
         super.init(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel],
                    backing: .buffered, defer: false)
@@ -197,7 +197,7 @@ import SwiftUI
         isMovableByWindowBackground = true
         animationBehavior = .none
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .stationary]
-        title = "Call with \(ui.title)"
+        title = tr("Call with {0}", ui.title)
         contentView = host
         setContentSize(size)
     }

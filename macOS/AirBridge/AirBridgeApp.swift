@@ -317,7 +317,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
                 let wait = Double(q.first(where: { $0.name == "wait" })?.value ?? "") ?? 1.5
                 DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
                     let before = NotificationCenterAX.dump()
-                    let ok = NotificationCenterAX.reply(title: "Reply probe", body: "Say something back", text: "hello from AirBridge")
+                    let ok = NotificationCenterAX.reply(title: "Reply probe", body: tr("Say something back"), text: "hello from AirBridge")
                     try? "ok=\(ok) \(NotificationCenterAX.steps)\n\(before)\n--- after\n\(NotificationCenterAX.dump())".write(toFile: out, atomically: true, encoding: .utf8)
                 }
             }
@@ -403,7 +403,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         if targetWindowController == nil {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 350, height: 300),
                                   styleMask: [.titled, .closable], backing: .buffered, defer: false)
-            window.title = "Send with AirBridge"
+            window.title = tr("Send with AirBridge")
             window.isReleasedWhenClosed = false
             window.level = .floating
             window.contentViewController = NSHostingController(rootView: TargetSelectionView(model: AppModel.shared))
@@ -459,7 +459,7 @@ struct AirBridgeApp: App {
 
     var body: some Scene {
         MenuBarExtra("AirBridge", image: "MenuBarIcon") {
-            MenuView(model: model)
+            LanguageRoot { MenuView(model: model) }
         }
         .menuBarExtraStyle(.window)
 
@@ -493,7 +493,7 @@ func platformName(_ plat: String) -> String {
     case "macos": return "Mac"
     case "windows": return "Windows"
     case "linux": return "Linux"
-    default: return plat.isEmpty ? "unknown device" : plat
+    default: return plat.isEmpty ? tr("unknown device") : plat
     }
 }
 
@@ -561,7 +561,7 @@ struct ExpandRow<Label: View, Content: View>: View {
             .buttonStyle(ExpandRowStyle(highlight: highlight))
             .padding(.horizontal, bleed ? -Theme.sm : 0)
             .accessibilityAddTraits(.isHeader)
-            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
+            .accessibilityValue(isExpanded ? tr("Expanded") : tr("Collapsed"))
             if isExpanded {
                 content()
                     .transition(.opacity)
@@ -688,7 +688,7 @@ struct MenuView: View {
             // Every transfer card, on screen or swiped away; a click brings its card back.
             if !hud.cards.isEmpty {
                 VStack(alignment: .leading, spacing: Theme.sm) {
-                    SectionHeader(title: "Transfers")
+                    SectionHeader(title: tr("Transfers"))
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(hud.cards) { TransferListRow(card: $0, hud: hud) }
                     }
@@ -708,14 +708,14 @@ struct MenuView: View {
             if showPairing {
                 VStack(alignment: .leading, spacing: Theme.sm) {
                     HStack {
-                        SectionHeader(title: "Add a device")
+                        SectionHeader(title: tr("Add a device"))
                         Spacer()
                         Button { showPairing = false } label: { Image(systemName: "xmark").font(.caption) }
-                            .buttonStyle(.borderless).accessibilityLabel("Close")
+                            .buttonStyle(.borderless).accessibilityLabel(tr("Close"))
                     }
                     pairingSection
                     ExpandRow(isExpanded: $showHosts, bleed: true) {
-                        Text("Connect by address").font(.callout)
+                        Text(tr("Connect by address")).font(.callout)
                     } content: {
                         hostsSection
                     }
@@ -726,17 +726,17 @@ struct MenuView: View {
 
             HStack(spacing: 6) {
                 Button { openAndFront("arrangement", title: "AirBridge Display Arrangement") } label: {
-                    ToolPill(title: "Displays", icon: "rectangle.3.group")
+                    ToolPill(title: tr("Displays"), icon: "rectangle.3.group")
                 }
-                .help("Arrange where your devices sit around this screen")
-                Button { openAndFront("filters", title: "Clipboard Filters") } label: {
-                    ToolPill(title: "Clipboard", icon: "line.3.horizontal.decrease.circle")
+                .help(tr("Arrange where your devices sit around this screen"))
+                Button { openAndFront("filters", title: tr("Clipboard Filters")) } label: {
+                    ToolPill(title: tr("Clipboard"), icon: "line.3.horizontal.decrease.circle")
                 }
-                .help("Clipboard filters: choose what clipboard content is shared")
+                .help(tr("Clipboard filters: choose what clipboard content is shared"))
                 Button { ScreenTimeWindow.shared.show() } label: {
-                    ToolPill(title: "Screen Time", icon: "hourglass")
+                    ToolPill(title: tr("Screen Time"), icon: "hourglass")
                 }
-                .help("Screen time on every device, day by day")
+                .help(tr("Screen time on every device, day by day"))
             }
             .buttonStyle(.plain)
 
@@ -754,12 +754,12 @@ struct MenuView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 ExpandRow(isExpanded: Binding(get: { showSettings || flat }, set: { showSettings = $0 })) {
-                    Label("Settings", systemImage: "gearshape")
+                    Label(tr("Settings"), systemImage: "gearshape")
                 } content: {
                     settingsList.padding(.horizontal, Theme.sm)
                 }
                 Button { NSApplication.shared.terminate(nil) } label: {
-                    Label("Quit AirBridge", systemImage: "power")
+                    Label(tr("Quit AirBridge"), systemImage: "power")
                 }
                 .keyboardShortcut("q")
             }
@@ -786,18 +786,18 @@ struct MenuView: View {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        panel.prompt = "Send"
-        panel.message = "Send to \(d.name)"
+        panel.prompt = tr("Send")
+        panel.message = tr("Send to {0}", d.name)
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
-        if !d.connected { model.notice("\(d.name) gets it as soon as it wakes up") }
+        if !d.connected { model.notice(tr("{0} gets it as soon as it wakes up", d.name)) }
         WakeLink.shared.holdFiles(panel.urls, for: d.id, cleanup: nil)
     }
 
     /// Mirror [p], or explain why it can't be mirrored yet (an older AirBridge on the phone).
     private func mirror(_ p: PeerInfo) {
         if PhoneMirrorHub.canMirror(p) || ProMirrorHub.isSetUp(p.id) { PhoneMirrorWindows.shared.show(p) }
-        else { model.notice("Update AirBridge on \(p.name) to mirror its screen") }
+        else { model.notice(tr("Update AirBridge on {0} to mirror its screen", p.name)) }
     }
 
     /// The three things people do most, one tap each.
@@ -806,18 +806,18 @@ struct MenuView: View {
             let phones = connectedPhones
             Button {
                 if phones.count == 1, let p = phones.first { mirror(p) } else { showMirrorPick.toggle() }
-            } label: { ActionTile(title: "Mirror phone", icon: "iphone.gen3") }
+            } label: { ActionTile(title: tr("Mirror phone"), icon: "iphone.gen3") }
                 .buttonStyle(.plain)
                 .disabled(phones.isEmpty)
                 .opacity(phones.isEmpty ? 0.45 : 1)
-                .help(phones.isEmpty ? "Connect a phone to mirror it" : "Show your phone's screen in a window")
+                .help(phones.isEmpty ? tr("Connect a phone to mirror it") : tr("Show your phone's screen in a window"))
             Button { AirWebWindow.shared.show() } label: { ActionTile(title: "AirWeb", icon: "qrcode.viewfinder") }
                 .buttonStyle(.plain)
-                .help("Send files to a phone or computer without the app")
+                .help(tr("Send files to a phone or computer without the app"))
             // Phone notifications (§13): only once a phone that can send them is connected or some are listed.
             if !phoneNotifs.sourcePhones.isEmpty || phoneNotifs.store.count > 0 {
                 Button { PhoneNotifsWindow.shared.show() } label: {
-                    ActionTile(title: "Notifications", icon: phoneNotifs.unseen > 0 ? "bell.badge" : "bell")
+                    ActionTile(title: tr("Notifications"), icon: phoneNotifs.unseen > 0 ? "bell.badge" : "bell")
                         .overlay(alignment: .topTrailing) {
                             if phoneNotifs.unseen > 0 {
                                 Text(phoneNotifs.unseen > 99 ? "99+" : "\(phoneNotifs.unseen)")
@@ -827,15 +827,15 @@ struct MenuView: View {
                                     .foregroundStyle(Color(nsColor: .windowBackgroundColor))
                                     .padding(5)
                                     .transition(.scale.combined(with: .opacity))
-                                    .accessibilityLabel("\(phoneNotifs.unseen) new")
+                                    .accessibilityLabel(tr("{0} new", phoneNotifs.unseen))
                             }
                         }
                 }
                 .buttonStyle(.plain)
-                .help("Your phone's notifications")
+                .help(tr("Your phone's notifications"))
                 .transition(.opacity)
             }
-            Button { showPairing.toggle() } label: { ActionTile(title: "Add device", icon: "plus") }
+            Button { showPairing.toggle() } label: { ActionTile(title: tr("Add device"), icon: "plus") }
                 .buttonStyle(.plain)
         }
         .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: phoneNotifs.unseen)
@@ -853,7 +853,7 @@ struct MenuView: View {
                 dropSettingsSection
                 if !model.screenCaptureAllowed {
                     Button { model.requestScreenCapture() } label: {
-                        Label("Let phones show this Mac's screen…", systemImage: "rectangle.on.rectangle")
+                        Label(tr("Let phones show this Mac's screen…"), systemImage: "rectangle.on.rectangle")
                     }
                 }
                 Divider().padding(.vertical, Theme.xs)
@@ -880,9 +880,9 @@ struct MenuView: View {
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
-                    .accessibilityLabel("Listening on \(ip) port \(String(port))")
+                    .accessibilityLabel(tr("Listening on {0} port {1}", ip, String(port)))
             } else {
-                Label("Starting…", systemImage: "hourglass").font(.caption2).foregroundStyle(.secondary)
+                Label(tr("Starting…"), systemImage: "hourglass").font(.caption2).foregroundStyle(.secondary)
             }
         }
     }
@@ -891,13 +891,13 @@ struct MenuView: View {
     @ViewBuilder private var renameRow: some View {
         if renaming {
             HStack(spacing: Theme.sm) {
-                TextField("Name", text: $draftName)
+                TextField(tr("Name"), text: $draftName)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit(commitRename)
-                Button("Save", action: commitRename)
+                Button(tr("Save"), action: commitRename)
                     .controlSize(.small)
                     .disabled(draftName.trimmingCharacters(in: .whitespaces).isEmpty)
-                Button("Cancel") { renaming = false }
+                Button(tr("Cancel")) { renaming = false }
                     .controlSize(.small)
             }
         } else {
@@ -926,7 +926,7 @@ struct MenuView: View {
             }
             .buttonStyle(.plain)
             .help("Rename this Mac")
-            .accessibilityLabel("This Mac is called \(model.deviceName). Rename")
+            .accessibilityLabel(tr("This Mac is called {0}. Rename", model.deviceName))
         }
     }
 
@@ -960,9 +960,9 @@ struct MenuView: View {
 
     private var devicesSection: some View {
         VStack(alignment: .leading, spacing: Theme.sm) {
-            SectionHeader(title: "Devices")
+            SectionHeader(title: tr("Devices"))
             if model.devices.isEmpty {
-                Text("No devices yet. Use Add device below.")
+                Text(tr("No devices yet. Use Add device below."))
                     .font(.caption).foregroundStyle(.secondary)
             }
             ForEach(model.devices) { d in deviceRow(d) }
@@ -975,12 +975,12 @@ struct MenuView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(offer.ids.count == 1
                  ? "1 older entry named “\(offer.name)” may be an earlier install of this device."
-                 : "\(offer.ids.count) older entries named “\(offer.name)” may be earlier installs of this device.")
+                 : tr("{0} older entries named “{1}” may be earlier installs of this device.", offer.ids.count, offer.name))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                Button("Remove old") { PeerManager.shared.resolveStale(offer, remove: true) }
-                Button("Keep") { PeerManager.shared.resolveStale(offer, remove: false) }
+                Button(tr("Remove old")) { PeerManager.shared.resolveStale(offer, remove: true) }
+                Button(tr("Keep")) { PeerManager.shared.resolveStale(offer, remove: false) }
             }
             .controlSize(.small)
         }
@@ -1008,7 +1008,7 @@ struct MenuView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(d.name).lineLimit(1)
                 HStack(spacing: Theme.xs) {
-                    Text(d.connected ? "Connected" : (d.status ?? "Not connected"))
+                    Text(d.connected ? tr("Connected") : (d.status ?? tr("Not connected")))
                         .foregroundStyle(d.connected ? Theme.accent : .secondary)
                     if let lease {
                         Text("·").foregroundStyle(.secondary)
@@ -1021,35 +1021,35 @@ struct MenuView: View {
             Spacer()
             Menu {
                 if let pc = model.readyPeers.first(where: { $0.id == d.id && PhoneMirrorHub.canShowScreen($0) }) {
-                    Button("Show Screen") { PhoneMirrorWindows.shared.show(pc) } // see and control it (#18)
+                    Button(tr("Show Screen")) { PhoneMirrorWindows.shared.show(pc) } // see and control it (#18)
                     Divider()
                 }
                 if d.plat == "ios" {
-                    if d.connected || WakeLink.shared.reachable().contains(d.id) { Button("Send Files…") { sendFiles(to: d) } }
+                    if d.connected || WakeLink.shared.reachable().contains(d.id) { Button(tr("Send Files…")) { sendFiles(to: d) } }
                     // Apple's own app mirrors an iPhone better than any other can, when it is set up.
                     if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.ScreenContinuity") {
-                        Button("Open iPhone Mirroring") { NSWorkspace.shared.openApplication(at: url, configuration: .init()) }
+                        Button(tr("Open iPhone Mirroring")) { NSWorkspace.shared.openApplication(at: url, configuration: .init()) }
                     }
                     Divider()
                 }
                 if let phone = connectedPhones.first(where: { $0.id == d.id }) {
-                    Button("Mirror Screen") { mirror(phone) }
+                    Button(tr("Mirror Screen")) { mirror(phone) }
                     if PhoneUnlocker.shared.canOffer(phone.id) { // §16
-                        Button("Unlock with Touch ID") {
+                        Button(tr("Unlock with Touch ID")) {
                             PhoneUnlocker.shared.unlock(peerId: phone.id, phoneName: phone.name) { o in
                                 if let t = PhoneUnlocker.text(o, phone: phone.name) { AppModel.shared.notice(t) }
                             }
                         }
                     }
-                    Button(ProMirrorHub.isSetUp(phone.id) ? "Pro Mirroring…" : "Set Up Pro Mirroring…") {
+                    Button(ProMirrorHub.isSetUp(phone.id) ? tr("Pro Mirroring…") : tr("Set Up Pro Mirroring…")) {
                         ProMirrorSetupWindow.shared.show(peerId: phone.id, name: phone.name)
                     }
                     Divider()
                 }
                 if d.connected {
-                    Button("Disconnect") { PeerManager.shared.disconnect(peerId: d.id) }
+                    Button(tr("Disconnect")) { PeerManager.shared.disconnect(peerId: d.id) }
                 } else if d.outbound {
-                    Button("Connect") { PeerManager.shared.connect(peerId: d.id) }
+                    Button(tr("Connect")) { PeerManager.shared.connect(peerId: d.id) }
                 }
                 Divider()
                 Button("Forget Device", role: .destructive) { PeerManager.shared.forget(peerId: d.id) }
@@ -1059,7 +1059,7 @@ struct MenuView: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .accessibilityLabel("Options for \(d.name)")
+            .accessibilityLabel(tr("Options for {0}", d.name))
         }
         .accessibilityElement(children: .contain)
     }
@@ -1069,7 +1069,7 @@ struct MenuView: View {
     private var pairingSection: some View {
         VStack(spacing: Theme.sm) {
             if !model.allowPairing {
-                Text("New pairings are turned off").font(.caption).foregroundStyle(.secondary)
+                Text(tr("New pairings are turned off")).font(.caption).foregroundStyle(.secondary)
             } else {
                 if let qr = model.qrImage {
                     Image(nsImage: qr)
@@ -1078,9 +1078,9 @@ struct MenuView: View {
                         .frame(width: 208, height: 208)
                         .padding(Theme.sm)
                         .background(RoundedRectangle(cornerRadius: Theme.radius).fill(.white))
-                        .accessibilityLabel("Pairing QR code")
+                        .accessibilityLabel(tr("Pairing QR code"))
                 }
-                Text("Pair from your phone or PC")
+                Text(tr("Pair from your phone or PC"))
                     .font(.callout.weight(.semibold))
                 Text("Scan this code in the AirBridge app, or pick this Mac from its device list. Both screens then show the same 6 digits to confirm.")
                     .font(.caption)
@@ -1088,11 +1088,11 @@ struct MenuView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 if model.pairingLocked {
-                    Label("Too many failed attempts, pairing paused for a minute", systemImage: "lock")
+                    Label(tr("Too many failed attempts, pairing paused for a minute"), systemImage: "lock")
                         .font(.caption).foregroundStyle(.orange)
                 }
             }
-            Toggle("Allow new pairings", isOn: Binding(
+            Toggle(tr("Allow new pairings"), isOn: Binding(
                 get: { model.allowPairing },
                 set: { Pairing.shared.setAllowPairing($0) }))
                 .toggleStyle(.switch).controlSize(.small)
@@ -1106,7 +1106,7 @@ struct MenuView: View {
             if model.hosts.isEmpty {
                 HStack(spacing: Theme.sm) {
                     ProgressView().controlSize(.small)
-                    Text("Looking for AirBridge computers…").font(.caption).foregroundStyle(.secondary)
+                    Text(tr("Looking for AirBridge computers…")).font(.caption).foregroundStyle(.secondary)
                 }
             }
             ForEach(model.hosts) { h in
@@ -1117,10 +1117,10 @@ struct MenuView: View {
                         Text(h.status ?? platformName(h.plat)).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
                     }
                     Spacer()
-                    Button("Pair") { PeerManager.shared.pairConfirm(hostId: h.id) }
+                    Button(tr("Pair")) { PeerManager.shared.pairConfirm(hostId: h.id) }
                         .controlSize(.small)
                         .disabled(h.status != nil && model.pairPrompts.contains { !$0.incoming && $0.peerName == h.name })
-                        .accessibilityLabel("Pair with \(h.name)")
+                        .accessibilityLabel(tr("Pair with {0}", h.name))
                 }
             }
         }
@@ -1129,21 +1129,22 @@ struct MenuView: View {
 
     private var dropSettingsSection: some View {
         VStack(alignment: .leading, spacing: Theme.xs) {
-            SettingToggleRow(icon: "tray.and.arrow.down", title: "Drop dock",
-                             hint: "Drag files to the menu bar icon to send them", isOn: $dockEnabled)
-            SettingToggleRow(icon: "clock.arrow.circlepath", title: "Tidy up finished transfers",
-                             hint: "Hide their cards after 5 seconds", isOn: $autoHideCards)
+            SettingToggleRow(icon: "tray.and.arrow.down", title: tr("Drop dock"),
+                             hint: tr("Drag files to the menu bar icon to send them"), isOn: $dockEnabled)
+            SettingToggleRow(icon: "clock.arrow.circlepath", title: tr("Tidy up finished transfers"),
+                             hint: tr("Hide their cards after 5 seconds"), isOn: $autoHideCards)
                 .onChange(of: autoHideCards) { TransferHUD.shared.settingsChanged() }
             TransferCornerRow()
-            SettingToggleRow(icon: "arrow.down.circle", title: "Tell me about new versions",
+            SettingToggleRow(icon: "arrow.down.circle", title: tr("Tell me about new versions"),
                              hint: "Looks when AirBridge starts. Nothing about you or this Mac is sent", isOn: $updateCheck)
                 .onChange(of: updateCheck) { updateCheck ? Updater.shared.look() : Updater.shared.later() }
-            SettingToggleRow(icon: "power", title: "Open at login", hint: "Phones reconnect and screen time counts from the start",
+            SettingToggleRow(icon: "power", title: tr("Open at login"), hint: tr("Phones reconnect and screen time counts from the start"),
                              isOn: Binding(get: { LoginItem.isOn }, set: { LoginItem.set($0) }))
-            SettingActionRow(icon: "keyboard", title: "Tips and shortcuts", hint: "What AirBridge can do, and the keys for it",
-                             action: "Open") { TipsWindow.shared.show() }
-            SettingActionRow(icon: "checklist", title: "Set up AirBridge", hint: "Permissions, widgets and pairing, step by step",
-                             action: "Open") { SetupGuideWindow.shared.show() }
+            LanguageRow()
+            SettingActionRow(icon: "keyboard", title: tr("Tips and shortcuts"), hint: tr("What AirBridge can do, and the keys for it"),
+                             action: tr("Open")) { TipsWindow.shared.show() }
+            SettingActionRow(icon: "checklist", title: tr("Set up AirBridge"), hint: tr("Permissions, widgets and pairing, step by step"),
+                             action: tr("Open")) { SetupGuideWindow.shared.show() }
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.top, Theme.xs)
@@ -1156,10 +1157,10 @@ struct MenuView: View {
     /// Another computer's screen in a window: how this Mac's keyboard works there.
     private var castKeyboardSection: some View {
         VStack(alignment: .leading, spacing: Theme.xs) {
-            SettingToggleRow(icon: "keyboard", title: "Capture keyboard in full screen",
-                             hint: "⌘Tab, ⌘Space and every shortcut go to the computer you're controlling", isOn: $castCapture)
+            SettingToggleRow(icon: "keyboard", title: tr("Capture keyboard in full screen"),
+                             hint: tr("⌘Tab, ⌘Space and every shortcut go to the computer you're controlling"), isOn: $castCapture)
             SettingToggleRow(icon: "command", title: "Shortcuts like this Mac",
-                             hint: "⌘C copies on Windows and Linux too; off: keys as printed",
+                             hint: tr("⌘C copies on Windows and Linux too; off: keys as printed"),
                              isOn: Binding(get: { castKeyStyle == "home" }, set: { castKeyStyle = $0 ? "home" : "printed" }))
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -1168,16 +1169,16 @@ struct MenuView: View {
 
     private var phoneSettingsSection: some View {
         VStack(alignment: .leading, spacing: Theme.xs) {
-            SettingToggleRow(icon: "bell.badge", title: "Phone notifications", hint: "Show them on this Mac", isOn: $showPhoneNotifs)
-            SettingToggleRow(icon: "bell.and.waves.left.and.right", title: "This Mac's notifications",
-                             hint: MacNotifSource.readable ? "Show them on your other computers" : "Show them on your other computers (needs Full Disk Access)",
+            SettingToggleRow(icon: "bell.badge", title: tr("Phone notifications"), hint: "Show them on this Mac", isOn: $showPhoneNotifs)
+            SettingToggleRow(icon: "bell.and.waves.left.and.right", title: tr("This Mac's notifications"),
+                             hint: MacNotifSource.readable ? tr("Show them on your other computers") : "Show them on your other computers (needs Full Disk Access)",
                              isOn: $shareMacNotifs)
                 .onChange(of: shareMacNotifs) { _, _ in MacNotifSource.shared.settingsChanged() }
-            SettingToggleRow(icon: "phone", title: "Phone calls", hint: "See and answer calls here", isOn: $showPhoneCalls)
+            SettingToggleRow(icon: "phone", title: tr("Phone calls"), hint: tr("See and answer calls here"), isOn: $showPhoneCalls)
             RingModeSetting().disabled(!showPhoneCalls).opacity(showPhoneCalls ? 1 : 0.45)
-            SettingToggleRow(icon: "speaker.wave.2", title: "Sounds", hint: "Play a sound for phone notifications",
+            SettingToggleRow(icon: "speaker.wave.2", title: tr("Sounds"), hint: tr("Play a sound for phone notifications"),
                              isOn: $phoneSounds, enabled: showPhoneNotifs || showPhoneCalls)
-            SettingToggleRow(icon: "battery.75percent", title: "Phone battery", hint: "List it in the Batteries widget",
+            SettingToggleRow(icon: "battery.75percent", title: tr("Phone battery"), hint: tr("List it in the Batteries widget"),
                              isOn: $showPhoneBattery)
                 .onChange(of: showPhoneBattery) { _, _ in DevicePowerSources.shared.refresh() }
         }
@@ -1188,19 +1189,19 @@ struct MenuView: View {
     /// This Mac's screen time for the AirBridge widget and page.
     private var screenTimeSettingsSection: some View {
         VStack(alignment: .leading, spacing: Theme.xs) {
-            SettingToggleRow(icon: "hourglass", title: "This Mac's screen time", hint: "Count it for the AirBridge widget",
+            SettingToggleRow(icon: "hourglass", title: tr("This Mac's screen time"), hint: tr("Count it for the AirBridge widget"),
                              isOn: $trackScreenTime)
                 .onChange(of: trackScreenTime) { _, _ in LocalScreenTime.shared.settingChanged() }
-            SettingActionRow(icon: "clock.arrow.circlepath", title: "This Mac's past screen time",
-                             hint: LocalScreenTime.shared.historyAvailable ? "Read from macOS's own records" : "Needs Full Disk Access to fill in the whole day",
-                             action: LocalScreenTime.shared.historyAvailable ? "On" : "Turn on") {
+            SettingActionRow(icon: "clock.arrow.circlepath", title: tr("This Mac's past screen time"),
+                             hint: LocalScreenTime.shared.historyAvailable ? tr("Read from macOS's own records") : "Needs Full Disk Access to fill in the whole day",
+                             action: LocalScreenTime.shared.historyAvailable ? tr("On") : tr("Turn on")) {
                 if !LocalScreenTime.shared.historyAvailable,
                    let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
                     NSWorkspace.shared.open(url)
                 }
                 LocalScreenTime.shared.refreshHistory(force: true)
             }
-            SettingActionRow(icon: "chart.bar.xaxis", title: "Screen Time", hint: "Every device, day by day", action: "Open") {
+            SettingActionRow(icon: "chart.bar.xaxis", title: tr("Screen Time"), hint: tr("Every device, day by day"), action: tr("Open")) {
                 ScreenTimeWindow.shared.show()
             }
         }
@@ -1224,6 +1225,21 @@ struct MenuView: View {
 // MARK: - Confirm-mode pairing prompt
 
 /// Accept/Reject (incoming) or Confirm/Cancel (outgoing) card. Used in the menu and in the floating panel.
+/// The app's language, at once and whatever the Mac's own is.
+struct LanguageRow: View {
+    @ObservedObject private var language = Language.shared
+    var body: some View {
+        HStack(spacing: Theme.sm) {
+            Image(systemName: "globe").frame(width: 20).foregroundStyle(.secondary)
+            Text(tr("Language")).font(.callout)
+            Spacer(minLength: Theme.sm)
+            Picker("", selection: $language.chosen) { ForEach(Language.choices, id: \.code) { Text(Language.name($0.code)).tag($0.code) } }
+                .labelsHidden().pickerStyle(.menu).fixedSize().accessibilityLabel(tr("Language"))
+        }
+        .padding(.vertical, 2)
+    }
+}
+
 struct PairPromptCard: View {
     let prompt: PairPrompt
     @ObservedObject var model: AppModel
@@ -1244,7 +1260,7 @@ struct PairPromptCard: View {
                 .font(.system(size: compact ? 26 : 34, weight: .semibold, design: .monospaced))
                 .frame(maxWidth: .infinity)
                 .textSelection(.enabled)
-                .accessibilityLabel("Code \(prompt.digits.map(String.init).joined(separator: " "))")
+                .accessibilityLabel(tr("Code {0}", prompt.digits.map(String.init).joined(separator: " ")))
             Text(subtitle)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -1253,16 +1269,16 @@ struct PairPromptCard: View {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
                     let left = max(0, Int(prompt.expires.timeIntervalSince(ctx.date).rounded()))
                     Text("\(left)s").font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
-                        .accessibilityLabel("\(left) seconds left")
+                        .accessibilityLabel(tr("{0} seconds left", left))
                 }
                 Spacer()
                 if prompt.waiting {
                     ProgressView().controlSize(.small)
-                    Button("Cancel") { model.respond(to: prompt, accept: false) }
+                    Button(tr("Cancel")) { model.respond(to: prompt, accept: false) }
                 } else {
-                    Button(prompt.incoming ? "Reject" : "Cancel") { model.respond(to: prompt, accept: false) }
+                    Button(prompt.incoming ? tr("Reject") : tr("Cancel")) { model.respond(to: prompt, accept: false) }
                         .keyboardShortcut(compact ? nil : .cancelAction)
-                    Button(prompt.incoming ? "Accept" : "Confirm") { model.respond(to: prompt, accept: true) }
+                    Button(prompt.incoming ? tr("Accept") : tr("Confirm")) { model.respond(to: prompt, accept: true) }
                         .buttonStyle(.borderedProminent)
                         .tint(Theme.accent)
                         .keyboardShortcut(compact ? nil : .defaultAction)
@@ -1280,13 +1296,13 @@ struct PairPromptCard: View {
     }
 
     private var title: String {
-        if prompt.incoming { return "\(prompt.peerName) (\(platformName(prompt.peerPlat))) wants to pair" }
-        return prompt.waiting ? "Waiting for \(prompt.peerName) to accept…" : "Pair with \(prompt.peerName)?"
+        if prompt.incoming { return tr("{0} ({1}) wants to pair", prompt.peerName, platformName(prompt.peerPlat)) }
+        return prompt.waiting ? tr("Waiting for {0} to accept…", prompt.peerName) : tr("Pair with {0}?", prompt.peerName)
     }
 
     private var subtitle: String {
-        if prompt.incoming { return "Accept only if \(prompt.peerName) shows the same code." }
-        return prompt.waiting ? "Accept the pairing on \(prompt.peerName)." : "Confirm only if \(prompt.peerName) shows the same code."
+        if prompt.incoming { return tr("Accept only if {0} shows the same code.", prompt.peerName) }
+        return prompt.waiting ? tr("Accept the pairing on {0}.", prompt.peerName) : tr("Confirm only if {0} shows the same code.", prompt.peerName)
     }
 }
 
@@ -1356,8 +1372,8 @@ struct TargetSelectionView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Text("Send to Device").font(.title3).fontWeight(.bold)
-            Text(picking ? "\(chosen.count) selected" : "\(model.pendingShare.count) file(s) ready to send")
+            Text(tr("Send to Device")).font(.title3).fontWeight(.bold)
+            Text(picking ? tr("{0} selected", chosen.count) : tr("{0} file(s) ready to send", model.pendingShare.count))
                 .font(.subheadline).foregroundStyle(.secondary)
 
             if targets.isEmpty {
@@ -1385,7 +1401,7 @@ struct TargetSelectionView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(picking && on ? [.isButton, .isSelected] : .isButton)
                     .accessibilityAction { if picking { toggle(peer.id) } else { send([peer.id]) } }
-                    .accessibilityAction(named: "Choose several") { toggle(peer.id) }
+                    .accessibilityAction(named: tr("Choose several")) { toggle(peer.id) }
                 }
                 airWebRow
             }
@@ -1394,16 +1410,16 @@ struct TargetSelectionView: View {
 
             HStack {
                 if !picking, targets.count > 1 {
-                    Text("Hold or ⌘-click to choose several").font(.caption).foregroundStyle(.secondary)
+                    Text(tr("Hold or ⌘-click to choose several")).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Cancel") {
+                Button(tr("Cancel")) {
                     model.cancelPendingShare()
                     AppDelegate.shared?.closeTargetSelection()
                 }
                 .keyboardShortcut(.cancelAction)
                 if picking {
-                    Button(chosen.count > 1 ? "Send to \(chosen.count)" : "Send") { send(Array(chosen)) }
+                    Button(chosen.count > 1 ? tr("Send to {0}", chosen.count) : tr("Send")) { send(Array(chosen)) }
                         .keyboardShortcut(.defaultAction)
                 }
             }
@@ -1419,7 +1435,7 @@ struct TargetSelectionView: View {
             Image(systemName: "qrcode.viewfinder")
             VStack(alignment: .leading, spacing: 1) {
                 Text("AirWeb")
-                Text("Send to a phone or computer without the app")
+                Text(tr("Send to a phone or computer without the app"))
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -1467,12 +1483,12 @@ struct ClipboardFiltersView: View {
             List {
                 ForEach(filters) { filter in
                     HStack {
-                        Text(filter.type.rawValue)
+                        Text(tr(filter.type.rawValue))
                             .fontWeight(.semibold)
                             .frame(width: 100, alignment: .leading)
                         Text("\"\(filter.keyword)\"")
                         Spacer()
-                        Button("Delete") {
+                        Button(tr("Delete")) {
                             filters.removeAll { $0.id == filter.id }
                             saveFilters()
                         }
@@ -1484,15 +1500,15 @@ struct ClipboardFiltersView: View {
             HStack {
                 Picker("", selection: $selectedType) {
                     ForEach(FilterType.allCases, id: \.self) { type in
-                        Text(type.rawValue).tag(type)
+                        Text(tr(type.rawValue)).tag(type)
                     }
                 }
                 .frame(width: 120)
 
-                TextField("Keyword", text: $newKeyword)
+                TextField(tr("Keyword"), text: $newKeyword)
                     .textFieldStyle(RoundedBorderTextFieldStyle())
 
-                Button("Add") {
+                Button(tr("Add")) {
                     guard !newKeyword.isEmpty else { return }
                     filters.append(ClipboardFilter(type: selectedType, keyword: newKeyword))
                     newKeyword = ""
@@ -1525,13 +1541,13 @@ struct AirWebRunningRow: View {
         HStack(spacing: 10) {
             Image(systemName: "qrcode.viewfinder").font(.system(size: 14)).foregroundStyle(.secondary).frame(width: 26)
             VStack(alignment: .leading, spacing: 1) {
-                Text("AirWeb is running").font(.callout)
-                Text(session.peers.isEmpty ? "No one connected yet" : "\(session.peers.count) connected")
+                Text(tr("AirWeb is running")).font(.callout)
+                Text(session.peers.isEmpty ? tr("No one connected yet") : tr("{0} connected", session.peers.count))
                     .font(.caption2).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            Button("Open") { AirWebWindow.shared.show() }.controlSize(.small)
-            Button("Stop") { AirWebWindow.shared.stop() }.controlSize(.small)
+            Button(tr("Open")) { AirWebWindow.shared.show() }.controlSize(.small)
+            Button(tr("Stop")) { AirWebWindow.shared.stop() }.controlSize(.small)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)

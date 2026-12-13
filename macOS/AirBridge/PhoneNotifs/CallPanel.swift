@@ -270,11 +270,11 @@ import SwiftUI
             m.addItem(ClosureMenuItem("Answer", enabled: c.can.contains("answer")) { [weak self] in self?.perform(.answer, phone: phone) })
             m.addItem(ClosureMenuItem("Decline", enabled: c.can.contains("decline")) { [weak self] in self?.perform(.decline, phone: phone) })
         } else {
-            m.addItem(ClosureMenuItem("Show Call Window") { [weak self] in self?.perform(.expand, phone: phone) })
-            m.addItem(ClosureMenuItem(l.ui.isMuted ? "Unmute" : "Mute", enabled: l.ui.canMute) { [weak self] in self?.perform(.toggleMute, phone: phone) })
+            m.addItem(ClosureMenuItem(tr("Show Call Window")) { [weak self] in self?.perform(.expand, phone: phone) })
+            m.addItem(ClosureMenuItem(l.ui.isMuted ? tr("Unmute") : tr("Mute"), enabled: l.ui.canMute) { [weak self] in self?.perform(.toggleMute, phone: phone) })
         }
         m.addItem(.separator())
-        m.addItem(ClosureMenuItem(c.state == .ringing ? "Hide and Silence" : "Hide (Keep in Menu Bar)") { [weak self] in
+        m.addItem(ClosureMenuItem(c.state == .ringing ? tr("Hide and Silence") : tr("Hide (Keep in Menu Bar)")) { [weak self] in
             self?.toBackground(phone: phone)
         })
         if c.state != .ringing {

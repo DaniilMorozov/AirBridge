@@ -229,7 +229,7 @@ nonisolated final class Injector: @unchecked Sendable {
         case .dropped(let info, _):
             let from = name(info.from)
             let text = info.count == 1 && !info.firstName.isEmpty
-                ? "Receiving \(info.firstName) from \(from)" : "Receiving \(info.count) items from \(from)"
+                ? tr("Receiving {0} from {1}", info.firstName, from) : tr("Receiving {0} items from {1}", info.count, from)
             InputLog.shared.log("drag: \(from) dropped \(info.count) item(s) here")
             DispatchQueue.main.async {
                 DragGhost.shared.hide(dropped: true)
@@ -240,7 +240,7 @@ nonisolated final class Injector: @unchecked Sendable {
 
     // MARK: lease (§8.6)
 
-    private func name(_ peer: String) -> String { names[peer] ?? "another device" }
+    private func name(_ peer: String) -> String { names[peer] ?? tr("another device") }
 
     /// The computer whose keyboard also types here while `holder`'s pointer is here (§8.6 "Any keyboard").
     private var guest: (peer: String, holder: String)?

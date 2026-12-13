@@ -15,10 +15,10 @@ nonisolated final class ControlStatus: @unchecked Sendable {
         var notice: String?           // transient, e.g. "Pixel 9 is being used by Shazan's PC"
 
         var text: String? {
-            if let c = controlling { return "Controlling \(c) · press Ctrl+Opt+Cmd+Esc to return" }
+            if let c = controlling { return tr("Controlling {0} · press Ctrl+Opt+Cmd+Esc to return", c) }
             if let n = notice { return n }
-            if let b = controlledBy { return "Controlled by \(b)" }
-            if let m = mirroring { return "Sharing screen with \(m)" }
+            if let b = controlledBy { return tr("Controlled by {0}", b) }
+            if let m = mirroring { return tr("Sharing screen with {0}", m) }
             return nil
         }
     }
