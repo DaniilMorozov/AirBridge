@@ -151,11 +151,22 @@ pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Comman
     }
     let grab: Rc<std::cell::RefCell<Option<Capture>>> = Rc::default();
     let wayland_release = Rc::new(std::cell::RefCell::new(CtrlAlt::default()));
+    let wl_escapes = std::cell::RefCell::new(Escapes::default());
     {
         let (s, i) = (send.clone(), input.clone());
         let (wl_grab, wl_release, wl_win) = (grab.clone(), wayland_release.clone(), win.as_weak());
         win.on_key(move |text, down, repeat| {
             let Some(hid) = keys::hid(&text) else { return };
+            // Out of full screen, with or without the keyboard captured. (X11's capture takes the keys before they get here.)
+            if !repeat && wl_escapes.borrow_mut().key(hid, down) {
+                if let Some(w) = wl_win.upgrade().filter(|w| w.get_full()) {
+                    for m in i.borrow_mut().release_all() {
+                        s(m);
+                    }
+                    w.invoke_toggle_full();
+                    return;
+                }
+            }
             if wl_grab.borrow().as_ref().is_some_and(|c| c.is_wayland()) && wl_release.borrow_mut().key(hid, down) {
                 if let Some(w) = wl_win.upgrade() {
                     for m in i.borrow_mut().release_all() {
@@ -187,14 +198,18 @@ pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Comman
                 #[cfg(target_os = "linux")]
                 if let Some(c) = wayland_inhibit(&w) {
                     *grab.borrow_mut() = Some(c);
-                    flash(&w, "Keyboard captured: every shortcut goes there. Press Ctrl+Alt to give it back");
+                    flash(&w, "Keyboard captured: every shortcut goes there. Esc three times leaves full screen");
                     return;
                 }
                 let (s2, weak) = (s.clone(), w.as_weak());
                 let mut chords = Input::new_chords(&i.borrow().plat);
-                let mut ctrl_alt = CtrlAlt::default();
+                let (mut ctrl_alt, mut escapes) = (CtrlAlt::default(), Escapes::default());
                 let g = platform::window::KeyboardGrab::start(&name, move |evdev, down| {
                     let Some(hid) = keys::from_evdev(evdev) else { return };
+                    if escapes.key(hid, down) {
+                        let _ = weak.upgrade_in_event_loop(|w| if w.get_full() { w.invoke_toggle_full() });
+                        return;
+                    }
                     let out = match &mut chords {
                         Some(c) => c.key(hid, down).into_iter().map(|(h, d)| json!({"t":"key","hid":h,"down":d,"mods":c.mods()})).collect(),
                         None => vec![json!({"t":"key","hid":hid,"down":down,"mods":0})],
@@ -214,7 +229,7 @@ pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Comman
                 match g {
                     Some(g) => {
                         *grab.borrow_mut() = Some(Capture::X11(g));
-                        flash(&w, "Keyboard captured: every shortcut goes there. Press Ctrl+Alt to give it back");
+                        flash(&w, "Keyboard captured: every shortcut goes there. Esc three times leaves full screen");
                     }
                     None => {
                         eprintln!("airbridge: no keyboard capture on this desktop");
@@ -403,6 +418,25 @@ fn flash(w: &ViewerWindow, text: &str) {
             }
         }
     });
+}
+
+/// Esc three times within a second: out of full screen, keyboard and mouse back here. The first two still go over.
+#[derive(Default)]
+struct Escapes(Vec<Instant>);
+
+impl Escapes {
+    fn key(&mut self, hid: u32, down: bool) -> bool {
+        if hid != 0x29 || !down {
+            return false;
+        }
+        self.0.retain(|t| t.elapsed() < Duration::from_millis(900));
+        self.0.push(Instant::now());
+        let out = self.0.len() >= 3;
+        if out {
+            self.0.clear();
+        }
+        out
+    }
 }
 
 /// Ctrl+Alt pressed and released with nothing else: give the keyboard back.
