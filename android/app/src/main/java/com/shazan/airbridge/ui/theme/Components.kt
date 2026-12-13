@@ -76,6 +76,9 @@ fun fitOneLine(style: TextStyle, min: Float = 11f): TextAutoSize =
 
 /** Shared building blocks for AirBridge screens. Colours come only from the theme. */
 
+/** How much of a page's end lies under the floating tab bar: scrolling pages end with this much room. 0 where there is no bar. */
+val LocalBarRoom = androidx.compose.runtime.compositionLocalOf { 0.dp }
+
 fun platformIcon(plat: String): ImageVector = when (plat) {
     "macos" -> Icons.Outlined.LaptopMac
     "windows" -> Icons.Outlined.DesktopWindows

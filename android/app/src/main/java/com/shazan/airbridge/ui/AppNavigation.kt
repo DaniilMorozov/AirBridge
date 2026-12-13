@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -60,6 +64,9 @@ import com.shazan.airbridge.ui.settings.SettingsScreen
 import com.shazan.airbridge.ui.settings.SetupScreen
 import com.shazan.airbridge.ui.theme.AbTheme
 import com.shazan.airbridge.ui.theme.Dimens
+import com.shazan.airbridge.ui.theme.LocalBarRoom
+import com.shazan.airbridge.ui.theme.behindGlass
+import com.shazan.airbridge.ui.theme.rememberGlassPage
 import kotlinx.coroutines.launch
 
 internal enum class Screen { DEVICES, FILES, ADD, SCANNER, SETTINGS, SETUP, AUTO_GUIDE, LINK_DEBUG }
@@ -222,7 +229,6 @@ internal fun AirBridgeRoot() {
     @Composable fun Current() = when (screen) {
         Screen.DEVICES -> DevicesScreen(
             paired = paired,
-            onAddDevice = { screen = Screen.ADD },
             onForget = { peer ->
                 ConnectionHub.forget(peer.id)
                 if (PairStore.isEmpty()) {
@@ -264,8 +270,13 @@ internal fun AirBridgeRoot() {
     // Nothing paired yet = there is one thing to do, and no tabs to get lost in.
     if (!hasTabs(screen) || paired.isEmpty()) { Current(); return }
     val kept = rememberSaveableStateHolder()
-    Column {
-        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { kept.SaveableStateProvider(screen.name) { Current() } }
-        TabBar(screen) { screen = it }
+    val page = rememberGlassPage()
+    Box(Modifier.fillMaxSize()) {
+        // The pages run on under the glass; LocalBarRoom lets their last line be scrolled clear of it.
+        val room = TAB_BAR_ROOM + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        Box(Modifier.fillMaxSize().behindGlass(page, MaterialTheme.colorScheme.background).consumeWindowInsets(WindowInsets.navigationBars)) {
+            CompositionLocalProvider(LocalBarRoom provides room) { kept.SaveableStateProvider(screen.name) { Current() } }
+        }
+        TabBar(page, screen, Modifier.align(Alignment.BottomCenter), onPick = { screen = it }, onAdd = { screen = Screen.ADD })
     }
 }

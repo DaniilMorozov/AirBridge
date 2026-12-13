@@ -20,6 +20,7 @@ class AirBridgeApp : Application() {
         super.onCreate()
         Identity.init(this)
         PairStore.init(this)
+        com.shazan.airbridge.control.target.ControlGuide.decide(this, usedBefore = !PairStore.isEmpty())
         Notifs.init(this)
         RemoteControlSetup.init(this)
         ConnectionHub.init(this)

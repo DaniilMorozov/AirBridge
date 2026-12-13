@@ -25,8 +25,7 @@ import com.shazan.airbridge.R
 
 /**
  * "Your phone, from this keyboard": what the keys and the trackpad of a computer do on this phone, as pictures of the keys.
- * Shown by itself the first time a pointer comes over from a Mac and the first time from a Windows or Linux PC, where the hand
- * and the eyes are: on the phone. Always there again in Settings. Either keyboard can be looked up from either computer.
+ * Shown by itself once, the first time another device's pointer comes over, where the hand and the eyes are: on the phone. Always there again in Settings. Either keyboard can be looked up from either computer.
  */
 object ControlGuide {
     private class Item(val label: Int, val mac: String?, val pc: String?, val hand: Int = 0, val macOnly: Boolean = false)
@@ -70,24 +69,36 @@ object ControlGuide {
     private const val MUTED = 0xFFA1A1AA.toInt()
 
     private fun prefs(c: Context) = c.getSharedPreferences("AirBridgePrefs", Context.MODE_PRIVATE)
-    private fun seenKey(pc: Boolean) = if (pc) "CONTROL_GUIDE_PC" else "CONTROL_GUIDE_MAC"
+    private const val SEEN = "CONTROL_GUIDE_SEEN"
+    private const val DECIDED = "CONTROL_GUIDE_DECIDED"
+
+    /** Once, at the first start of a version that has the guide: whoever had devices paired before knows their way around, and an
+     *  update is no reason to explain it to them. It stays in Settings. */
+    fun decide(c: Context, usedBefore: Boolean) {
+        val p = prefs(c)
+        if (p.getBoolean(DECIDED, false)) return
+        p.edit().putBoolean(DECIDED, true).putBoolean(SEEN, usedBefore || p.contains("CONTROL_GUIDE_PC") || p.contains("CONTROL_GUIDE_MAC"))
+            .remove("CONTROL_GUIDE_PC").remove("CONTROL_GUIDE_MAC").apply()
+    }
 
     // ---------------------------------------------------------------- over everything (accessibility overlay)
 
     private var shown: View? = null
     val visible: Boolean get() = shown != null
 
-    /** The first time a keyboard of this kind is used on the phone. Main thread. */
-    fun showOnce(service: Context, pc: Boolean) {
-        if (shown != null || prefs(service).getBoolean(seenKey(pc), false)) return
+    /** The first time another device's pointer is on this phone, whichever device it is: once, it has both keyboards. True = it is
+     *  up now, and the pointer has to go on top of it. Main thread. */
+    fun showOnce(service: Context, pc: Boolean): Boolean {
+        if (shown != null || prefs(service).getBoolean(SEEN, false)) return false
         show(service, pc)
+        return shown != null
     }
 
     fun show(service: Context, pc: Boolean) {
         hide()
         val wm = service.getSystemService(WindowManager::class.java) ?: return
         val root = FrameLayout(service).apply { setBackgroundColor(0xB3000000.toInt()) }
-        root.addView(page(service, pc) { prefs(service).edit().putBoolean(seenKey(pc), true).apply(); hide() },
+        root.addView(page(service, pc) { done(service) },
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
                 val m = dp(service, 14); setMargins(m, dp(service, 44), m, dp(service, 34))
             })
@@ -102,7 +113,7 @@ object ControlGuide {
     }
 
     /** "Got it", from the keyboard. */
-    fun done(service: Context, pc: Boolean) { prefs(service).edit().putBoolean(seenKey(pc), true).apply(); hide() }
+    fun done(service: Context) { prefs(service).edit().putBoolean(SEEN, true).apply(); hide() }
 
     fun hide() {
         val v = shown ?: return

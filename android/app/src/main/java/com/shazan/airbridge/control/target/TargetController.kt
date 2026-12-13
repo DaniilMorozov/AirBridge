@@ -212,7 +212,7 @@ class TargetController(internal val service: AccessibilityService) {
                 PeerBus.send(peerId, reply)
                 if (reply.optString("t") == TargetAck.ACK) {
                     welcomeKeyboard(msg.optString("from"), peerId)
-                    main.postDelayed({ if (controllerId == peerId) ControlGuide.showOnce(service, isPc(peerId)) }, 700)
+                    main.postDelayed({ if (controllerId == peerId && ControlGuide.showOnce(service, isPc(peerId))) cursor.toFront() }, 700)
                 }
                 return
             }
@@ -279,7 +279,7 @@ class TargetController(internal val service: AccessibilityService) {
 
     private fun keyOrAction(peerId: String, type: String, msg: JSONObject) {
         if (type == "key" && ControlGuide.visible && msg.optInt("hid") in GUIDE_KEYS) {
-            if (msg.optBoolean("down")) ControlGuide.done(service, isPc(peerId))
+            if (msg.optBoolean("down")) ControlGuide.done(service)
             return
         }
         when (type) {
