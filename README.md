@@ -8,7 +8,7 @@
 Copy on your phone, paste on your laptop. Push your mouse off the edge of the Mac and keep going on the Windows PC. Answer
 your Android's calls from Linux. AirBridge does what Apple's devices do for each other, for the devices you actually own.
 
-It runs on your own Wi-Fi. No account, no cloud, no server.
+It runs on your own Wi-Fi. No account, no cloud, no server, nothing collected.
 
 [![Android](https://img.shields.io/badge/Android-APK-1f1f1f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Android.apk)
 [![Windows](https://img.shields.io/badge/Windows-x64%20.exe-1f1f1f?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0xIDFoMTAuNXYxMC41SDF6TTEyLjUgMUgyM3YxMC41SDEyLjV6TTEgMTIuNWgxMC41VjIzSDF6TTEyLjUgMTIuNUgyM1YyM0gxMi41eiIvPjwvc3ZnPg%3D%3D)](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Windows-x64.exe)
@@ -115,9 +115,7 @@ their side.
 
 ## Privacy and security
 
-- No server, no account. Your data goes from one of your devices to another over your network and nowhere else.
-- Two things touch Google: the Android app's QR scanner is Google's ML Kit, which reports its own usage and performance
-  figures, and setting up Pro mirroring on Windows or Linux downloads Google's adb tool once.
+- No server, no account, nothing collected. Your data goes from one of your devices to another over your network and nowhere else.
 - Devices pair once (QR code, or matching digits on both screens). After that everything is encrypted: an ECDH key
   exchange, then AES-256-GCM. The details are in [docs/protocol.md](docs/protocol.md).
 - The Android remote-control services switch themselves off while Google Pay, PhonePe, Paytm or BHIM is open (Android asks
