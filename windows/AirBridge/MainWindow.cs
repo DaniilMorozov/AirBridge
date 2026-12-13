@@ -15,7 +15,7 @@ namespace AirBridge
         {
             Title = "AirBridge";
             Width = 440;
-            Height = 760;
+            Height = Math.Min(760, SystemParameters.WorkArea.Height - 16);
             MinWidth = 380;
             MinHeight = 420;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
