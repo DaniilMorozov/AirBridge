@@ -19,6 +19,8 @@ final class MirrorScreenView: NSView {
     private var flushScheduled = false
     private var heldKeys: Set<UInt16> = []
     private var scrollPending = (dx: 0.0, dy: 0.0, px: true)
+    /// This scroll says when the fingers touch and lift.
+    private var scrollPhased = false
     private var scrollScheduled = false
     private var lastScrollAt = 0.0
     private var lastTypingHint = 0.0
@@ -219,6 +221,16 @@ final class MirrorScreenView: NSView {
         let d = precise
             ? MirrorGeometry.scroll(dx: e.scrollingDeltaX, dy: e.scrollingDeltaY, viewWidth: Double(bounds.width), phoneWidth: phoneW)
             : (dx: -e.scrollingDeltaX, dy: -e.scrollingDeltaY)
+        // The phone's own finger follows yours (see Controller.forwardScroll): when you lift, it lifts and Android glides.
+        let phased = precise && computerPlatform == nil && (e.phase != [] || e.momentumPhase != [])
+        if phased, e.momentumPhase != [] { return }
+        if phased, e.phase.contains(.ended) || e.phase.contains(.cancelled) {
+            scrollPending.dx += d.dx; scrollPending.dy += d.dy; scrollPending.px = true
+            flushScroll()
+            send(["t": "ptr_scroll", "dx": 0, "dy": 0, "px": true, "ph": "end"])
+            return
+        }
+        scrollPhased = phased
         guard d.dx != 0 || d.dy != 0 else { return }
         // Scroll where the pointer is: move the phone's pointer there first when a new gesture starts.
         let now = CACurrentMediaTime()
@@ -240,7 +252,9 @@ final class MirrorScreenView: NSView {
         let s = scrollPending
         scrollPending = (0, 0, s.px)
         guard s.dx != 0 || s.dy != 0 else { return }
-        send(["t": "ptr_scroll", "dx": (s.dx * 100).rounded() / 100, "dy": (s.dy * 100).rounded() / 100, "px": s.px])
+        var msg: [String: Any] = ["t": "ptr_scroll", "dx": (s.dx * 100).rounded() / 100, "dy": (s.dy * 100).rounded() / 100, "px": s.px]
+        if scrollPhased, s.px { msg["ph"] = "move" }
+        send(msg)
     }
 
     // MARK: keyboard

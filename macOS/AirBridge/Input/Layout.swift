@@ -34,20 +34,101 @@ nonisolated final class Layout: @unchecked Sendable {
     private let lock = NSLock()
     private var map: [String: Placement] = [:]
 
-    /// Puts `id` on `edge` (nil parks it). One device per edge: whatever was there changes places with it and never
-    /// disappears. Returns the ids whose place changed, the moved one first. Pure (tests).
+    private static let least = 0.1
+    private static func near(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.011 }
+    private static func mid(_ p: Placement) -> Double { (p.start + p.end) / 2 }
+
+    /// Puts `id` on `edge` (nil parks it), §8.1 "Sharing an edge". A device that joins others there shares the edge with them in
+    /// equal parts; making one longer or shorter moves the border to the next one; nobody ever disappears or overlaps. Returns
+    /// the ids whose place changed, the moved one first. Pure (tests), the same rules as on Windows and Linux.
     static func place(_ map: inout [String: Placement], _ id: String, edge: ScreenEdge?, start: Double, end: Double, name: String) -> [String] {
-        let was = map[id]?.edge
-        let a = max(0, min(1, min(start, end))), b = max(0, min(1, max(start, end)))
-        map[id] = Placement(edge: edge, start: a, end: max(b, min(1, a + 0.05)), name: name)
+        let old = map[id]
+        let size = min(1, max(least, abs(end - start))), a0 = min(max(0, min(start, end)), 1 - size)
         var moved = [id]
+        func on(_ e: ScreenEdge) -> [String] {
+            map.filter { $0.key != id && $0.value.edge == e }.sorted { (mid($0.value), $0.key) < (mid($1.value), $1.key) }.map(\.key)
+        }
+        if let old, let was = old.edge, was != edge {
+            // The one next to the gap it leaves takes it.
+            let left = on(was)
+            if let up = left.first(where: { near(map[$0]!.end, old.start) }) { map[up]!.end = old.end; moved.append(up) }
+            else if let down = left.first(where: { near(map[$0]!.start, old.end) }) { map[down]!.start = old.start; moved.append(down) }
+        }
+        map[id] = Placement(edge: edge, start: a0, end: a0 + size, name: name)
         guard let edge else { return moved }
-        for other in map.keys.sorted() where other != id && map[other]?.edge == edge {
-            let taken = Set(map.filter { $0.key != other }.compactMap(\.value.edge))
-            map[other]?.edge = ([was, edge.opposite, .right, .left, .top, .bottom] as [ScreenEdge?]).compactMap { $0 }.first { !taken.contains($0) }
-            moved.append(other)
+        let others = on(edge)
+        guard !others.isEmpty else { return moved }
+        func parts(_ row: [String], equal: Bool) {
+            let all = row.reduce(0) { $0 + map[$1]!.end - map[$1]!.start }
+            var at = 0.0
+            for k in row {
+                let own = map[k]!.end - map[k]!.start
+                let part = equal ? 1 / Double(row.count) : all > 1 ? own / all : own
+                map[k]!.start = at; map[k]!.end = min(1, at + part)
+                at += part
+            }
+        }
+        let m = a0 + size / 2
+        guard let old, old.edge == edge else {
+            let at = others.firstIndex { mid(map[$0]!) > m } ?? others.count
+            parts(Array(others[..<at]) + [id] + Array(others[at...]), equal: true)
+            return moved + others
+        }
+        let wasMid = mid(old)
+        let before = others.filter { mid(map[$0]!) < wasMid }, after = others.filter { mid(map[$0]!) >= wasMid }
+        if abs(size - (old.end - old.start)) < 0.005 {
+            // Moved along the edge: past the middle of another one they change places, otherwise it stops at it.
+            if before.contains(where: { mid(map[$0]!) >= m }) || after.contains(where: { mid(map[$0]!) <= m }) {
+                let at = m > wasMid ? others.lastIndex { mid(map[$0]!) <= m }.map { $0 + 1 } ?? 0 : others.firstIndex { mid(map[$0]!) >= m } ?? others.count
+                parts(Array(others[..<at]) + [id] + Array(others[at...]), equal: false)
+                return moved + others
+            }
+            let lo = before.last.map { map[$0]!.end } ?? 0, hi = after.first.map { map[$0]!.start } ?? 1
+            let a = min(max(a0, lo), max(lo, hi - size))
+            map[id]!.start = a; map[id]!.end = a + size
+            return moved
+        }
+        // Made longer or shorter: the border moves, and the next one with it.
+        var a = max(a0, Double(before.count) * least), b = min(a0 + size, 1 - Double(after.count) * least)
+        if b - a < least { if before.isEmpty { b = a + least } else { a = b - least } }
+        map[id]!.start = a; map[id]!.end = b
+        var at = b, border = old.end
+        for k in after {
+            let o = map[k]!
+            if !near(o.start, border), o.start >= at { break }
+            let e = max(o.end, at + least)
+            map[k]!.start = at; map[k]!.end = e; moved.append(k)
+            if near(e, o.end) { break }
+            at = e; border = o.end
+        }
+        at = a; border = old.start
+        for k in before.reversed() {
+            let o = map[k]!
+            if !near(o.end, border), o.end <= at { break }
+            let st = min(o.start, at - least)
+            map[k]!.start = st; map[k]!.end = at; moved.append(k)
+            if near(st, o.start) { break }
+            at = st; border = o.start
         }
         return moved
+    }
+
+    /// How much of its edge a device gets: from the end it already holds on to, or around its middle when it is alone.
+    static func sized(_ map: [String: Placement], _ id: String, _ want: Double) -> (Double, Double)? {
+        guard let p = map[id], p.edge != nil else { return nil }
+        let size = min(1, max(least, want))
+        let others = map.filter { $0.key != id && $0.value.edge == p.edge }.values
+        if others.contains(where: { mid($0) > mid(p) }) { return (p.start, min(1, p.start + size)) }
+        if !others.isEmpty { return (max(0, p.end - size), p.end) }
+        let a = min(max(0, mid(p) - size / 2), 1 - size)
+        return (a, a + size)
+    }
+
+    /// The user set how much of its edge a device gets (0.1 to 1).
+    func resize(_ id: String, to size: Double) {
+        let map = all()
+        guard let p = map[id], let (a, b) = Self.sized(map, id, size) else { return }
+        userPlaced(id, edge: p.edge, start: a, end: b, name: p.name)
     }
 
     private init() {
@@ -59,12 +140,6 @@ nonisolated final class Layout: @unchecked Sendable {
                                 end: (d["end"] as? Double) ?? 1,
                                 name: (d["name"] as? String) ?? "")
         }
-        // §8.6: at most one peer per edge. Park duplicates left by older builds (deterministically).
-        var seen: Set<ScreenEdge> = []
-        for id in map.keys.sorted() {
-            guard let e = map[id]?.edge else { continue }
-            if !seen.insert(e).inserted { map[id]?.edge = nil }
-        }
         // Devices an older version pushed off an edge (only one fits) get a place again, once.
         if !UserDefaults.standard.bool(forKey: "AirBridge.layout.replaced") {
             UserDefaults.standard.set(true, forKey: "AirBridge.layout.replaced")
@@ -73,11 +148,10 @@ nonisolated final class Layout: @unchecked Sendable {
         }
     }
 
-    /// The single peer assigned to `edge`, if any.
-    func assignment(for edge: ScreenEdge) -> (id: String, placement: Placement)? {
+    /// The devices on `edge`, in order along it.
+    func assignments(for edge: ScreenEdge) -> [(id: String, placement: Placement)] {
         lock.lock(); defer { lock.unlock() }
-        guard let hit = map.first(where: { $0.value.edge == edge }) else { return nil }
-        return (hit.key, hit.value)
+        return map.filter { $0.value.edge == edge }.sorted { $0.value.start < $1.value.start }.map { ($0.key, $0.value) }
     }
 
     func placement(for id: String) -> Placement? {
@@ -129,11 +203,14 @@ nonisolated final class Layout: @unchecked Sendable {
         let peers = PeerBus.shared.peers()
         for id in moved {
             guard let p = placement(for: id), let e = p.edge, peers.contains(where: { $0.id == id && $0.caps.contains("ctl_pass") }) else { continue }
-            PeerBus.shared.send(to: id, ["t": "ctl_side", "edge": e.opposite.rawValue, "start": Msg.round(p.start, 10000), "end": Msg.round(p.end, 10000)])
+            var side: [String: Any] = ["t": "ctl_side", "edge": e.opposite.rawValue]
+            // A shared edge is this Mac's own business: over there this Mac keeps the part it has.
+            if assignments(for: e).count == 1 { side["start"] = Msg.round(p.start, 10000); side["end"] = Msg.round(p.end, 10000) }
+            PeerBus.shared.send(to: id, side)
         }
     }
 
-    /// Assigns `id` to `edge` (nil parks it); a device already there changes places with it (`place`).
+    /// Assigns `id` to `edge` (nil parks it); others already there share the edge with it (`place`).
     @discardableResult
     func set(_ id: String, edge: ScreenEdge?, start: Double, end: Double, name: String) -> [String] {
         lock.lock()

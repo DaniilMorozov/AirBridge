@@ -326,6 +326,7 @@ struct SetupGuideView: View {
                 Button(s.state() == .done ? "Next" : "Skip") { model.page += 1 }
                     .buttonStyle(s.state() == .done ? AnyButtonStyle(SetupPrimaryStyle()) : AnyButtonStyle(SetupQuietStyle()))
             } else {
+                Button("Tips and shortcuts") { close(); TipsWindow.shared.show() }.buttonStyle(SetupQuietStyle())
                 Button("Done") { close() }.buttonStyle(SetupPrimaryStyle())
             }
         }

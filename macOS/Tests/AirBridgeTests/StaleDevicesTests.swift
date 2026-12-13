@@ -52,7 +52,7 @@ final class StaleDevicesTests: XCTestCase {
         check("prune keeps paired devices", L.placement(for: "new") != nil && L.placement(for: "new2") != nil)
         L.remove("new2")
         check("remove forgets one placement", L.placement(for: "new2") == nil)
-        check("the right edge is assigned to the new id", L.assignment(for: .right)?.id == "new")
+        check("the right edge is assigned to the new id", L.assignments(for: .right).first?.id == "new")
 
         UserDefaults.standard.removeObject(forKey: "AirBridge.layout.v2")
         print("\(passed) passed, \(failed) failed")
