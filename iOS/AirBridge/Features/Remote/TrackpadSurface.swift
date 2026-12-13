@@ -61,7 +61,7 @@ final class TrackpadView: UIView {
         isMultipleTouchEnabled = true
         backgroundColor = .clear
         isAccessibilityElement = true
-        accessibilityLabel = "Trackpad"
+        accessibilityLabel = tr("Trackpad")
         accessibilityTraits = .allowsDirectInteraction
     }
 

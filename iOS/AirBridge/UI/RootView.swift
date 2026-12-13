@@ -33,11 +33,11 @@ struct MainTabs: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            Tab("Devices", systemImage: "point.3.connected.trianglepath.dotted", value: 0) { HomeView() }
-            Tab("Alerts", systemImage: "bell", value: 1) { AlertsView() }
+            Tab(tr("Devices"), systemImage: "point.3.connected.trianglepath.dotted", value: 0) { HomeView() }
+            Tab(tr("Alerts"), systemImage: "bell", value: 1) { AlertsView() }
                 .badge(model.unreadCount + model.calls.count)
-            Tab("Files", systemImage: "folder", value: 2) { FilesView() }
-            Tab("Settings", systemImage: "gearshape", value: 3) { SettingsView() }
+            Tab(tr("Files"), systemImage: "folder", value: 2) { FilesView() }
+            Tab(tr("Settings"), systemImage: "gearshape", value: 3) { SettingsView() }
         }
         .tint(Ink.text)
     }
@@ -51,8 +51,8 @@ struct PairPromptView: View {
         VStack(spacing: 22) {
             Image(systemName: Platform.symbol(prompt.peerPlat)).font(.system(size: 34, weight: .light)).foregroundStyle(Ink.text)
             VStack(spacing: 6) {
-                Text("Pair with \(prompt.peerName)").font(.system(size: 20, weight: .semibold)).foregroundStyle(Ink.text)
-                Text(prompt.waiting ? "Now accept on \(prompt.peerName)." : "Check that \(prompt.peerName) shows the same code.")
+                Text(tr("Pair with {0}", prompt.peerName)).font(.system(size: 20, weight: .semibold)).foregroundStyle(Ink.text)
+                Text(prompt.waiting ? tr("Now accept on {0}.", prompt.peerName) : tr("Check that {0} shows the same code.", prompt.peerName))
                     .font(.system(size: 14)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center)
             }
             Text(spaced(prompt.digits))
@@ -61,13 +61,13 @@ struct PairPromptView: View {
                 .padding(.vertical, 6)
             if prompt.waiting {
                 ProgressView().tint(Ink.text)
-                Button("Cancel") { PeerManager.shared.respondToPairing(promptId: prompt.id, accept: false) }
+                Button(tr("Cancel")) { PeerManager.shared.respondToPairing(promptId: prompt.id, accept: false) }
                     .buttonStyle(PillButtonStyle(filled: false))
             } else {
                 HStack(spacing: 12) {
-                    Button("Cancel") { PeerManager.shared.respondToPairing(promptId: prompt.id, accept: false) }
+                    Button(tr("Cancel")) { PeerManager.shared.respondToPairing(promptId: prompt.id, accept: false) }
                         .buttonStyle(PillButtonStyle(filled: false))
-                    Button("They match") { PeerManager.shared.respondToPairing(promptId: prompt.id, accept: true) }
+                    Button(tr("They match")) { PeerManager.shared.respondToPairing(promptId: prompt.id, accept: true) }
                         .buttonStyle(PillButtonStyle())
                 }
             }

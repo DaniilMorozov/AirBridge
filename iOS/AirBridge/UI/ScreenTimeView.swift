@@ -29,7 +29,7 @@ struct ScreenTimeView: View {
         }
         .scrollIndicators(.hidden)
         .background(PageBackground())
-        .navigationTitle("Screen time")
+        .navigationTitle(tr("Screen time"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { store.request() }
         .refreshable { store.request(); try? await Task.sleep(for: .seconds(1)) }
@@ -38,7 +38,7 @@ struct ScreenTimeView: View {
     private var empty: some View {
         Card {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Nothing yet").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
+                Text(tr("Nothing yet")).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
                 Text("Connect a computer, or an Android phone with Screen Time turned on in AirBridge, and its numbers show here.")
                     .font(.system(size: 14)).foregroundStyle(Ink.secondary)
             }
@@ -73,7 +73,7 @@ struct ScreenTimeView: View {
                         .contentTransition(.numericText())
                 }
                 Chart(days, id: \.key) { d in
-                    BarMark(x: .value("Day", d.date, unit: .day), y: .value("Hours", Double(store.total(device, day: d.key)) / 3600), width: .ratio(0.62))
+                    BarMark(x: .value(tr("Day"), d.date, unit: .day), y: .value(tr("Hours"), Double(store.total(device, day: d.key)) / 3600), width: .ratio(0.62))
                         .foregroundStyle(d.key == day ? Ink.text : Ink.tertiary.opacity(0.55)).cornerRadius(5)
                 }
                 .chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisValueLabel(format: .dateTime.weekday(.narrow), centered: true).foregroundStyle(Ink.tertiary) } }
@@ -96,8 +96,8 @@ struct ScreenTimeView: View {
     }
 
     private var title: String {
-        guard let d = week.first(where: { $0.key == day })?.date else { return "Today" }
-        return Calendar.current.isDateInToday(d) ? "Today" : d.formatted(.dateTime.weekday(.wide).day().month())
+        guard let d = week.first(where: { $0.key == day })?.date else { return tr("Today") }
+        return Calendar.current.isDateInToday(d) ? tr("Today") : d.formatted(.dateTime.weekday(.wide).day().month())
     }
 
     @ViewBuilder private var hoursCard: some View {
@@ -105,7 +105,7 @@ struct ScreenTimeView: View {
         if h.contains(where: { $0 > 0 }) {
             Card {
                 VStack(alignment: .leading, spacing: 10) {
-                    Eyebrow(text: "Through the day")
+                    Eyebrow(text: tr("Through the day"))
                     Chart(Array(h.enumerated()), id: \.offset) { i, s in
                         BarMark(x: .value("Hour", Double(i) + 0.5), y: .value("Minutes", Double(s) / 60), width: .fixed(7)).foregroundStyle(Ink.secondary).cornerRadius(3)
                     }
@@ -122,9 +122,9 @@ struct ScreenTimeView: View {
         let apps = Array(store.apps(device, day: day).prefix(15))
         let top = max(1, apps.first?.seconds ?? 1)
         return VStack(alignment: .leading, spacing: 10) {
-            Eyebrow(text: "Most used")
+            Eyebrow(text: tr("Most used"))
             Card(padding: 14) {
-                if apps.isEmpty { Text("No apps that day").font(.system(size: 14)).foregroundStyle(Ink.tertiary) }
+                if apps.isEmpty { Text(tr("No apps that day")).font(.system(size: 14)).foregroundStyle(Ink.tertiary) }
                 VStack(spacing: 13) {
                     ForEach(apps) { a in
                         HStack(spacing: 12) {

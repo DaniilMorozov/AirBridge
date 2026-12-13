@@ -14,11 +14,11 @@ import UserNotifications
         guard !urls.isEmpty else { return }
         AppModel.shared.noteReceived(urls, from: peer)
         if PhotoSaver.on { PhotoSaver.save(urls) }
-        let text = urls.count == 1 ? urls[0].lastPathComponent : "\(urls.count) files"
+        let text = urls.count == 1 ? urls[0].lastPathComponent : tr("{0} files", urls.count)
         if UIApplication.shared.applicationState == .active {
-            AppModel.shared.notice("Received \(text) from \(peer)")
+            AppModel.shared.notice(tr("Received {0} from {1}", text, peer))
         } else {
-            LocalAlerts.post(id: "rx-\(UUID().uuidString)", title: "Received from \(peer)", body: text, thread: "files")
+            LocalAlerts.post(id: "rx-\(UUID().uuidString)", title: tr("Received from {0}", peer), body: text, thread: "files")
         }
     }
 

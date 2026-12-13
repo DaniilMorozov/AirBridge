@@ -24,26 +24,26 @@ import Observation
     static var label: String {
         let c = LAContext()
         _ = c.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
-        return c.biometryType == .touchID ? "Touch ID" : "Face ID"
+        return c.biometryType == .touchID ? tr("Touch ID") : tr("Face ID")
     }
 
     func canOffer(_ id: String) -> Bool { Self.available && phones[id].map { $0.locked && $0.allowed } == true }
 
     func unlock(_ id: String, name: String) {
         guard !busy.contains(id) else { return }
-        guard phones[id]?.allowed == true else { AppModel.shared.notice("Turn on unlocking in AirBridge on \(name) first"); return }
+        guard phones[id]?.allowed == true else { AppModel.shared.notice(tr("Turn on unlocking in AirBridge on {0} first", name)); return }
         busy.insert(id)
         let ctx = LAContext()
         ctx.localizedFallbackTitle = ""
         Task {
             do {
-                try await ctx.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "Unlock \(name)")
+                try await ctx.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: tr("Unlock {0}", name))
             } catch {
                 busy.remove(id)
                 switch (error as? LAError)?.code {
                 case .userCancel, .appCancel, .systemCancel: break
                 case .biometryLockout: AppModel.shared.notice("Too many tries. Lock and unlock this iPhone once, then try again.")
-                default: AppModel.shared.notice("\(Self.label) didn't recognise you")
+                default: AppModel.shared.notice(tr("{0} didn't recognise you", Self.label))
                 }
                 return
             }
@@ -62,7 +62,7 @@ import Observation
             phones[id] = PhoneLock(locked: m.bool("locked") ?? false, allowed: m.bool("allowed") ?? false,
                                    enrolled: m.bool("enrolled") ?? false, ready: m.bool("ready") ?? false)
         } else if t == "unlock_result", let w = waiting[id], m.str("id") == w.id {
-            if m.bool("ok") == true { end(id, "\(w.name) unlocked"); return }
+            if m.bool("ok") == true { end(id, tr("{0} unlocked", w.name)); return }
             switch m.str("reason") {
             case "not_allowed": end(id, "Turn on unlocking in AirBridge on \(w.name) first")
             case "needs_enroll", "needs_enroll_app": end(id, "Set up \(w.name)'s lock in AirBridge there, under Settings › Unlock with a computer")
@@ -76,6 +76,6 @@ import Observation
 
     func peersChanged(_ ids: Set<String>) {
         for k in phones.keys where !ids.contains(k) { phones[k] = nil }
-        for k in waiting.keys where !ids.contains(k) { end(k, "\(waiting[k]?.name ?? "The phone") disconnected") }
+        for k in waiting.keys where !ids.contains(k) { end(k, tr("{0} disconnected", waiting[k]?.name ?? tr("The phone"))) }
     }
 }

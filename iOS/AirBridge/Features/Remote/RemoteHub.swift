@@ -32,7 +32,7 @@ import Observation
         case _ where t.hasPrefix("mirror_"), "error":
             if screen?.peerId == peer.id { screen?.receive(t, m) }
         case "ctl_busy":
-            busy = m.str("holder") ?? "another device"
+            busy = m.str("holder") ?? tr("another device")
             busyWork?.cancel()
             let w = DispatchWorkItem { [weak self] in self?.busy = nil }
             busyWork = w

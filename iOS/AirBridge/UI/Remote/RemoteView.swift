@@ -5,7 +5,7 @@ struct RemoteView: View {
     enum Mode: String, CaseIterable, Identifiable {
         case trackpad, screen, slides, media
         var id: String { rawValue }
-        var title: String { switch self { case .trackpad: "Trackpad"; case .screen: "Screen"; case .slides: "Slides"; case .media: "Media" } }
+        var title: String { switch self { case .trackpad: tr("Trackpad"); case .screen: tr("Screen"); case .slides: "Slides"; case .media: tr("Media") } }
         var symbol: String {
             switch self {
             case .trackpad: "rectangle.and.hand.point.up.left"
@@ -53,9 +53,9 @@ struct RemoteView: View {
             ZStack(alignment: .top) {
                 content
                 if let b = hub.busy {
-                    ToastView(text: "\(b) is controlling it right now").padding(.top, 10)
+                    ToastView(text: tr("{0} is controlling it right now", b)).padding(.top, 10)
                 } else if !connected {
-                    ToastView(text: "\(peer.name) disconnected").padding(.top, 10)
+                    ToastView(text: tr("{0} disconnected", peer.name)).padding(.top, 10)
                 }
             }
             if typing { KeyRow(input: input, mods: mods, platform: peer.platform) }
@@ -91,7 +91,7 @@ struct RemoteView: View {
 
     private var bar: some View {
         HStack(spacing: 10) {
-            Button { dismiss() } label: { BarIcon(symbol: "chevron.down") }.accessibilityLabel("Close")
+            Button { dismiss() } label: { BarIcon(symbol: "chevron.down") }.accessibilityLabel(tr("Close"))
             if vertical == .compact || modes.count < 2 {
                 Text(peer.name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Ink.text).lineLimit(1)
             }
@@ -115,25 +115,25 @@ struct RemoteView: View {
             Spacer(minLength: 0)
             if peer.takesInput, mode == .trackpad || mode == .screen {
                 Button { typing.toggle() } label: { BarIcon(symbol: typing ? "keyboard.chevron.compact.down" : "keyboard") }
-                    .accessibilityLabel(typing ? "Hide keyboard" : "Keyboard")
+                    .accessibilityLabel(typing ? tr("Hide keyboard") : tr("Keyboard"))
             }
             Menu {
                 if peer.takesInput {
-                    Section("Pointer speed") {
-                        Picker("Pointer speed", selection: $speed) { Text("Slow").tag(1.4); Text("Normal").tag(2.2); Text("Fast").tag(3.2) }
+                    Section(tr("Pointer speed")) {
+                        Picker(tr("Pointer speed"), selection: $speed) { Text(tr("Slow")).tag(1.4); Text(tr("Normal")).tag(2.2); Text(tr("Fast")).tag(3.2) }
                     }
-                    Toggle("Natural scrolling", isOn: $natural)
+                    Toggle(tr("Natural scrolling"), isOn: $natural)
                     Toggle("Volume buttons control \(peer.name)", isOn: $volumeButtons)
                     if peer.isComputer {
                         Section {
-                            Button { input.action("lock") } label: { Label("Lock the screen", systemImage: "lock") }
-                            Button { input.action("screenshot") } label: { Label("Take a screenshot", systemImage: "camera.viewfinder") }
-                            Button { input.action("spotlight") } label: { Label("Search", systemImage: "magnifyingglass") }
+                            Button { input.action("lock") } label: { Label(tr("Lock the screen"), systemImage: "lock") }
+                            Button { input.action("screenshot") } label: { Label(tr("Take a screenshot"), systemImage: "camera.viewfinder") }
+                            Button { input.action("spotlight") } label: { Label(tr("Search"), systemImage: "magnifyingglass") }
                         }
                     }
                 }
             } label: { BarIcon(symbol: "ellipsis") }
-                .accessibilityLabel("More")
+                .accessibilityLabel(tr("More"))
         }
         .padding(.horizontal, 14).padding(.vertical, 8)
     }
@@ -182,7 +182,7 @@ struct RemoteView: View {
                 case .stopped(let why):
                     VStack(spacing: 16) {
                         Text(why).font(.system(size: 15)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center)
-                        Button("Try again") { hub.open(ScreenSession(peerId: peer.id)) }.buttonStyle(PillButtonStyle()).frame(maxWidth: 200)
+                        Button(tr("Try again")) { hub.open(ScreenSession(peerId: peer.id)) }.buttonStyle(PillButtonStyle()).frame(maxWidth: 200)
                     }
                     .padding(30)
                 }
@@ -191,7 +191,7 @@ struct RemoteView: View {
         .overlay(alignment: .bottom) {
             if peer.platform == "android", peer.takesInput, hub.screen?.phase == .streaming, hub.screen?.control == true {
                 HStack(spacing: 34) {
-                    navButton("chevron.left", "Back", "back"); navButton("circle", "Home", "home"); navButton("square", "Recent apps", "recents")
+                    navButton("chevron.left", tr("Back"), "back"); navButton("circle", tr("Home"), "home"); navButton("square", tr("Recent apps"), "recents")
                 }
                 .padding(.horizontal, 22).padding(.vertical, 6)
                 .background(.ultraThinMaterial, in: Capsule())
@@ -230,7 +230,7 @@ private struct TrackpadActions: View {
         switch platform {
         case "android": [("chevron.left", "Back", "back"), ("circle", "Home", "home"), ("square", "Recents", "recents"), ("bell", "Alerts", "notifications")]
         case "macos": [("rectangle.3.group", "Windows", "mission_control"), ("square.grid.3x3", "Apps", "app_drawer"), ("menubar.dock.rectangle", "Desktop", "show_desktop"), ("magnifyingglass", "Search", "spotlight")]
-        default: [("rectangle.3.group", "Windows", "mission_control"), ("square.grid.3x3", "Start", "app_drawer"), ("menubar.dock.rectangle", "Desktop", "show_desktop"), ("magnifyingglass", "Search", "spotlight")]
+        default: [("rectangle.3.group", tr("Windows"), "mission_control"), ("square.grid.3x3", tr("Start"), "app_drawer"), ("menubar.dock.rectangle", tr("Desktop"), "show_desktop"), ("magnifyingglass", tr("Search"), "spotlight")]
         }
     }
 
@@ -297,7 +297,7 @@ private struct KeyRow: View {
                 .overlay(alignment: .bottom) { if mods.locked & bit != 0 { Capsule().fill(Ink.onPill).frame(width: 14, height: 2).padding(.bottom, 4) } }
         }
         .accessibilityLabel(label)
-        .accessibilityValue(mods.locked & bit != 0 ? "Locked" : mods.bits & bit != 0 ? "On" : "Off")
+        .accessibilityValue(mods.locked & bit != 0 ? tr("Locked") : mods.bits & bit != 0 ? tr("On") : tr("Off"))
     }
 
     private func cap(_ v: some View, on: Bool) -> some View {
@@ -317,15 +317,15 @@ private struct SlidesPad: View {
         VStack(spacing: 12) {
             HStack {
                 if let since { Text(since, style: .timer).font(.system(size: 30, weight: .semibold)).monospacedDigit().foregroundStyle(Ink.text) }
-                else { Text("Open your slides, then press Start").font(.system(size: 14)).foregroundStyle(Ink.secondary) }
+                else { Text(tr("Open your slides, then press Start")).font(.system(size: 14)).foregroundStyle(Ink.secondary) }
                 Spacer()
-                Button(since == nil ? "Start" : "End") { since == nil ? start() : stop() }
+                Button(since == nil ? tr("Start") : tr("End")) { since == nil ? start() : stop() }
                     .font(.system(size: 15, weight: .semibold)).foregroundStyle(since == nil ? Ink.onPill : Ink.text)
                     .padding(.horizontal, 20).frame(height: 42)
                     .background(since == nil ? Ink.pill : Ink.raised, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             }
-            pad("chevron.right", "Next", big: true) { input.press(KeyTable.right) }
-            pad("chevron.left", "Previous", big: false) { input.press(KeyTable.left) }.frame(height: 110)
+            pad("chevron.right", tr("Next"), big: true) { input.press(KeyTable.right) }
+            pad("chevron.left", tr("Previous"), big: false) { input.press(KeyTable.left) }.frame(height: 110)
         }
         .padding(.horizontal, 14).padding(.bottom, 12)
     }
@@ -360,15 +360,15 @@ private struct MediaPad: View {
         VStack(spacing: 14) {
             Spacer(minLength: 0)
             HStack(spacing: 26) {
-                round("backward.fill", "Previous", 66) { input.action("media_prev") }
+                round("backward.fill", tr("Previous"), 66) { input.action("media_prev") }
                 round("playpause.fill", "Play or pause", 100, filled: true) { input.action("media_play_pause") }
-                round("forward.fill", "Next", 66) { input.action("media_next") }
+                round("forward.fill", tr("Next"), 66) { input.action("media_next") }
             }
             .padding(.bottom, 24)
-            row("Volume", "speaker.minus.fill", "speaker.plus.fill", "vol_down", "vol_up") {
-                Button { input.action("vol_mute") } label: { Image(systemName: "speaker.slash.fill").foregroundStyle(Ink.text).frame(width: 52, height: 52) }.accessibilityLabel("Mute")
+            row(tr("Volume"), "speaker.minus.fill", "speaker.plus.fill", "vol_down", "vol_up") {
+                Button { input.action("vol_mute") } label: { Image(systemName: "speaker.slash.fill").foregroundStyle(Ink.text).frame(width: 52, height: 52) }.accessibilityLabel(tr("Mute"))
             }
-            row("Brightness", "sun.min.fill", "sun.max.fill", "brightness_down", "brightness_up") { EmptyView() }
+            row(tr("Brightness"), "sun.min.fill", "sun.max.fill", "brightness_down", "brightness_up") { EmptyView() }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 18).padding(.bottom, 16)

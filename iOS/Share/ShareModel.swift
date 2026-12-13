@@ -17,7 +17,7 @@ enum SharePayload {
             if images == urls.count { return "\(urls.count) photos" }
             if videos == urls.count { return "\(urls.count) videos" }
             if images + videos == urls.count { return "\(urls.count) photos and videos" }
-            return "\(urls.count) files"
+            return tr("{0} files", urls.count)
         }
     }
 }
