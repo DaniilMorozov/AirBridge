@@ -763,6 +763,7 @@ fn draw_switches(w: &MainWindow, st: &crate::settings::Settings) {
     w.set_tidy(st.tidy);
     w.set_phone_notifs(st.phone_notifs);
     w.set_phone_calls(st.phone_calls);
+    w.set_iphone_alerts(st.iphone_alerts);
     w.set_share_notifs(st.share_notifs);
     w.set_desktop_widgets(st.desktop_widgets);
     w.set_call_ring(st.call_ring as i32);
@@ -838,6 +839,7 @@ fn draw(w: &MainWindow, s: &AppState) {
     }
     w.set_address(local_address(s.port).into());
     w.set_phone_connected(s.devices.iter().any(|d| d.connected && d.plat == "android"));
+    w.set_has_iphone(s.devices.iter().any(|d| d.plat == "ios"));
     w.set_device_name(SharedString::from(s.name.as_str()));
     w.set_status(SharedString::from(s.status()));
     let rows: Vec<DeviceRow> = s

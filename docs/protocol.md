@@ -1407,3 +1407,20 @@ by default) scans for it, connects and stays subscribed.
   after the iPhone's session is ready.
 - Before iOS suspends it the iPhone closes its sessions with `bye` reason `sleep`, so the computer knows at once and holds things
   instead of sending them into a connection that no longer answers.
+
+### 17.1 The iPhone's own notifications and calls (Linux and Windows)
+
+iOS never lets an app read other apps' notifications or see who is calling, but it gives both to Bluetooth accessories
+through the Apple Notification Center Service (ANCS). A computer that runs the service above uses the connection the iPhone
+already holds to it: after the user turns on "iPhone notifications and calls" there, it pairs (iOS asks "Pair?", then whether to allow
+notifications), subscribes to ANCS and turns what it says into the §13 messages of a source called `<iPhone's id>/bt`. They
+never leave that computer.
+
+- Every notification becomes `notif_post` (`key` = `i<uid>`; the app's display name is asked for once per app; `alert` false for ones
+  flagged silent or already there). Its positive action becomes `acts[0]`, its negative one is what `notif_dismiss` presses. No replies:
+  ANCS has none.
+- An incoming call becomes `call_state` `ringing` with the caller as iOS shows it; `answer` and `decline` press its two
+  buttons. The sound stays on the iPhone, unless the computer is also its hands-free unit (§13.4).
+- Anything from AirBridge's own iPhone app is dropped: it came from another device in the first place.
+- macOS hides ANCS from apps, so a Mac can't do this.
+

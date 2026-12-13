@@ -286,6 +286,7 @@ dependencies = [
  "serde",
  "serde_json",
  "session",
+ "sha2",
  "slint",
  "slint-build",
  "tempfile",
