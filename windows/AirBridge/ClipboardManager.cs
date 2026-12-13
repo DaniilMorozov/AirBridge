@@ -110,6 +110,9 @@ namespace AirBridge
 
         private readonly record struct Snapshot(string? Text, IReadOnlyList<string>? Files, byte[]? Png);
 
+        /// <summary>STA: the text on the clipboard now, or null.</summary>
+        public static string? CurrentText() => ReadSafe().Text;
+
         /// <summary>What is on the clipboard now: files, text or a picture. Password managers mark their copies with
         /// "ExcludeClipboardContentFromMonitorProcessing"; those are never read.</summary>
         private static Snapshot ReadSafe()

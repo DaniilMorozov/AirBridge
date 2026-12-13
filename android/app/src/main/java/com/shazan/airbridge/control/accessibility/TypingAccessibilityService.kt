@@ -47,6 +47,15 @@ class TypingAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         running = this
+        // Asked for here, not in the XML: a changed XML switches the service off when the app updates. Toasts ("Copied") and
+        // the ids of tapped icons, for noticing a copy on phones without Android's clipboard preview.
+        try {
+            serviceInfo = serviceInfo.apply {
+                eventTypes = eventTypes or AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
+                flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+            }
+        } catch (t: Throwable) { Log.w(TAG, "service info", t) }
+        ClipboardSync.onTypingServiceOn()
         changed(true)
     }
 

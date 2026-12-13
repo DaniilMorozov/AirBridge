@@ -43,6 +43,8 @@ nonisolated final class MacNotifSource: @unchecked Sendable {
     private var stamp: Date?
     private var sinks: Set<String> = []
     private var unsubscribed: Set<String> = []
+    /// Arrived while a paired iPhone was asleep: it gets these as new when it connects, not as old ones.
+    private var missed: Set<String> = []
     private var iconsSent: [String: Set<String>] = [:]
     private var timer: DispatchSourceTimer?
     private var names: [String: String] = [:]
@@ -56,7 +58,8 @@ nonisolated final class MacNotifSource: @unchecked Sendable {
             sinks = now
             unsubscribed.formIntersection(now)
             iconsSent = iconsSent.filter { now.contains($0.key) }
-            guard Self.shareEnabled, !now.isEmpty, Self.readable else { stop(); return }
+            // A sleeping iPhone that can be woken (§17) still wants to hear about new ones.
+            guard Self.shareEnabled, !now.isEmpty || PeerStore.shared.all().contains(where: { $0.plat == "ios" }), Self.readable else { stop(); return }
             if !read { poll(force: true) }
             for p in fresh { resync(p) }
             start()
@@ -184,6 +187,12 @@ nonisolated final class MacNotifSource: @unchecked Sendable {
         let orderChanged = newOrder != order
         order = newOrder
         guard Self.shareEnabled else { return }
+        let asleep = PeerStore.shared.all().contains { $0.plat == "ios" && !sinks.contains($0.id) }
+        missed.formIntersection(now.keys)
+        if asleep {
+            let new = changed.filter(\.1).map(\.0.key)
+            if !new.isEmpty { missed.formUnion(new); WakeLink.shared.notification() }
+        }
         for p in sinks where !unsubscribed.contains(p) {
             for k in removed { send(p, ["t": "notif_remove", "key": k]) }
             for (item, alert) in changed {
@@ -206,11 +215,13 @@ nonisolated final class MacNotifSource: @unchecked Sendable {
     private func resync(_ p: String) {
         send(p, ["t": "notif_state", "notifs": true, "calls": false])
         send(p, ["t": "notif_reset"])
+        let iPhone = PeerStore.shared.all().contains { $0.id == p && $0.plat == "ios" }
         for k in order.reversed() {
             guard let item = current[k] else { continue }
             sendIcon(p, item.pkg)
-            send(p, post(item, alert: false))
+            send(p, post(item, alert: iPhone && missed.contains(k)))
         }
+        if iPhone { missed = [] }
         send(p, ["t": "notif_order", "keys": order, "silent": [String]()])
     }
 

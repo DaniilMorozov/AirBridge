@@ -44,6 +44,7 @@ import UniformTypeIdentifiers
 
     /// AirBridge is on screen: if the clipboard changed since we last looked, send it.
     func appBecameActive() {
+        applyLate()
         let pb = UIPasteboard.general
         guard pb.changeCount != lastChangeCount else { return }
         guard ClipboardSync.sendOnOpen else { lastChangeCount = pb.changeCount; return }
@@ -54,24 +55,48 @@ import UniformTypeIdentifiers
         sendCurrent(manual: false)
     }
 
+    /// Asked for by name (a widget, the Lock Screen card, Control Center): sent to one device or all, as soon as it is
+    /// connected. AirBridge may have been started for this very tap.
+    private var wanted: (to: String?, until: Date)?
+
+    func requestSend(to id: String?) {
+        wanted = (id, Date().addingTimeInterval(10))
+        serveWanted(PeerManager.shared.peers())
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            guard let self, self.wanted != nil else { return }
+            self.wanted = nil
+            let name = id.flatMap { i in AppModel.shared.devices.first { $0.id == i }?.name }
+            AppModel.shared.notice(name.map { "\($0) isn't connected" } ?? "No device is connected")
+        }
+    }
+
+    private func serveWanted(_ peers: [PeerInfo]) {
+        guard let w = wanted, w.until > Date(), UIApplication.shared.applicationState != .background,
+              peers.contains(where: { $0.caps.contains("clip") && (w.to == nil || w.to == $0.id) }) else { return }
+        wanted = nil
+        waitingForPeer = false
+        sendCurrent(manual: true, to: w.to)
+    }
+
     /// A device connected: a copy made while nothing was connected goes out now.
     func peersChanged(_ peers: [PeerInfo]) {
+        serveWanted(peers)
         guard waitingForPeer, peers.contains(where: { $0.caps.contains("clip") }) else { return }
         waitingForPeer = false
         appBecameActive()
     }
 
     /// Reads the clipboard (iOS may ask "Allow Paste?") and sends it to every connected device.
-    func sendCurrent(manual: Bool) {
+    func sendCurrent(manual: Bool, to only: String? = nil) {
         let pb = UIPasteboard.general
         lastChangeCount = pb.changeCount
         if pb.hasStrings, let text = pb.string, !text.isEmpty {
-            send(text: text, manual: manual)
+            send(text: text, manual: manual, to: only)
         } else if pb.hasURLs, let url = pb.url {
-            send(text: url.absoluteString, manual: manual)
+            send(text: url.absoluteString, manual: manual, to: only)
         } else if pb.hasImages {
             if let data = pb.data(forPasteboardType: UTType.png.identifier) ?? pb.image?.pngData() {
-                send(image: data, name: "clipboard.png", manual: manual)
+                send(image: data, name: "clipboard.png", manual: manual, to: only)
             }
         } else if manual {
             AppModel.shared.notice("The clipboard is empty")
@@ -85,38 +110,38 @@ import UniformTypeIdentifiers
         else if let image { send(image: image, name: "clipboard.png", manual: true) }
     }
 
-    func send(text: String, manual: Bool) {
+    func send(text: String, manual: Bool, to only: String? = nil) {
         let h = ClipboardSync.hash(Data(text.utf8))
         if !manual && (h == lastReceivedHash || h == lastSentHash) { return }
         guard text.utf8.count <= Proto.clipMaxBytes else {
             AppModel.shared.notice("Clipboard too large to sync (over 512 KB)")
             return
         }
-        let targets = PeerManager.shared.peers().filter { $0.caps.contains("clip") }
+        let targets = PeerManager.shared.peers().filter { $0.caps.contains("clip") && (only == nil || only == $0.id) }
         guard !targets.isEmpty else {
             if manual { AppModel.shared.notice("No device is connected") }
             return
         }
         lastSentHash = h
-        PeerManager.shared.broadcastClip(["t": "clip", "kind": "text", "text": text, "ts": Proto.nowMs()])
+        PeerManager.shared.broadcastClip(["t": "clip", "kind": "text", "text": text, "ts": Proto.nowMs()], only: only)
         if manual { AppModel.shared.notice(ClipboardSync.sentText(targets)) }
     }
 
-    private func send(image data: Data, name: String, manual: Bool) {
+    private func send(image data: Data, name: String, manual: Bool, to only: String? = nil) {
         let h = ClipboardSync.hash(data)
         if !manual && (h == lastReceivedHash || h == lastSentHash) { return }
         guard data.count <= Proto.clipImageMaxBytes else {
             AppModel.shared.notice("That image is too big to sync (over 25 MB)")
             return
         }
-        let targets = PeerManager.shared.peers().filter { $0.caps.contains("clip_media") }
+        let targets = PeerManager.shared.peers().filter { $0.caps.contains("clip_media") && (only == nil || only == $0.id) }
         guard !targets.isEmpty else {
             if manual { AppModel.shared.notice("No connected device takes pictures from the clipboard") }
             return
         }
         guard let file = ClipboardInbox.outFile(named: name, data: data) else { return }
         lastSentHash = h
-        PeerManager.shared.broadcastClipMedia([file]) { ClipboardInbox.discard(file) }
+        PeerManager.shared.broadcastClipMedia([file], only: only) { ClipboardInbox.discard(file) }
         if manual { AppModel.shared.notice(ClipboardSync.sentText(targets)) }
     }
 
@@ -130,13 +155,32 @@ import UniformTypeIdentifiers
     nonisolated static func receive(_ msg: [String: Any], from peerId: String) {
         guard msg.str("kind") == "text", let text = msg.str("text"), !text.isEmpty,
               text.utf8.count <= Proto.clipMaxBytes else { return }
-        onMain { ClipboardSync.shared.apply(text) }
+        onMain { ClipboardSync.shared.apply(text, from: peerId); Surfaces.received(text, from: peerId) }
     }
 
-    private func apply(_ text: String) {
+    private func apply(_ text: String, from peerId: String) {
         lastReceivedHash = ClipboardSync.hash(Data(text.utf8))
         lastSentHash = nil
         let pb = UIPasteboard.general
+        pb.string = text
+        lastChangeCount = pb.changeCount
+        if UIApplication.shared.applicationState == .background {
+            // iOS may not let an app in the background change the clipboard: keep it for the next time AirBridge opens.
+            UserDefaults.standard.set(text, forKey: Self.lateKey)
+            let name = AppModel.shared.devices.first { $0.id == peerId }?.name ?? "another device"
+            LocalAlerts.post(id: "clip", title: "Copied on \(name)", body: String(text.prefix(200)), thread: "clip", sound: false)
+        }
+    }
+
+    private static let lateKey = "ClipboardArrivedLate"
+
+    /// A copy that arrived while AirBridge was closed goes on the clipboard now, unless something newer was copied since.
+    private func applyLate() {
+        guard let text = UserDefaults.standard.string(forKey: Self.lateKey) else { return }
+        UserDefaults.standard.removeObject(forKey: Self.lateKey)
+        LocalAlerts.remove(id: "clip")
+        let pb = UIPasteboard.general
+        guard pb.changeCount == lastChangeCount else { return }
         pb.string = text
         lastChangeCount = pb.changeCount
     }

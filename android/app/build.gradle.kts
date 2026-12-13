@@ -18,8 +18,8 @@ android {
         applicationId = "com.shazan.airbridge"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "3.3"
+        versionCode = 7
+        versionName = "3.3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -70,9 +70,10 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
-    implementation(libs.mlkit.barcode.scanning)
-    implementation(libs.zxing.core) // drawing the "Show QR code" pairing code
+    implementation(libs.zxing.core) // drawing QR codes
+    implementation(libs.zxing.cpp) // reading them, on the phone only: no service, no network
     implementation(libs.play.services.nearby)
+    implementation(libs.androidx.fragment) // Nearby asks for 1.1, too old for the activity library's permission requests
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

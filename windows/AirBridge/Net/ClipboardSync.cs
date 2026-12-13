@@ -54,6 +54,23 @@ namespace AirBridge.Net
             string json = Protocol.Serialize(msg);
             foreach (var s in _svc.ReadySessions())
                 if (s.PeerCaps.Contains("clip")) s.EnqueueText(json);
+            Phone.IPhoneLink.HoldClip(json); // an iPhone that is asleep collects it (17)
+        }
+
+        /// <summary>Network thread, 5 clip_request: the text on this clipboard now, under the same rules as a copy (never a
+        /// password manager's, never filtered text). Nothing is sent when there is none.</summary>
+        public void Answer(Session to)
+        {
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                string? text = ClipboardManager.CurrentText();
+                if (string.IsNullOrEmpty(text) || ClipboardManager.ShouldIgnore(text) || Encoding.UTF8.GetByteCount(text) > Protocol.MaxClipBytes) return;
+                var msg = Protocol.Msg("clip");
+                msg["kind"] = "text";
+                msg["text"] = text;
+                msg["ts"] = Protocol.NowMs();
+                to.EnqueueText(Protocol.Serialize(msg));
+            }));
         }
 
         /// <summary>Network thread: a peer sent a clip.</summary>

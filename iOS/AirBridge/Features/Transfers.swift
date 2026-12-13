@@ -1,15 +1,19 @@
 import UIKit
+import Photos
+import UniformTypeIdentifiers
 import UserNotifications
 
 /// What the transfer code reports to the screen (the Mac's TransferUI, for the iPhone).
 @MainActor enum TransferUI {
     static func update(_ s: TransferStatus) {
         AppModel.shared.updateTransfer(s)
+        LongSend.update(s)
     }
 
     static func receivedFiles(_ urls: [URL], from peer: String) {
         guard !urls.isEmpty else { return }
         AppModel.shared.noteReceived(urls, from: peer)
+        if PhotoSaver.on { PhotoSaver.save(urls) }
         let text = urls.count == 1 ? urls[0].lastPathComponent : "\(urls.count) files"
         if UIApplication.shared.applicationState == .active {
             AppModel.shared.notice("Received \(text) from \(peer)")
@@ -86,5 +90,29 @@ nonisolated enum LocalAlerts {
 
     static func remove(id: String) {
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id])
+    }
+}
+
+/// Adds received pictures and videos to the photo library as well, when the user turned that on.
+nonisolated enum PhotoSaver {
+    static let key = "SaveReceivedPhotos"
+    static var on: Bool { UserDefaults.standard.bool(forKey: key) }
+
+    static func allowed() async -> Bool {
+        let s = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        return s == .authorized || s == .limited
+    }
+
+    static func save(_ urls: [URL]) {
+        let media = urls.compactMap { u -> (URL, Bool)? in
+            guard let t = UTType(filenameExtension: u.pathExtension) else { return nil }
+            return t.conforms(to: .image) ? (u, false) : t.conforms(to: .movie) ? (u, true) : nil
+        }
+        guard !media.isEmpty else { return }
+        PHPhotoLibrary.shared().performChanges {
+            for (u, video) in media {
+                _ = video ? PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: u) : PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: u)
+            }
+        } completionHandler: { ok, e in if !ok { NSLog("AirBridge: couldn't save to Photos: \(e?.localizedDescription ?? "unknown")") } }
     }
 }

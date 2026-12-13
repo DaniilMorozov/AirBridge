@@ -5,7 +5,7 @@ import CryptoKit
 /// capabilities differ.
 nonisolated enum Proto {
     static let version = 2
-    static let appVersion = "3.3.0"
+    static let appVersion = "3.4.0"
     static let platform = "ios"
     static let path = "/v2"
     static let serviceType = "_airbridge._tcp"
@@ -15,10 +15,14 @@ nonisolated enum Proto {
     static let clipFilesMaxBytes = 100 * 1024 * 1024
     static let clipFilesMaxCount = 20
 
-    /// `hello.caps`. An iPhone is a client only (§1): it never hosts, never controls or gets controlled in this build.
+    /// `hello.caps`. An iPhone is a client only (§1): it never hosts and, as iOS takes no injected input, is never controlled.
     /// `notif_sink` / `call_sink`: shows other devices' notifications and a phone's calls (§13).
-    /// `battery_sink`: lists other devices' batteries (§14).
-    static let caps = ["clip", "clip_media", "xfer", "notif_sink", "call_sink", "battery_sink"]
+    /// `battery_sink`: lists other devices' batteries (§14). `mirror_sink`: shows their screens (§8.7).
+    /// `screentime_sink`: shows their screen time (§15).
+    static let appCaps = ["clip", "clip_media", "xfer", "notif_sink", "call_sink", "battery_sink", "mirror_sink", "screentime_sink"]
+    /// What this process says it can do. The app sets `appCaps` (plus `unlock_source` with Face ID); an extension sets
+    /// only what it handles. Set before the first connection.
+    nonisolated(unsafe) static var caps = ["clip", "xfer"]
 
     static let handshakeTimeout: TimeInterval = 10
     /// Mode `confirm`: the whole pairing must finish within this long after `pair_start` (§3.3).
@@ -41,7 +45,7 @@ nonisolated enum Proto {
     static let ackEvery = 1 << 20
 
     static let chunkKind: UInt8 = 0x01
-    /// Inner binary kind of a screen-mirror video frame (§8.7); this build shows none yet.
+    /// Inner binary kind of a screen-mirror video frame (§8.7).
     static let videoKind: UInt8 = 0x03
     static let chunkHeaderSize = 17
 

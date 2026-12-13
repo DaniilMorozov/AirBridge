@@ -36,6 +36,9 @@ pub struct Settings {
     pub phone_notifs: bool,
     #[serde(default = "yes")]
     pub phone_calls: bool,
+    /// An iPhone's own notifications and calls, read over Bluetooth (§17.1). The iPhone asks to pair the first time.
+    #[serde(default)]
+    pub iphone_alerts: bool,
     #[serde(default = "yes")]
     pub phone_sounds: bool,
     #[serde(default = "yes")]
@@ -65,6 +68,7 @@ impl Settings {
             "tidy" => &mut self.tidy,
             "phone_notifs" => &mut self.phone_notifs,
             "phone_calls" => &mut self.phone_calls,
+            "iphone_alerts" => &mut self.iphone_alerts,
             "share_notifs" => &mut self.share_notifs,
             "desktop_widgets" => &mut self.desktop_widgets,
             "phone_sounds" => &mut self.phone_sounds,
@@ -102,6 +106,7 @@ impl Default for Settings {
             tidy: true,
             phone_notifs: true,
             phone_calls: true,
+            iphone_alerts: false,
             phone_sounds: true,
             phone_battery: true,
             track_screen_time: true,

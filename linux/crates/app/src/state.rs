@@ -59,6 +59,7 @@ pub struct AppState {
 impl AppState {
     pub fn apply(&mut self, n: &Notice) {
         match n {
+            Notice::MirrorOffer { .. } => {} // opens a window (ui), changes nothing here
             Notice::Started { name, port, link, paired } => {
                 self.name = name.clone();
                 self.port = *port;

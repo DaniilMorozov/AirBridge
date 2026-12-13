@@ -286,7 +286,7 @@ struct SetupGuideView: View {
                 .font(.system(size: 26, weight: .semibold)).tracking(-0.3)
             if phones.isEmpty {
                 if let qr = app.qrImage {
-                    Image(nsImage: qr).interpolation(.none).resizable().frame(width: 180, height: 180)
+                    Image(nsImage: qr).interpolation(.high).resizable().frame(width: 210, height: 210)
                         .padding(10).background(RoundedRectangle(cornerRadius: Ink.radius).fill(.white))
                         .accessibilityLabel("Pairing QR code")
                 }

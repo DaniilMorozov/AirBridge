@@ -194,7 +194,7 @@ namespace AirBridge.Input
         /// <summary>True when this PC can show a phone's screen (a decoder exists).</summary>
         public static bool Available => MirrorDecoders.Available;
 
-        public static bool CanMirror(PeerInfo p) => Available && p.Platform == "android" && p.Caps.Contains("mirror_source");
+        public static bool CanMirror(PeerInfo p) => Available && (p.Platform is "android" or "ios") && p.Caps.Contains("mirror_source");
 
         /// <summary>A Mac or another PC that shares its screen (#18): shown and controlled in the same window, without the
         /// phone's Back / Home / Recents.</summary>

@@ -56,6 +56,7 @@ internal fun DeviceCard(
     onTrackpad: (TrackpadActivity.Mode) -> Unit,
     onDisconnect: () -> Unit,
     onConnect: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var menu by remember { mutableStateOf(false) }
     val disconnected = status == PeerStatus.DISCONNECTED
@@ -73,7 +74,7 @@ internal fun DeviceCard(
     // phone, or Nearby): a menu with only "Forget" looked broken.
     val canDisconnect = status == PeerStatus.CONNECTED || status == PeerStatus.CONNECTING || status == PeerStatus.RECONNECTING
     val canConnect = disconnected || status == PeerStatus.OFFLINE
-    AbCard {
+    AbCard(modifier) {
         Row(
             Modifier.fillMaxWidth().padding(start = Dimens.md, top = Dimens.md, bottom = Dimens.md, end = Dimens.xs),
             verticalAlignment = Alignment.CenterVertically,

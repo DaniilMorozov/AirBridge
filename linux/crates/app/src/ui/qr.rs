@@ -3,14 +3,14 @@
 use qrcode::{Color, EcLevel, QrCode};
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 
-/// Black modules on white, a 2-module quiet zone, 4 pixels a module (the window scales it without smoothing).
+/// Black modules on white (the lowest error correction: fewer, larger squares are read from further away), a 2-module quiet zone, 8 pixels a module.
 pub fn image(text: &str) -> Option<Image> {
     if text.is_empty() {
         return None;
     }
-    let code = QrCode::with_error_correction_level(text.as_bytes(), EcLevel::M).ok()?;
+    let code = QrCode::with_error_correction_level(text.as_bytes(), EcLevel::L).ok()?;
     let n = code.width();
-    let (quiet, scale) = (2usize, 4usize);
+    let (quiet, scale) = (2usize, 8usize);
     let side = (n + 2 * quiet) * scale;
     let mut buf = SharedPixelBuffer::<Rgba8Pixel>::new(side as u32, side as u32);
     let px = buf.make_mut_slice();

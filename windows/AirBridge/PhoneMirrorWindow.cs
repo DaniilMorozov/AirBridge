@@ -33,6 +33,13 @@ namespace AirBridge
             w.Show();
             w.Activate();
         }
+
+        /// <summary>UI thread: a device offers its screen (8.7 mirror_offer). A window still open from before starts over.</summary>
+        public static void Offered(PeerInfo peer)
+        {
+            if (Open.TryGetValue(peer.Id, out var w)) w.Close();
+            Show(peer);
+        }
     }
 
     /// <summary>
@@ -166,7 +173,7 @@ namespace AirBridge
             var right = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 6, 0) };
             if (PhoneMirrorHub.IsComputer(_peer))
                 right.Children.Add(BarButton("\uE765", "Keyboard", ShowKeyboardMenu));
-            else // a computer has its own; these are the phone's
+            else if (_peer.Platform != "ios") // a computer has its own; these are an Android phone's
             {
                 right.Children.Add(BarButton("", "Back", () => SendAction("back")));
                 right.Children.Add(BarButton("", "Home", () => SendAction("home")));
@@ -312,7 +319,7 @@ namespace AirBridge
         private void UpdateHint(string? transient = null)
         {
             string? text = transient;
-            if (text == null && _state.Phase == PhoneMirrorPhase.Streaming && _state.HasPicture && !_state.Control && !_state.Locked)
+            if (text == null && _state.Phase == PhoneMirrorPhase.Streaming && _state.HasPicture && !_state.Control && !_state.Locked && _peer.Platform != "ios")
                 text = "Turn on AirBridge Universal Control on the phone to control it";
             _hint.Text = text ?? "";
             _hintPill.Visibility = text == null ? Visibility.Collapsed : Visibility.Visible;
@@ -679,7 +686,7 @@ namespace AirBridge
 
         private void ViewOnlyHint()
         {
-            if (_state.Phase == PhoneMirrorPhase.Streaming && _state.HasPicture && !_state.Control)
+            if (_state.Phase == PhoneMirrorPhase.Streaming && _state.HasPicture && !_state.Control && _peer.Platform != "ios")
                 Flash("Turn on AirBridge Universal Control on the phone to control it");
         }
 

@@ -53,15 +53,27 @@ pub struct Sessions {
     prompts: Arc<Mutex<HashMap<u64, oneshot::Sender<bool>>>>,
     /// Where each ready peer connected from (Pro mirroring finds the phone's adb service by it).
     ips: Arc<Mutex<HashMap<String, std::net::IpAddr>>>,
+    /// Devices this computer reaches some other way (an iPhone's notifications over Bluetooth): what is sent to them
+    /// goes here instead of to a session.
+    local: Arc<Mutex<Option<LocalSend>>>,
 }
+
+/// Takes a message for a device that has no session; false when it isn't one of its own.
+pub type LocalSend = Box<dyn Fn(&str, &Value) -> bool + Send>;
 
 impl Sessions {
     /// The address a ready peer is connected from.
     pub fn ip(&self, peer: &str) -> Option<std::net::IpAddr> {
         self.ips.lock().unwrap().get(peer).copied()
     }
+    pub fn set_local(&self, f: LocalSend) {
+        *self.local.lock().unwrap() = Some(f);
+    }
     /// Sends a JSON message to a ready peer; false when it isn't connected.
     pub fn send(&self, peer: &str, m: Value) -> bool {
+        if self.local.lock().unwrap().as_ref().is_some_and(|f| f(peer, &m)) {
+            return true;
+        }
         self.live.lock().unwrap().get(peer).is_some_and(|tx| tx.send(Out::Text(m)).is_ok())
     }
     /// Sends a binary frame (it starts with its own kind byte) to a ready peer.

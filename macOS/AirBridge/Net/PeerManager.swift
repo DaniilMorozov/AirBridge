@@ -136,6 +136,7 @@ nonisolated final class PeerManager: PeerTransport, @unchecked Sendable {
         queue.async { [self] in
             for s in ready.values where s.peerCaps.contains("clip") { s.sendText(data) }
         }
+        WakeLink.shared.holdClip(data) // an iPhone that is asleep collects it (§17)
     }
 
     /// True when at least one connected peer can take a clipboard image or files (§5.1).
@@ -464,6 +465,7 @@ nonisolated final class PeerManager: PeerTransport, @unchecked Sendable {
         DevicePowerSources.shared.peersChanged(list)
         MacBatterySharer.shared.peersChanged(list)
         MacNotifSource.shared.peersChanged(list)
+        WakeLink.shared.peersChanged(list)
         ScreenTimeHub.shared.peersChanged(list)
         PhoneUnlocker.shared.peersChanged(list)
         onMain { AppModel.shared.readyPeers = list }
@@ -476,6 +478,8 @@ nonisolated final class PeerManager: PeerTransport, @unchecked Sendable {
         let devices = stored.map { p in
             DeviceRow(id: p.id, name: ready[p.id]?.peerName ?? p.name, plat: p.plat, connected: ready[p.id] != nil,
                       outbound: out.contains(p.id), status: ready[p.id] == nil ? connectors[p.id]?.status : nil)
+        }.sorted { a, b in // connected ones first everywhere, then by name
+            a.connected != b.connected ? a.connected : a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
         }
         let hosts = discovery.hosts.values
             .filter { !storedIds.contains($0.id) }

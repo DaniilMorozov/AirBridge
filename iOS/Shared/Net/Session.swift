@@ -30,6 +30,14 @@ nonisolated struct PairPrompt: Identifiable, Equatable, Sendable {
     var waiting = false
 }
 
+/// Messages only some processes care about (screens, remote control, screen time, unlocking). Set once at start, before
+/// any connection; called on the network queue.
+nonisolated enum SessionHooks {
+    nonisolated(unsafe) static var message: ((PeerInfo, String, [String: Any]) -> Void)?
+    nonisolated(unsafe) static var video: ((String, Data) -> Void)?
+    nonisolated(unsafe) static var peers: (([PeerInfo]) -> Void)?
+}
+
 /// One WebSocket connection: handshake (§3), secure channel (§3.6), liveness (§4), and routing of
 /// ready-state messages. All methods run on `PeerManager.queue`. Copied from the Mac app with the host role removed:
 /// an iPhone only dials (§1).
@@ -285,6 +293,7 @@ nonisolated final class Session: @unchecked Sendable {
         case .binary:
             switch inner.payload.first {
             case Proto.chunkKind: transfers?.handleChunk(inner.payload)
+            case Proto.videoKind: SessionHooks.video?(peerId, inner.payload)
             default: break
             }
         case nil:
@@ -296,8 +305,10 @@ nonisolated final class Session: @unchecked Sendable {
         switch t {
         case "ping":
             send(["t": "pong", "ts": msg["ts"] ?? Proto.nowMs()])
-        case "pong", "hello", "auth", "pair", "pair_start", "error":
+        case "pong", "hello", "auth", "pair", "pair_start":
             break
+        case "error":
+            SessionHooks.message?(peerInfo, t, msg)
         case "bye":
             // Reply with a close frame (WebSocket.close waits for the peer's echo, max 2 s).
             closeReason = msg.str("reason") ?? "error"
@@ -323,6 +334,9 @@ nonisolated final class Session: @unchecked Sendable {
         case _ where t.hasPrefix("notif_") || t.hasPrefix("call_"):
             // §13: notifications and calls from a phone or a computer.
             NotifCenter.receive(from: peerInfo, msg)
+        case _ where t.hasPrefix("mirror_") || t.hasPrefix("ctl_") || t.hasPrefix("screen_time") || t.hasPrefix("unlock_"):
+            // §8, §15, §16: whatever this process signed up for.
+            SessionHooks.message?(peerInfo, t, msg)
         default:
             break
         }

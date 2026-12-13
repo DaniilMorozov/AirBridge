@@ -56,6 +56,10 @@ nonisolated final class PeerManager: @unchecked Sendable {
     private var pathMonitor: NWPathMonitor?
     private var pathSignature: String?
     private var started = false
+    /// The app left the screen and said goodbye: nothing dials until it is back (or woken, §17).
+    private var asleep = false
+    /// A device an extension of ours is talking to right now (the screen broadcast): the app must not dial it.
+    private var held: String?
 
     private let snapLock = NSLock()
     private var snapshot: [PeerInfo] = []
@@ -91,10 +95,21 @@ nonisolated final class PeerManager: @unchecked Sendable {
     func appBecameActive() {
         queue.async { [self] in
             guard started else { return }
+            asleep = false
             discovery.restart()
             for c in connectors.values { c.kick(resetBackoff: true) }
             for id in outboundIds where PeerStore.shared.hasKey(id) && connectors[id] == nil { connector(for: id).kick() }
             publishUI()
+        }
+    }
+
+    /// iOS is about to suspend the app: say goodbye, so the other devices know at once and hold what they have for later
+    /// instead of sending it into a connection that no longer answers.
+    func sleep() {
+        queue.async { [self] in
+            guard started else { return }
+            asleep = true
+            for s in ready.values { s.close(bye: "sleep") }
         }
     }
 
@@ -106,6 +121,19 @@ nonisolated final class PeerManager: @unchecked Sendable {
         }
         Thread.sleep(forTimeInterval: 0.2)
     }
+
+    /// Leaves `peerId` to an extension of ours, or (nil) takes it back.
+    func hold(_ peerId: String?) {
+        queue.async { [self] in
+            guard held != peerId else { return }
+            let before = held
+            held = peerId
+            if let before { connector(for: before).kick(resetBackoff: true) }
+            publishUI()
+        }
+    }
+
+    fileprivate func isHeld(_ id: String) -> Bool { asleep || held == id }
 
     // MARK: Sending (any thread)
 
@@ -143,10 +171,11 @@ nonisolated final class PeerManager: @unchecked Sendable {
 
     // MARK: Services (any thread)
 
-    func broadcastClip(_ msg: [String: Any]) {
+    /// `only`: that device alone.
+    func broadcastClip(_ msg: [String: Any], only: String? = nil) {
         guard let data = Proto.encode(msg) else { return }
         queue.async { [self] in
-            for s in ready.values where s.peerCaps.contains("clip") { s.sendText(data) }
+            for s in ready.values where s.peerCaps.contains("clip") && (only == nil || only == s.peerId) { s.sendText(data) }
         }
     }
 
@@ -155,9 +184,9 @@ nonisolated final class PeerManager: @unchecked Sendable {
 
     /// Sends `urls` as a clipboard transfer (§5.1) to every ready peer that advertised `clip_media`.
     /// `cleanup` runs once the last of those transfers has ended (or at once when there is none).
-    func broadcastClipMedia(_ urls: [URL], cleanup: @escaping () -> Void) {
+    func broadcastClipMedia(_ urls: [URL], only: String? = nil, cleanup: @escaping () -> Void) {
         queue.async { [self] in
-            let targets = ready.values.filter { $0.peerCaps.contains("clip_media") }
+            let targets = ready.values.filter { $0.peerCaps.contains("clip_media") && (only == nil || only == $0.peerId) }
             guard !targets.isEmpty else { cleanup(); return }
             let left = CountDown(targets.count, then: cleanup)
             for s in targets {
@@ -484,6 +513,7 @@ nonisolated final class PeerManager: @unchecked Sendable {
         snapLock.unlock()
         BatterySharer.shared.peersChanged(list)
         NotifCenter.peersChanged(list)
+        SessionHooks.peers?(list)
         onMain { AppModel.shared.readyPeers = list }
     }
 
@@ -494,6 +524,8 @@ nonisolated final class PeerManager: @unchecked Sendable {
         let devices = stored.map { p in
             DeviceRow(id: p.id, name: ready[p.id]?.peerName ?? p.name, plat: p.plat, connected: ready[p.id] != nil,
                       outbound: out.contains(p.id), status: ready[p.id] == nil ? connectors[p.id]?.status : nil)
+        }.sorted { a, b in // connected ones first everywhere, then by name
+            a.connected != b.connected ? a.connected : a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
         }
         let hosts = discovery.hosts.values
             .filter { !storedIds.contains($0.id) }
@@ -546,7 +578,7 @@ nonisolated final class OutboundConnector: @unchecked Sendable {
     }
 
     private func dial() {
-        guard attempt == nil, !paused, !manager.hasReady(peerId) else { return }
+        guard attempt == nil, !paused, !manager.hasReady(peerId), !manager.isHeld(peerId) else { return }
         guard pairing != nil || PeerStore.shared.hasKey(peerId) else { return }
         guard let endpoint = manager.endpoint(for: peerId, hint: hint) else {
             status = "Not found on the network"

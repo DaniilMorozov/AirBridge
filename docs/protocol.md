@@ -347,6 +347,10 @@ An active attacker cannot pair (confirm digits mismatch) nor hijack an existing 
   lease (§8.6) or while the trackpad/mirror screen is open (copies are automatic there), and comes back when
   that ends.
 
+- `{"t":"clip_request"}` asks a computer for the text on its clipboard now. It answers with one `clip` to that peer,
+  under the same filters as a copy, or with nothing when there is no text to send. The iPhone's AirBridge keyboard sends it when it
+  opens, because iOS kept AirBridge from hearing the copy itself. Phones don't answer it.
+
 ### 5.1 Clipboard images and files (`clip_media`)
 
 A device that advertises the cap `clip_media` can put a received clipboard image or file list on its own clipboard. A
@@ -738,6 +742,11 @@ source→sink   {"t":"mirror_stop","reason":"user"}                // reason opt
   healthy, stop after 3 s without acks.
 - **Rotation / resolution change**: a new `mirror_info` (new `w`/`h`/`display`), then a keyframe. Sinks reshape
   their window to the new aspect.
+- **`mirror_offer`** (source→sink, `{"t":"mirror_offer"}`): the source's user just chose to show its screen on that
+  computer. The computer opens its mirror window for the device and sends `mirror_start`. This is how an **iPhone** shows
+  its screen: iOS starts a capture only from its own broadcast button on the iPhone, and runs it in a separate process
+  that advertises `mirror_source` alone and holds the iPhone's session with that computer until the broadcast ends. The stream is view only
+  (`mirror_state.control` is always false: iOS takes no injected input), so the window shows no phone buttons.
 - **`mirror_state`** is sent after `mirror_info` and whenever a value changes: `control` = the phone can take input
   (AirBridge Universal Control is on; otherwise the stream is view-only and the sink shows how to turn it on and
   sends no input), `typing` = text reaches the focused field (Typing & Clipboard service on), `locked` = keyguard
@@ -1373,3 +1382,45 @@ S→K {"t":"unlock_result","id":"3f1c…","ok":true}
 - The computer side only offers Touch ID when the phone is locked and set up, offers it the moment the cursor crosses onto
   a locked device (no menu), and backs off after a failed read so it can never push the computer's own Touch ID — which
   macOS shares across the whole system — into a lockout. A wet-finger or lockout is reported to the user in words.
+
+
+## 17. Waking an iPhone over Bluetooth
+
+iOS suspends an app seconds after it leaves the screen, and its sockets with it. A Bluetooth subscription survives that: iOS
+starts the app for about ten seconds when a subscribed characteristic changes. A computer that has an iPhone among its paired
+devices runs this GATT service and advertises its UUID; the iPhone (switch "Reach this iPhone when AirBridge is closed", off
+by default) scans for it, connects and stays subscribed.
+
+| UUID | Properties | Value |
+|---|---|---|
+| `A17B0017-6E0B-4B52-9C1E-5D2A61B0E001` | service | |
+| `…E002` | read | the computer's tag |
+| `…E003` | write | the iPhone's tag, written right after connecting |
+| `…E004` | notify | one byte, changed whenever something is waiting |
+
+- A **tag** is the first 16 bytes of SHA-256(`"airbridge-wake|"` + device id). The iPhone leaves a computer whose tag matches
+  none of its paired devices and doesn't connect to it again; a computer ignores an unknown phone tag.
+- Nothing else goes over Bluetooth. A signal carries no content and proves nothing: the iPhone just connects over Wi-Fi with
+  the usual handshake (§3), so a forged one costs it a moment of battery and no more.
+- The computer holds for an iPhone that is not connected: the newest `clip` (only the last one), files the user sent to it, and which
+  notifications arrived meanwhile (posted with `alert` when it connects). It signals at most every 5 s and hands these over
+  after the iPhone's session is ready.
+- Before iOS suspends it the iPhone closes its sessions with `bye` reason `sleep`, so the computer knows at once and holds things
+  instead of sending them into a connection that no longer answers.
+
+### 17.1 The iPhone's own notifications and calls (Linux and Windows)
+
+iOS never lets an app read other apps' notifications or see who is calling, but it gives both to Bluetooth accessories
+through the Apple Notification Center Service (ANCS). A computer that runs the service above uses the connection the iPhone
+already holds to it: after the user turns on "iPhone notifications and calls" there, it pairs (iOS asks "Pair?", then whether to allow
+notifications), subscribes to ANCS and turns what it says into the §13 messages of a source called `<iPhone's id>/bt`. They
+never leave that computer.
+
+- Every notification becomes `notif_post` (`key` = `i<uid>`; the app's display name is asked for once per app; `alert` false for ones
+  flagged silent or already there). Its positive action becomes `acts[0]`, its negative one is what `notif_dismiss` presses. No replies:
+  ANCS has none.
+- An incoming call becomes `call_state` `ringing` with the caller as iOS shows it; `answer` and `decline` press its two
+  buttons. The sound stays on the iPhone, unless the computer is also its hands-free unit (§13.4).
+- Anything from AirBridge's own iPhone app is dropped: it came from another device in the first place.
+- macOS hides ANCS from apps, so a Mac can't do this.
+

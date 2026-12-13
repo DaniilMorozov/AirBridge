@@ -836,6 +836,10 @@ namespace AirBridge.Net
                 case "clip":
                     _svc.Clipboard.OnRemoteClip(this, o);
                     break;
+                case "clip_request":
+                    // 5: an iPhone's keyboard opened and asks what is on this clipboard now.
+                    _svc.Clipboard.Answer(this);
+                    break;
                 case DeviceBatteryWire.Type:
                     // A phone's battery level (§14): shown in the device list, gone when it disconnects.
                     if (DeviceBatteryWire.Parse(o) is { } level && PeerId != null) DeviceBatteryStore.Set(PeerId, level);
