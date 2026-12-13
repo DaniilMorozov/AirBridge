@@ -98,6 +98,7 @@ namespace AirBridge
                 try
                 {
                     var snap = ReadSafe();
+                    if (snap.Received) return IntPtr.Zero; // it came from another device: it ends here, it is never passed on
                     // Files win over text, text wins over an image (docs/protocol.md 5.1).
                     if (snap.Files is { Count: > 0 }) LocalFilesChanged?.Invoke(snap.Files);
                     else if (!string.IsNullOrEmpty(snap.Text)) LocalTextChanged?.Invoke(snap.Text);
@@ -108,9 +109,21 @@ namespace AirBridge
             return IntPtr.Zero;
         }
 
-        private readonly record struct Snapshot(string? Text, IReadOnlyList<string>? Files, byte[]? Png);
+        private readonly record struct Snapshot(string? Text, IReadOnlyList<string>? Files, byte[]? Png, bool Received = false);
 
-        /// <summary>STA: the text on the clipboard now, or null.</summary>
+        /// <summary>The mark on everything AirBridge puts on the clipboard for another device (docs/protocol.md 5 "No relaying").
+        /// It stays with the copy, so it doesn't matter how long it sits there or how often it is looked at.</summary>
+        private const string ReceivedFormat = "AirBridge.FromAnotherDevice";
+
+        private static void Put(Action<DataObject> fill)
+        {
+            var data = new DataObject();
+            fill(data);
+            data.SetData(ReceivedFormat, "1");
+            Clipboard.SetDataObject(data, copy: true);
+        }
+
+        /// <summary>STA: the text copied on this PC that is on the clipboard now, or null.</summary>
         public static string? CurrentText() => ReadSafe().Text;
 
         /// <summary>What is on the clipboard now: files, text or a picture. Password managers mark their copies with
@@ -123,6 +136,7 @@ namespace AirBridge
                 {
                     var data = Clipboard.GetDataObject();
                     if (data == null || data.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing")) return default;
+                    if (data.GetDataPresent(ReceivedFormat)) return new Snapshot(null, null, null, Received: true);
                     if (Clipboard.ContainsFileDropList()) return new Snapshot(null, Clipboard.GetFileDropList().Cast<string>().ToList(), null);
                     if (Clipboard.ContainsText()) return new Snapshot(Clipboard.GetText(), null, null);
                     if (Clipboard.ContainsImage() && Clipboard.GetImage() is { } img) return new Snapshot(null, null, EncodePng(img));
@@ -158,7 +172,7 @@ namespace AirBridge
             catch (Exception ex) { Log.Warn($"Cannot read the received picture: {ex.Message}"); return false; }
             for (int i = 0; i < 10; i++)
             {
-                try { Clipboard.SetImage(bmp); return true; }
+                try { Put(d => d.SetImage(bmp)); return true; }
                 catch (Exception) { Thread.Sleep(30); }
             }
             Log.Warn("Could not put the received picture on the clipboard");
@@ -169,7 +183,7 @@ namespace AirBridge
         {
             for (int i = 0; i < 10; i++)
             {
-                try { Clipboard.SetText(text); return true; }
+                try { Put(d => d.SetText(text, TextDataFormat.UnicodeText)); return true; }
                 catch (Exception) { Thread.Sleep(30); }
             }
             return false;
@@ -179,7 +193,7 @@ namespace AirBridge
         {
             for (int i = 0; i < 10; i++)
             {
-                try { Clipboard.SetFileDropList(paths); return true; }
+                try { Put(d => d.SetFileDropList(paths)); return true; }
                 catch (Exception) { Thread.Sleep(30); }
             }
             Log.Warn("Could not put received files on the clipboard");

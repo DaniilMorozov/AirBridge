@@ -196,6 +196,20 @@ namespace AirBridge.Net
             return null;
         }
 
+        /// <summary>Calls a paired device that usually calls us (the user pressed Connect). True once it is connected; it isn't redialled.</summary>
+        public async Task<bool> DialOnceAsync(string peerId, List<(IPAddress Ip, int Port)> endpoints)
+        {
+            foreach (var (ip, port) in endpoints)
+            {
+                var ws = await ConnectAsync(ip, port, CancellationToken.None).ConfigureAwait(false);
+                if (ws == null) continue;
+                var session = new Session(ws, SessionRole.Outbound, _svc, ip.ToString(), port, new OutboundIntent { ExpectedPeerId = peerId });
+                _ = _svc.RunSession(session);
+                if (await session.ReadyTask.ConfigureAwait(false)) return true;
+            }
+            return false;
+        }
+
         public static async Task<WebSocket?> ConnectAsync(IPAddress ip, int port, CancellationToken ct)
         {
             var ws = new ClientWebSocket();

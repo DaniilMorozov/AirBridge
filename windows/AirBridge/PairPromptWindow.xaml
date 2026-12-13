@@ -11,8 +11,8 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource AB.AccentSoft}">
-                    <TextBlock Style="{StaticResource AB.Glyph}" Text="{StaticResource AB.G.Link}" Foreground="{StaticResource AB.Accent}" FontSize="18"/>
+                <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource AB.Fill}">
+                    <TextBlock Style="{StaticResource AB.Glyph}" Text="{StaticResource AB.G.Link}" FontSize="18"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                     <TextBlock Style="{StaticResource AB.Text.Title}" Text="Pairing request"/>
@@ -20,7 +20,7 @@
                 </StackPanel>
             </Grid>
 
-            <Border Background="{StaticResource AB.Card}" CornerRadius="12" Padding="16,14">
+            <Border Background="{StaticResource AB.Fill}" CornerRadius="12" Padding="16,14">
                 <StackPanel>
                     <TextBlock Style="{StaticResource AB.Text.Caption}" Text="Confirmation code" HorizontalAlignment="Center"/>
                     <TextBlock x:Name="DigitsText" Style="{StaticResource AB.Text.Digits}" Margin="0,4,0,0"
