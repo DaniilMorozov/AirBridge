@@ -1,0 +1,37 @@
+# Releasing AirBridge
+
+One version for every system, built, tested and published by GitHub ([release.yml](../.github/workflows/release.yml)).
+
+1. `tools/release/set_version.sh 3.5.0` puts the version into every app.
+2. Write `.github/release-notes.md`. Its first line is the title of the release.
+3. Commit, push to `main`.
+4. On GitHub: Actions, **Release**, Run workflow. Give the version and a sentence for the update card. It is a dry run unless
+   you take the tick away.
+
+The workflow runs every test, builds the seven downloads, **starts the Windows, Mac and Linux apps on real machines** (the
+pictures are among the run's artifacts), signs, and only then publishes everything at once. If any step fails, nothing goes out.
+
+Pushing to the branch `release-test` is a dry run of whatever is on it.
+
+## How the apps update
+
+Each release carries `updates.json` (version, what's new, and for every system the link, size and SHA-256) and `updates.json.sig`.
+An app reads both from `releases/latest/download/` once when it starts and, on a computer, once a day. The request says nothing but
+"AirBridge", and "Tell me about new versions" in Settings turns it off.
+
+- The list must be signed (ECDSA P-256, SHA-256) with the release key. The apps know only its public half, so a list or a download
+  that was changed on the way, or put there by somebody else, is ignored.
+- Only a higher version is offered. "Not now" lasts until the next start.
+- Android hands the APK to the system's installer. Windows starts the new exe, which installs itself. The Mac and Linux put the new
+  app in place of the old one and open it.
+- A build from Google Play has no updater in it (the `play` flavour). Builds from Xcode, from source and the iPhone app don't look.
+
+## Secrets
+
+`tools/release/secrets.sh` sets them, once, on the Mac that has the keys.
+
+| Secret | |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | the key every AirBridge APK is signed with |
+| `UPDATE_KEY` | signs `updates.json` |
+| `MAC_CERT_P12_BASE64`, `MAC_CERT_PASSWORD` | a self-made certificate, always the same one, so that macOS keeps AirBridge's permissions over an update. Without it the app is signed ad hoc |

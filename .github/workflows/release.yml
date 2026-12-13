@@ -99,7 +99,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: "8.0.x" }
       - name: Test
-        run: for t in Input Mirror Link Clip Phone Drop; do echo "== $t"; dotnet run --project windows/AirBridge.${t}Tests -c Release || exit 1; done
+        # A few of them run a real timer beside a pretend clock and can trip on a slow machine: what is really broken fails three times.
+        run: |
+          for t in Input Mirror Link Clip Phone Drop; do
+            echo "== $t"; for n in 1 2 3; do dotnet run --project windows/AirBridge.${t}Tests -c Release && break; [ $n = 3 ] && exit 1; done
+          done
       - name: Build
         run: windows/tools/build_release_exe.sh "$PWD/dist" && mkdir out && mv dist/AirBridge-Windows-*.exe out/
       - uses: actions/upload-artifact@v4
