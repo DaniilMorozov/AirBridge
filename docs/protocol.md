@@ -682,6 +682,19 @@ C→T {"t":"ctl_enter","edge":"right","rel":0.4,"again":true}           the devi
 
 - `rel` with `to` is along the part of the edge that device has in the target's arrangement. With `home` it is sent only for the
   edge the pointer came in by.
+- `across` (with `home`, for any other edge): the same along that edge. The controller then shows its cursor on the side of its own
+  screen where it has the target, not where the cursor once went out, so devices can stand in a ring: computer 1, computer 2,
+  phone, and on into computer 1 from its other side.
+
+**A phone's sides** (cap `ctl_map`, phones). A phone has no arrangement to set up; each computer tells it where it sits:
+
+```json
+{"t":"ctl_map","edge":"right","start":0.0,"end":1.0}   // I'm past your right edge; start..end = the part of my edge you have
+{"t":"ctl_map"}                                          // nowhere (not placed, or crossing there is off)
+```
+
+It is sent when a session becomes ready and after every change of the arrangement. With it the phone passes pointers on by the
+three rules above; several computers on one of its edges share it in equal parts.
 - On `to` the controller enters that device itself, over its own session with it, on the opposite edge, with `from` = the device
   it left. Its own cursor stays hidden throughout. If it has no session with that device it goes back in with `again`.
 - A plain `ctl_leave` (a phone, an older app) from a device the pointer was passed on to means: back to the one before it.
