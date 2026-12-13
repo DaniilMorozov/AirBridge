@@ -44,6 +44,7 @@ import UniformTypeIdentifiers
 
     /// AirBridge is on screen: if the clipboard changed since we last looked, send it.
     func appBecameActive() {
+        applyLate()
         let pb = UIPasteboard.general
         guard pb.changeCount != lastChangeCount else { return }
         guard ClipboardSync.sendOnOpen else { lastChangeCount = pb.changeCount; return }
@@ -154,13 +155,32 @@ import UniformTypeIdentifiers
     nonisolated static func receive(_ msg: [String: Any], from peerId: String) {
         guard msg.str("kind") == "text", let text = msg.str("text"), !text.isEmpty,
               text.utf8.count <= Proto.clipMaxBytes else { return }
-        onMain { ClipboardSync.shared.apply(text); Surfaces.received(text, from: peerId) }
+        onMain { ClipboardSync.shared.apply(text, from: peerId); Surfaces.received(text, from: peerId) }
     }
 
-    private func apply(_ text: String) {
+    private func apply(_ text: String, from peerId: String) {
         lastReceivedHash = ClipboardSync.hash(Data(text.utf8))
         lastSentHash = nil
         let pb = UIPasteboard.general
+        pb.string = text
+        lastChangeCount = pb.changeCount
+        if UIApplication.shared.applicationState == .background {
+            // iOS may not let an app in the background change the clipboard: keep it for the next time AirBridge opens.
+            UserDefaults.standard.set(text, forKey: Self.lateKey)
+            let name = AppModel.shared.devices.first { $0.id == peerId }?.name ?? "another device"
+            LocalAlerts.post(id: "clip", title: "Copied on \(name)", body: String(text.prefix(200)), thread: "clip", sound: false)
+        }
+    }
+
+    private static let lateKey = "ClipboardArrivedLate"
+
+    /// A copy that arrived while AirBridge was closed goes on the clipboard now, unless something newer was copied since.
+    private func applyLate() {
+        guard let text = UserDefaults.standard.string(forKey: Self.lateKey) else { return }
+        UserDefaults.standard.removeObject(forKey: Self.lateKey)
+        LocalAlerts.remove(id: "clip")
+        let pb = UIPasteboard.general
+        guard pb.changeCount == lastChangeCount else { return }
         pb.string = text
         lastChangeCount = pb.changeCount
     }

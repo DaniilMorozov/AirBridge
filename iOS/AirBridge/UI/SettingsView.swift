@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(NotifCenter.bannersKey) private var banners = true
     @AppStorage(Surfaces.liveKey) private var live = true
     @AppStorage(PhotoSaver.key) private var savePhotos = false
+    @AppStorage(WakeLink.key) private var wake = false
     @State private var muted: [String] = []
     @State private var clips = 0
 
@@ -34,12 +35,20 @@ struct SettingsView: View {
                                        value: model.sendRun?.viaShortcut == true && model.sendRun?.ok == true ? "On" : "Set up")
                     }
                     Toggle("Send button on the Lock Screen", isOn: $live)
+                    NavigationLink("More ways to send") { WaysToSend() }
                     NavigationLink("AirBridge keyboard") { KeyboardGuide() }
                     if clips > 0 { Button("Clear the keyboard's copied texts (\(clips))") { Surfaces.clearClips(); clips = 0 }.foregroundStyle(Ink.text) }
                     Button("Stop the “Allow Paste” question") { openAppSettings() }.foregroundStyle(Ink.text)
                 } header: { Text("Clipboard") } footer: {
                     Text("iOS lets apps read the clipboard only while they are open. To send without being asked each time, open Settings › AirBridge › Paste from Other Apps and choose Allow.")
                 }
+
+                Section {
+                    Toggle("Reach this iPhone when AirBridge is closed", isOn: $wake)
+                } header: { Text("In the background") } footer: {
+                    Text("Your computers signal over Bluetooth when something is waiting, and AirBridge wakes for a few seconds to collect it: what you copied, new notifications, files. Needs Bluetooth on both. If you swipe AirBridge away in the app switcher, iOS stops this until you open it again.")
+                }
+                .onChange(of: wake) { _, _ in WakeLink.shared.refresh() }
 
                 Section {
                     Toggle("Save photos and videos to Photos", isOn: $savePhotos)
@@ -54,7 +63,7 @@ struct SettingsView: View {
                     Toggle("Calls on my Android phone", isOn: $calls)
                     Toggle("Banners on this iPhone", isOn: $banners)
                 } header: { Text("Alerts") } footer: {
-                    Text("Shown while AirBridge is open or was just used.")
+                    Text(wake ? "Shown while AirBridge is open, and when a computer wakes it." : "Shown while AirBridge is open or was just used.")
                 }
                 .onChange(of: notifs) { _, _ in NotifCenter.settingsChanged() }
                 .onChange(of: calls) { _, _ in NotifCenter.settingsChanged() }
@@ -147,5 +156,40 @@ struct KeyboardGuide: View {
             Text("\(n)").font(.system(size: 15, weight: .semibold)).foregroundStyle(Ink.tertiary)
             Text(t).font(.system(size: 14)).foregroundStyle(Ink.text)
         }
+    }
+}
+
+/// Every other place iOS lets a "Send clipboard" button live, and how to put it there.
+struct WaysToSend: View {
+    private struct Way: Identifiable { let id: String; let symbol: String; let text: String }
+    private let ways = [
+        Way(id: "Control Center", symbol: "switch.2", text: "Swipe down from the top right, touch and hold an empty spot, tap Add a Control, search for AirBridge and pick Send Clipboard or Trackpad."),
+        Way(id: "Lock Screen button", symbol: "lock.iphone", text: "Touch and hold the Lock Screen, tap Customise, remove the torch or camera button, then choose Send Clipboard from AirBridge."),
+        Way(id: "Action Button", symbol: "button.vertical.left.press", text: "On an iPhone that has one: Settings › Action Button › Controls, then Send Clipboard."),
+        Way(id: "Home Screen widget", symbol: "rectangle.grid.2x2", text: "Touch and hold the Home Screen, tap Edit › Add Widget and search for AirBridge. The wide one has a button for each device."),
+        Way(id: "Siri", symbol: "mic", text: "Say \u{201C}Send clipboard with AirBridge\u{201D}."),
+        Way(id: "An NFC sticker", symbol: "wave.3.right.circle", text: "In Shortcuts, open Automation, tap +, choose NFC and scan a sticker. Pick Run Immediately, then the Send Clipboard shortcut. Tap your iPhone on the sticker by your keyboard and it\u{2019}s sent."),
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                ForEach(ways) { w in
+                    Card {
+                        HStack(alignment: .top, spacing: 14) {
+                            Image(systemName: w.symbol).font(.system(size: 19)).foregroundStyle(Ink.text).frame(width: 28)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(w.id).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
+                                Text(w.text).font(.system(size: 14)).foregroundStyle(Ink.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(18)
+        }
+        .background(PageBackground())
+        .navigationTitle("More ways to send")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

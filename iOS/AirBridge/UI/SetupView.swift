@@ -9,7 +9,7 @@ struct SetupView: View {
     @State private var name = ""
     @State private var pairing = false
 
-    private let last = 6
+    private let last = 7
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,7 +27,8 @@ struct SetupView: View {
                 alerts.tag(3)
                 clipboard.tag(4)
                 backTap.tag(5)
-                pair.tag(6)
+                reach.tag(6)
+                pair.tag(7)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .animation(.spring(duration: 0.35), value: step)
@@ -115,6 +116,21 @@ struct SetupView: View {
         .padding(.horizontal, 24)
         .padding(.top, 20)
         .padding(.bottom, 28)
+    }
+
+    private var reach: some View {
+        page(symbol: "dot.radiowaves.left.and.right", title: "Stay reachable",
+             text: "iOS pauses AirBridge when you leave it. With Bluetooth, your computers can wake it for a few seconds when something is waiting: what you copied, a new notification, a file.\n\nOnly a tiny signal goes over Bluetooth. Everything else stays on your Wi-Fi.") {
+            VStack(spacing: 10) {
+                Button("Turn on") {
+                    UserDefaults.standard.set(true, forKey: WakeLink.key)
+                    WakeLink.shared.refresh()
+                    step = 7
+                }
+                .buttonStyle(PillButtonStyle())
+                Button("Not now") { step = 7 }.buttonStyle(PillButtonStyle(filled: false))
+            }
+        }
     }
 
     private var pair: some View {
