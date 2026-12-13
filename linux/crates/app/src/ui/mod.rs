@@ -163,6 +163,14 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
                     }
                 });
             }
+            if let Notice::MirrorOffer { id } = &n {
+                let (c, s, id) = (commands_for_show.clone(), snapshot.clone(), id.clone());
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(d) = s.devices.iter().find(|d| d.id == id) {
+                        crate::viewer::offered(&d.id, &d.name, &d.plat, c.clone());
+                    }
+                });
+            }
             let weak = weak.clone();
             let _ = slint::invoke_from_event_loop(move || {
                 if let Some(w) = weak.upgrade() {

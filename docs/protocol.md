@@ -347,6 +347,10 @@ An active attacker cannot pair (confirm digits mismatch) nor hijack an existing 
   lease (§8.6) or while the trackpad/mirror screen is open (copies are automatic there), and comes back when
   that ends.
 
+- `{"t":"clip_request"}` asks a computer for the text on its clipboard now. It answers with one `clip` to that peer,
+  under the same filters as a copy, or with nothing when there is no text to send. The iPhone's AirBridge keyboard sends it when it
+  opens, because iOS kept AirBridge from hearing the copy itself. Phones don't answer it.
+
 ### 5.1 Clipboard images and files (`clip_media`)
 
 A device that advertises the cap `clip_media` can put a received clipboard image or file list on its own clipboard. A
@@ -738,6 +742,11 @@ source→sink   {"t":"mirror_stop","reason":"user"}                // reason opt
   healthy, stop after 3 s without acks.
 - **Rotation / resolution change**: a new `mirror_info` (new `w`/`h`/`display`), then a keyframe. Sinks reshape
   their window to the new aspect.
+- **`mirror_offer`** (source→sink, `{"t":"mirror_offer"}`): the source's user just chose to show its screen on that
+  computer. The computer opens its mirror window for the device and sends `mirror_start`. This is how an **iPhone** shows
+  its screen: iOS starts a capture only from its own broadcast button on the iPhone, and runs it in a separate process
+  that advertises `mirror_source` alone and holds the iPhone's session with that computer until the broadcast ends. The stream is view only
+  (`mirror_state.control` is always false: iOS takes no injected input), so the window shows no phone buttons.
 - **`mirror_state`** is sent after `mirror_info` and whenever a value changes: `control` = the phone can take input
   (AirBridge Universal Control is on; otherwise the stream is view-only and the sink shows how to turn it on and
   sends no input), `typing` = text reaches the focused field (Typing & Clipboard service on), `locked` = keyguard

@@ -41,6 +41,8 @@ export component ViewerWindow inherits Window {
     in property <bool> can-retry;
     in property <string> cursor-shape: "arrow";
     in property <bool> computer;
+    /// An iPhone: its screen can be seen, not controlled, so there are no phone buttons.
+    in property <bool> view-only;
     in property <string> hint;
     in-out property <bool> full;
     /// The phone's screen corner radius (window px); computers get a slight rounding.
@@ -154,9 +156,9 @@ export component ViewerWindow inherits Window {
                 clicked => { root.maximize(); }
             }
             Text { text: root.device-name; color: #b0b0b5; font-size: 12px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            if !root.computer: BarButton { icon: @image-url("../assets/nav-back.svg"); label: "Back"; clicked => { root.action("back"); } }
-            if !root.computer: BarButton { icon: @image-url("../assets/nav-home.svg"); label: "Home"; clicked => { root.action("home"); } }
-            if !root.computer: BarButton { icon: @image-url("../assets/nav-recents.svg"); label: "Recent apps"; clicked => { root.action("recents"); } }
+            if !root.computer && !root.view-only: BarButton { icon: @image-url("../assets/nav-back.svg"); label: "Back"; clicked => { root.action("back"); } }
+            if !root.computer && !root.view-only: BarButton { icon: @image-url("../assets/nav-home.svg"); label: "Home"; clicked => { root.action("home"); } }
+            if !root.computer && !root.view-only: BarButton { icon: @image-url("../assets/nav-recents.svg"); label: "Recent apps"; clicked => { root.action("recents"); } }
             if root.computer: Rectangle { width: 3 * 30px; } // keeps the name centred
         }
     }

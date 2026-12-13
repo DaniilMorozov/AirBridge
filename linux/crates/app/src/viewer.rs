@@ -58,6 +58,15 @@ thread_local! {
     static WINDOWS: std::cell::RefCell<HashMap<String, ViewerWindow>> = std::cell::RefCell::new(HashMap::new());
 }
 
+/// A device offers its screen (`mirror_offer`): its window opens, or starts over when it is still open from before.
+pub fn offered(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Command>) {
+    let was_open = WINDOWS.with(|ws| ws.borrow().get(peer).map(|w| w.as_weak()));
+    open(peer, name, plat, commands);
+    if let Some(w) = was_open.and_then(|w| w.upgrade()) {
+        w.invoke_retry();
+    }
+}
+
 /// Opens (or brings forward) the window showing `peer`'s screen. UI thread.
 pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Command>) {
     if let Some(w) = WINDOWS.with(|ws| ws.borrow().get(peer).map(|w| w.as_weak())) {
@@ -68,9 +77,10 @@ pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Comman
         }
     }
     let Ok(win) = ViewerWindow::new() else { return };
-    let computer = plat != "android";
+    let computer = !matches!(plat, "android" | "ios");
     win.set_device_name(name.into());
     win.set_computer(computer);
+    win.set_view_only(plat == "ios");
     win.set_aspect(if computer { 1.6 } else { 0.46 });
     fit_window(&win);
     let (tx, rx) = mpsc::channel();
@@ -88,7 +98,7 @@ pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Comman
         }
     };
     #[cfg(target_os = "linux")]
-    let pro = !computer && crate::promirror::wanted(peer);
+    let pro = plat == "android" && crate::promirror::wanted(peer);
     #[cfg(not(target_os = "linux"))]
     let pro = false;
     if pro {
@@ -604,7 +614,7 @@ fn apply_view(w: &ViewerWindow, v: &View) {
                     fit_window(w);
                 }
             }
-            if !v.control {
+            if !v.control && !w.get_view_only() {
                 flash(w, "View only: turn on AirBridge Universal Control on the phone to control it");
             }
         }

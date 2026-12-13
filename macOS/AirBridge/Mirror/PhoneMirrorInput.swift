@@ -113,7 +113,7 @@ final class MirrorScreenView: NSView {
         let now = CACurrentMediaTime()
         guard now - lastViewOnlyHint > 3 else { return }
         lastViewOnlyHint = now
-        model?.flash("Turn on AirBridge Universal Control on the phone to control it")
+        model?.flash(model?.viewOnly == true ? "An iPhone's screen can be seen here, not controlled" : "Turn on AirBridge Universal Control on the phone to control it")
     }
 
     private func send(_ msg: [String: Any]) {

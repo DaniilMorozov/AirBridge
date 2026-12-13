@@ -18,12 +18,16 @@ const IMAGE_EVERY: u32 = 3;
 pub enum Out {
     /// A `clip` message for every ready session that takes text.
     Text(Value),
+    /// The answer to one device's `clip_request`.
+    Answer(String, Value),
     /// Files (or the image, saved as a PNG) for every ready session that takes clipboard media.
     Files(Vec<PathBuf>),
 }
 
 enum In {
     Text(Value),
+    /// §5 `clip_request`: this device asks what is on the clipboard now.
+    Ask(String),
     /// The filters changed in Settings.
     Reload,
     /// Received clipboard content: (file, mime) each.
@@ -39,6 +43,10 @@ pub struct ClipHandle {
 impl ClipHandle {
     pub fn received(&self, m: Value) {
         let _ = self.to_thread.send(In::Text(m));
+    }
+    /// A device asks for the clipboard's text.
+    pub fn asked(&self, peer: String) {
+        let _ = self.to_thread.send(In::Ask(peer));
     }
     /// The clipboard filters changed.
     pub fn reload(&self) {
@@ -99,6 +107,14 @@ pub fn start(outgoing: mpsc::UnboundedSender<Out>) -> ClipHandle {
                     Ok(In::Text(m)) => {
                         if let Some(text) = sync.received(&m) {
                             board.set_text(&text);
+                        }
+                    }
+                    // The same rules as a copy; nothing is sent when there is no text.
+                    Ok(In::Ask(peer)) => {
+                        if board.files().is_empty() {
+                            if let Some(m) = board.text().and_then(|t| sync.current(&t, now_ms())) {
+                                let _ = outgoing.send(Out::Answer(peer, m));
+                            }
                         }
                     }
                     Ok(In::Media(items)) => set_media(&mut board, &mut sync, items),
