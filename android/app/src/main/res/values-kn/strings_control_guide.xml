@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cg_title">ನಿಮ್ಮ ಫೋನ್, ಈ ಕೀಬೋರ್ಡ್‌ನಿಂದ</string>
+    <string name="cg_intro">ಬರೆಯುವ ಜಾಗವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ ಬರೆಯಿರಿ. ಉಳಿದದ್ದೆಲ್ಲ:</string>
+    <string name="cg_mac">Mac ಕೀಬೋರ್ಡ್</string>
+    <string name="cg_windows">Windows ಕೀಬೋರ್ಡ್</string>
+    <string name="cg_done">ಅರ್ಥವಾಯಿತು</string>
+    <string name="cg_around">ಓಡಾಡಿ</string>
+    <string name="cg_home">ಹೋಮ್</string>
+    <string name="cg_back">ಹಿಂದೆ</string>
+    <string name="cg_open_apps">ತೆರೆದ ಆ್ಯಪ್‌ಗಳು</string>
+    <string name="cg_not_typing">ನೀವು ಬರೆಯದಿರುವಾಗ</string>
+    <string name="cg_last_app">ಹಿಂದಿನ ಆ್ಯಪ್</string>
+    <string name="cg_all_apps">ಎಲ್ಲ ಆ್ಯಪ್‌ಗಳು</string>
+    <string name="cg_notifs">ಅಧಿಸೂಚನೆಗಳು</string>
+    <string name="cg_shade">ಮತ್ತೆ ಒತ್ತಿದರೆ ತ್ವರಿತ ಸೆಟ್ಟಿಂಗ್</string>
+    <string name="cg_hand">ಟ್ರ್ಯಾಕ್‌ಪ್ಯಾಡ್ ಅಥವಾ ಮೌಸ್</string>
+    <string name="cg_scroll">ಸ್ಕ್ರಾಲ್, ಪುಟ ಬದಲಾವಣೆ</string>
+    <string name="cg_scroll_how">ಎರಡು ಬೆರಳು ಅಥವಾ ವೀಲ್. ಜೋರಾಗಿ ತಳ್ಳಿದರೆ ಜಾರುತ್ತಾ ಹೋಗುತ್ತದೆ.</string>
+    <string name="cg_hold">ಒತ್ತಿ ಹಿಡಿಯುವುದು</string>
+    <string name="cg_hold_how">ಅಥವಾ ರೈಟ್ ಕ್ಲಿಕ್</string>
+    <string name="cg_drag">ಎಳೆಯುವುದು</string>
+    <string name="cg_drag_how">ಅಥವಾ ಬಟನ್ ಒತ್ತಿ ಹಿಡಿಯಿರಿ</string>
+    <string name="cg_go_home">ಕಂಪ್ಯೂಟರ್‌ಗೆ ಹಿಂದಿರುಗಿ</string>
+    <string name="cg_go_home_how">ಬಂದ ಬದಿಯಿಂದಲೇ ಹೊರಗೆ ತಳ್ಳಿ</string>
+    <string name="cg_sound">ಧ್ವನಿ ಮತ್ತು ಬೆಳಕು</string>
+    <string name="cg_volume">ಧ್ವನಿ</string>
+    <string name="cg_brightness">ಪ್ರಕಾಶ</string>
+    <string name="cg_music">ಹಿಂದಿನದು, ಪ್ಲೇ, ಮುಂದಿನದು</string>
+    <string name="cg_dnd">ಅಡಚಣೆ ಬೇಡ</string>
+    <string name="cg_write">ಬರೆಯುವುದು</string>
+    <string name="cg_word">ಪದ ಅಳಿಸಿ</string>
+    <string name="cg_line">ಸಾಲು ಅಳಿಸಿ</string>
+    <string name="cg_copy">ನಕಲಿಸಿ, ಅಂಟಿಸಿ</string>
+    <string name="cg_undo">ರದ್ದುಮಾಡಿ</string>
+    <string name="cg_settings">ಕೀಬೋರ್ಡ್ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳು</string>
+    <string name="cg_settings_sub">ಕಂಪ್ಯೂಟರ್‌ನ ಕೀಗಳು ಮತ್ತು ಟ್ರ್ಯಾಕ್‌ಪ್ಯಾಡ್ ಈ ಫೋನ್‌ನಲ್ಲಿ ಏನು ಮಾಡುತ್ತವೆ</string>
+</resources>

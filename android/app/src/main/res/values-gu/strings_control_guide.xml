@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cg_title">તમારો ફોન, આ કીબોર્ડથી</string>
+    <string name="cg_intro">લખવાની જગ્યા પર ટૅપ કરો અને લખો. બાકીનું બધું:</string>
+    <string name="cg_mac">Mac કીબોર્ડ</string>
+    <string name="cg_windows">Windows કીબોર્ડ</string>
+    <string name="cg_done">સમજાયું</string>
+    <string name="cg_around">આમતેમ જાઓ</string>
+    <string name="cg_home">હોમ</string>
+    <string name="cg_back">પાછા</string>
+    <string name="cg_open_apps">ખુલ્લી ઍપ</string>
+    <string name="cg_not_typing">જ્યારે લખતા ન હો</string>
+    <string name="cg_last_app">પહેલાંની ઍપ</string>
+    <string name="cg_all_apps">બધી ઍપ</string>
+    <string name="cg_notifs">સૂચનાઓ</string>
+    <string name="cg_shade">ફરી દબાવો તો ઝડપી સેટિંગ</string>
+    <string name="cg_hand">ટ્રૅકપૅડ કે માઉસ</string>
+    <string name="cg_scroll">સ્ક્રોલ, પાનું બદલો</string>
+    <string name="cg_scroll_how">બે આંગળી કે વ્હીલ. ઝટકો આપો તો આગળ સરકતું રહે.</string>
+    <string name="cg_hold">લાંબું દબાવવું</string>
+    <string name="cg_hold_how">અથવા રાઇટ ક્લિક</string>
+    <string name="cg_drag">ખેંચવું</string>
+    <string name="cg_drag_how">અથવા બટન દબાવી રાખો</string>
+    <string name="cg_go_home">કમ્પ્યુટર પર પાછા</string>
+    <string name="cg_go_home_how">જે બાજુથી આવ્યા હતા ત્યાંથી બહાર ધકેલો</string>
+    <string name="cg_sound">અવાજ અને પ્રકાશ</string>
+    <string name="cg_volume">અવાજ</string>
+    <string name="cg_brightness">તેજ</string>
+    <string name="cg_music">પાછલું, ચલાવો, આગલું</string>
+    <string name="cg_dnd">ખલેલ ન પાડો</string>
+    <string name="cg_write">લખવું</string>
+    <string name="cg_word">શબ્દ કાઢો</string>
+    <string name="cg_line">લીટી કાઢો</string>
+    <string name="cg_copy">કૉપિ, પેસ્ટ</string>
+    <string name="cg_undo">પાછું લાવો</string>
+    <string name="cg_settings">કીબોર્ડ શૉર્ટકટ</string>
+    <string name="cg_settings_sub">કમ્પ્યુટરની કી અને ટ્રૅકપૅડ આ ફોન પર શું કરે છે</string>
+</resources>

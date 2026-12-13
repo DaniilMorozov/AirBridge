@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cg_title">आपका फ़ोन, इस कीबोर्ड से</string>
+    <string name="cg_intro">टेक्स्ट बॉक्स पर टैप करें और लिखें। बाकी सब:</string>
+    <string name="cg_mac">Mac कीबोर्ड</string>
+    <string name="cg_windows">Windows कीबोर्ड</string>
+    <string name="cg_done">समझ गया</string>
+    <string name="cg_around">इधर-उधर जाएँ</string>
+    <string name="cg_home">होम</string>
+    <string name="cg_back">वापस</string>
+    <string name="cg_open_apps">खुले ऐप</string>
+    <string name="cg_not_typing">जब आप लिख न रहे हों</string>
+    <string name="cg_last_app">पिछला ऐप</string>
+    <string name="cg_all_apps">सभी ऐप</string>
+    <string name="cg_notifs">सूचनाएँ</string>
+    <string name="cg_shade">फिर दबाएँ तो क्विक सेटिंग</string>
+    <string name="cg_hand">ट्रैकपैड या माउस</string>
+    <string name="cg_scroll">स्क्रॉल, पेज बदलना</string>
+    <string name="cg_scroll_how">दो उँगलियाँ या व्हील। झटका दें, तो आगे फिसलता रहेगा।</string>
+    <string name="cg_hold">देर तक दबाना</string>
+    <string name="cg_hold_how">या राइट क्लिक</string>
+    <string name="cg_drag">खींचना</string>
+    <string name="cg_drag_how">या बटन दबाए रखें</string>
+    <string name="cg_go_home">कंप्यूटर पर वापस</string>
+    <string name="cg_go_home_how">जिस किनारे से आए थे, उसी से बाहर धकेलें</string>
+    <string name="cg_sound">आवाज़ और रोशनी</string>
+    <string name="cg_volume">आवाज़</string>
+    <string name="cg_brightness">चमक</string>
+    <string name="cg_music">पिछला, चलाएँ, अगला</string>
+    <string name="cg_dnd">परेशान न करें</string>
+    <string name="cg_write">लिखना</string>
+    <string name="cg_word">शब्द मिटाएँ</string>
+    <string name="cg_line">लाइन मिटाएँ</string>
+    <string name="cg_copy">कॉपी, पेस्ट</string>
+    <string name="cg_undo">पहले जैसा करें</string>
+    <string name="cg_settings">कीबोर्ड शॉर्टकट</string>
+    <string name="cg_settings_sub">कंप्यूटर के बटन और ट्रैकपैड इस फ़ोन पर क्या करते हैं</string>
+</resources>

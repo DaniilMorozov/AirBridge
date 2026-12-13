@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cg_title">আপনার ফোন, এই কীবোর্ড থেকে</string>
+    <string name="cg_intro">লেখার ঘরে ট্যাপ করে লিখুন। বাকি সব:</string>
+    <string name="cg_mac">Mac কীবোর্ড</string>
+    <string name="cg_windows">Windows কীবোর্ড</string>
+    <string name="cg_done">বুঝেছি</string>
+    <string name="cg_around">ঘোরাফেরা</string>
+    <string name="cg_home">হোম</string>
+    <string name="cg_back">ফিরে যান</string>
+    <string name="cg_open_apps">খোলা অ্যাপ</string>
+    <string name="cg_not_typing">যখন লিখছেন না</string>
+    <string name="cg_last_app">আগের অ্যাপ</string>
+    <string name="cg_all_apps">সব অ্যাপ</string>
+    <string name="cg_notifs">বিজ্ঞপ্তি</string>
+    <string name="cg_shade">আবার চাপলে দ্রুত সেটিংস</string>
+    <string name="cg_hand">ট্র্যাকপ্যাড বা মাউস</string>
+    <string name="cg_scroll">স্ক্রল, পাতা বদল</string>
+    <string name="cg_scroll_how">দুই আঙুল বা হুইল। ঝটকা দিলে নিজেই গড়িয়ে চলে।</string>
+    <string name="cg_hold">চেপে ধরা</string>
+    <string name="cg_hold_how">অথবা রাইট ক্লিক</string>
+    <string name="cg_drag">টেনে নেওয়া</string>
+    <string name="cg_drag_how">অথবা বোতাম চেপে রাখুন</string>
+    <string name="cg_go_home">কম্পিউটারে ফিরুন</string>
+    <string name="cg_go_home_how">যে ধার দিয়ে এসেছেন সেদিক দিয়ে ঠেলে বেরোন</string>
+    <string name="cg_sound">শব্দ ও আলো</string>
+    <string name="cg_volume">ভলিউম</string>
+    <string name="cg_brightness">উজ্জ্বলতা</string>
+    <string name="cg_music">আগের, চালান, পরের</string>
+    <string name="cg_dnd">বিরক্ত করবেন না</string>
+    <string name="cg_write">লেখা</string>
+    <string name="cg_word">একটি শব্দ মুছুন</string>
+    <string name="cg_line">লাইন মুছুন</string>
+    <string name="cg_copy">কপি, পেস্ট</string>
+    <string name="cg_undo">আগের মতো করুন</string>
+    <string name="cg_settings">কীবোর্ড শর্টকাট</string>
+    <string name="cg_settings_sub">কম্পিউটারের কী ও ট্র্যাকপ্যাড এই ফোনে কী করে</string>
+</resources>
