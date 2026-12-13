@@ -95,6 +95,8 @@ object InputRouter {
         try { _peers.value = PeerBus.peers() } catch (t: Throwable) { Log.w(TAG, "peers() failed", t) }
     }
 
+    internal val doors = com.shazan.airbridge.control.target.PhoneDoors()
+
     private fun onControl(peerId: String, msg: JSONObject) {
         try {
             val type = msg.optString("t")
@@ -115,6 +117,13 @@ object InputRouter {
                 "error" -> if (msg.optString("code").startsWith("mirror_")) mirrorControl?.invoke(peerId, msg)
                 // mirror_start/key/ack addressed to us (phone as source) are handled by mirror.PhoneMirror in the
                 // network half and never get here.
+                // Where that computer sits around this phone. Kept here and not in the service: that one is off while nothing is
+                // connected, and this comes first thing on connecting.
+                "ctl_map" -> {
+                    val edge = msg.optString("edge").takeIf { it in setOf("left", "right", "top", "bottom") }
+                    val a = msg.optDouble("start", 0.0).toFloat().coerceIn(0f, 0.95f)
+                    doors.set(peerId, edge?.let { com.shazan.airbridge.control.target.PhoneDoors.Side(it, a, msg.optDouble("end", 1.0).toFloat().coerceIn(a + 0.05f, 1f)) })
+                }
                 in TARGET_TYPES -> {
                     val t = target
                     if (t != null && ControlAccessibilityService.isRunning) t.onControl(peerId, msg)

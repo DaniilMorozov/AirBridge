@@ -1,5 +1,6 @@
 package com.shazan.airbridge.control.target
 
+import com.shazan.airbridge.control.accessibility.TypingAccessibilityService
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.GestureDescription
@@ -29,6 +30,8 @@ class TargetController(internal val service: AccessibilityService) {
         private const val TAG = "AirBridgeTarget"
         const val GAIN = 1.6f // owner-tuned feel
         const val CAP_KEYBOARDS = "kb_guest"
+        /** Esc and Enter put the guide away. */
+        private val GUIDE_KEYS = setOf(com.shazan.airbridge.control.keyboard.Hid.ESC, com.shazan.airbridge.control.keyboard.Hid.ENTER)
         private const val LEAVE_PX = 20f
         private const val HOLD_START_MS = 150L // finger goes down for real after this (long-press ≈ 550 ms)
         private const val SEGMENT_MS = 12L
@@ -45,7 +48,7 @@ class TargetController(internal val service: AccessibilityService) {
     private val density = service.resources.displayMetrics.density
     private val cursor = VirtualCursor(service)
     internal val keys = TargetKeys(this)
-    private val actions = SystemActions(this)
+    internal val actions = SystemActions(this)
 
     /** Logical (unsmoothed) pointer position in display pixels. */
     internal var x = 0f; private set
@@ -56,6 +59,9 @@ class TargetController(internal val service: AccessibilityService) {
     private var controllerId: String? = null
     private var entryEdge: String? = null
     private val edgeLeave = EdgeLeave(36f * density)
+    /** The other edges, towards the next device: a firmer push than back where it came from. */
+    private val edgePass = EdgeLeave(60f * density)
+    private var passEdge: String? = null
 
     private var btnDown = false
     private var downX = 0f
@@ -203,7 +209,10 @@ class TargetController(internal val service: AccessibilityService) {
                 }
                 Log.i(TAG, "ctl_enter from $peerId -> ${reply.optString("t")} ${reply.optString("reason")}".trimEnd())
                 PeerBus.send(peerId, reply)
-                if (reply.optString("t") == TargetAck.ACK) welcomeKeyboard(msg.optString("from"), peerId)
+                if (reply.optString("t") == TargetAck.ACK) {
+                    welcomeKeyboard(msg.optString("from"), peerId)
+                    main.postDelayed({ if (controllerId == peerId) ControlGuide.showOnce(service, isPc(peerId)) }, 700)
+                }
                 return
             }
             "ctl_leave" -> {
@@ -254,18 +263,24 @@ class TargetController(internal val service: AccessibilityService) {
             "ptr_abs" -> absolute(peerId, num(msg, "x", 0.5f), num(msg, "y", 0.5f))
             "ptr_move" -> move(peerId, num(msg, "dx"), num(msg, "dy"))
             "ptr_scroll" -> scroll(peerId, num(msg, "dx"), num(msg, "dy"), msg.optBoolean("px", false), msg.optString("ph"))
-            "ptr_btn" -> button(peerId, msg.optInt("b", 0), msg.optBoolean("down", false))
-            "ptr_click" -> click(peerId, msg.optInt("b", 0), msg.optInt("n", 1))
+            "ptr_btn" -> { keys.clicked(); button(peerId, msg.optInt("b", 0), msg.optBoolean("down", false)) }
+            "ptr_click" -> { keys.clicked(); click(peerId, msg.optInt("b", 0), msg.optInt("n", 1)) }
             else -> keyOrAction(peerId, type, msg)
         }
     }
 
+    private fun isPc(peerId: String) = peerPlatforms[peerId].let { it == "windows" || it == "linux" }
+
     private fun keyOrAction(peerId: String, type: String, msg: JSONObject) {
+        if (type == "key" && ControlGuide.visible && msg.optInt("hid") in GUIDE_KEYS) {
+            if (msg.optBoolean("down")) ControlGuide.done(service, isPc(peerId))
+            return
+        }
         when (type) {
             "key" -> keys.onKey(
                 msg.optInt("hid", 0), msg.optBoolean("down", false), msg.optInt("mods", 0),
                 msg.optBoolean("rep", false), msg.optString("text", "").ifEmpty { null },
-                msg.optBoolean("mirror", false), pc = peerPlatforms[peerId].let { it == "windows" || it == "linux" },
+                msg.optBoolean("mirror", false), pc = isPc(peerId),
             )
             "action" -> actions.perform(msg.optString("name"))
         }
@@ -424,6 +439,7 @@ class TargetController(internal val service: AccessibilityService) {
         controllerId = peerId
         entryEdge = edge
         edgeLeave.entered(SystemClock.uptimeMillis())
+        edgePass.entered(SystemClock.uptimeMillis())
         val w = screenW - 1f
         val h = screenH - 1f
         when (edge) {
@@ -444,9 +460,12 @@ class TargetController(internal val service: AccessibilityService) {
     private fun leaveToController(visX: Float = x, visY: Float = y) {
         val c = controllerId ?: return
         val edge = entryEdge ?: "left"
-        val rel = relAlong(edge)
+        handOver(c, leaveMsg(edge, relAlong(edge)), visX, visY)
+    }
+
+    private fun handOver(c: String, msg: JSONObject, visX: Float, visY: Float) {
         applyCarry(carry.onLeave(c))
-        PeerBus.send(c, leaveMsg(edge, rel))
+        PeerBus.send(c, msg)
         lease.clear()
         lease.onHandBack(c, SystemClock.uptimeMillis())
         syncLeaseBubble()
@@ -458,6 +477,27 @@ class TargetController(internal val service: AccessibilityService) {
         fadingAt = SystemClock.uptimeMillis()
         cursor.moveTo(visX, visY)
         cursor.fadeOut()
+    }
+
+    /** Pushed out through another edge than the one it came in by: on to the device there, if there is one. True = it is gone. */
+    private fun passesOn(peer: String, entry: String, dx: Float, dy: Float, nx: Float, ny: Float): Boolean {
+        val w = screenW - 1f; val h = screenH - 1f
+        val out = when { nx < 0f && entry != "left" -> "left"; nx > w && entry != "right" -> "right"; ny < 0f && entry != "top" -> "top"; ny > h && entry != "bottom" -> "bottom"; else -> null }
+        if (out == null || carry.shown != null) { edgePass.push(0f, inward = out == null, SystemClock.uptimeMillis()); return false }
+        if (passEdge != out) { passEdge = out; edgePass.push(0f, inward = true, SystemClock.uptimeMillis()) }
+        val beyond = when (out) { "left" -> -nx; "right" -> nx - w; "top" -> -ny; else -> ny - h }
+        // Sliding along an edge is not pushing through it.
+        if (if (out == "left" || out == "right") kotlin.math.abs(dy) > kotlin.math.abs(dx) else kotlin.math.abs(dx) > kotlin.math.abs(dy)) return false
+        val ready = PeerBus.peers()
+        val exit = InputRouter.doors.at(out, (if (out == "left" || out == "right") clampY(ny) / max(1f, h) else clampX(nx) / max(1f, w)).coerceIn(0f, 1f), peer,
+            passes = ready.any { it.id == peer && "ctl_pass" in it.caps }, ready = ready.filter { "ctl_target" in it.caps }.map { it.id }.toSet()) ?: return false
+        if (!edgePass.push(beyond, inward = false, SystemClock.uptimeMillis())) return false
+        val rel = Math.round(exit.rel * 10000) / 10000.0
+        val msg = JSONObject().put("t", "ctl_leave").put("edge", out)
+        if (exit.to != null) msg.put("to", exit.to).put("rel", rel) else msg.put("home", true).put("across", rel)
+        Log.i(TAG, "pointer leaves by the $out edge, ${if (exit.to != null) "on to another device" else "home"}")
+        handOver(peer, msg, nx, ny)
+        return true
     }
 
     private var fadingFrom: String? = null
@@ -491,6 +531,7 @@ class TargetController(internal val service: AccessibilityService) {
 
     /** Release everything held (button, gesture, keys, scroll). */
     private fun releaseAll() {
+        if (lease.holder == null) ControlGuide.hide()
         main.removeCallbacks(holdStart)
         drag?.let { it.moveTo(x, y); it.end() }
         drag = null
@@ -535,6 +576,7 @@ class TargetController(internal val service: AccessibilityService) {
                     clampY(y) + (ny - y).coerceIn(-LEAVE_PX * 4, LEAVE_PX * 4))
                 return
             }
+            if (passesOn(peerId, edge, dx, dy, nx, ny)) return
         }
         x = clampX(nx)
         y = clampY(ny)
@@ -676,28 +718,31 @@ class TargetController(internal val service: AccessibilityService) {
         dispatch(GestureDescription.StrokeDescription(point(x, y), 0, 650))
     }
 
-    /** Directional swipe at the cursor; direction = finger movement. */
+    /** Directional swipe at the cursor; direction = finger movement. The finger goes down where it has room to move and clear of
+     *  the edges, where Android would take it for Back, Home or the notification shade. */
     internal fun swipe(dir: String) {
         finger.stop()
-        val sx = clampX(x); val sy = clampY(y)
-        val dist = min(screenW, screenH) * 0.5f
-        var ex = sx; var ey = sy
-        when (dir) {
-            "up" -> ey = max(0f, sy - dist)
-            "down" -> ey = min(screenH - 1f, sy + dist)
-            "left" -> ex = max(0f, sx - dist)
-            "right" -> ex = min(screenW - 1f, sx + dist)
-            else -> return
-        }
-        if (ex == sx && ey == sy) return
+        val (sx, ex, sy, ey) = SwipePath.of(dir, clampX(x), clampY(y), screenW.toFloat(), screenH.toFloat(), service.resources.displayMetrics.density) ?: return
         dispatch(GestureDescription.StrokeDescription(Path().apply { moveTo(sx, sy); lineTo(ex, ey) }, 0, 150))
     }
 
+    /** All apps: the swipe a hand makes, from the home screen, and only once that is really in front: inside an app it would scroll
+     *  the page. Not Android's own "all apps" action: called while an app is still closing it crashes Google's home screen. */
     internal fun appDrawerSwipe() {
-        val cx = screenW / 2f
-        dispatch(GestureDescription.StrokeDescription(
-            Path().apply { moveTo(cx, screenH * 0.9f); lineTo(cx, screenH * 0.1f) }, 0, 200,
-        ))
+        finger.stop()
+        if (TypingAccessibilityService.homeInFront() != true) service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+        val since = android.os.SystemClock.uptimeMillis()
+        fun swipeWhenHome() {
+            val waited = android.os.SystemClock.uptimeMillis() - since
+            val home = TypingAccessibilityService.homeInFront()
+            if (home == false && waited < 3_000 || home == null && waited < 450) { main.postDelayed({ swipeWhenHome() }, 60); return }
+            if (home == false) return
+            main.postDelayed({
+                val cx = screenW / 2f
+                dispatch(GestureDescription.StrokeDescription(Path().apply { moveTo(cx, screenH * 0.8f); lineTo(cx, screenH * 0.15f) }, 0, 180))
+            }, if (waited < 60) 0 else 250)
+        }
+        swipeWhenHome()
     }
 
     private fun dispatch(stroke: GestureDescription.StrokeDescription, cb: AccessibilityService.GestureResultCallback? = null): Boolean =

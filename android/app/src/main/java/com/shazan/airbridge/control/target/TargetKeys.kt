@@ -115,7 +115,7 @@ class TargetKeys(private val host: TargetController) {
         // we can't tell, and hijacking H, D and Delete while someone writes is far worse than a missing shortcut.
         if (!mirror && TypingAccessibilityService.isRunning && mods and (Mods.CTRL or Mods.GUI or Mods.ALT) == 0 && !typing()) {
             when (hid) {
-                Hid.BACKSPACE, Hid.DELETE -> { if (!rep) svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS); return }
+                Hid.BACKSPACE, Hid.DELETE -> { if (!rep) recents(); return }
                 Hid.H -> { if (!rep) host.longPress(host.x, host.y); return }
                 Hid.D -> { if (!rep && !dHeld) { dHeld = true; host.keyButton(true) }; return }
             }
@@ -130,7 +130,7 @@ class TargetKeys(private val host: TargetController) {
         }
         val shift = mods and Mods.SHIFT != 0
         when (hid) {
-            Hid.ESC -> svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+            Hid.ESC -> back()
             Hid.ENTER, Hid.KP_ENTER -> if (textOn()) enter(mods)
             Hid.BACKSPACE -> if (textOn()) deleteChar(forward = false, mods)
             Hid.DELETE -> if (textOn()) deleteChar(forward = true, mods)
@@ -141,7 +141,7 @@ class TargetKeys(private val host: TargetController) {
             Hid.PAGE_DOWN -> if (!imeKey(hid, mods)) host.swipe("up")
             else -> {
                 val s = printable(text) ?: KeyMap.text(hid, mods)
-                if (!s.isNullOrEmpty() && textOn()) { wroteAt = now; type(s) }
+                if (!s.isNullOrEmpty() && textOn()) { wroteAt = now; doneWriting = false; type(s) }
             }
         }
     }
@@ -181,15 +181,38 @@ class TargetKeys(private val host: TargetController) {
         val m = mods and (Mods.CTRL or Mods.GUI or Mods.ALT or Mods.SHIFT)
         val action = when {
             m == Mods.ALT && hid == Hid.LEFT -> AccessibilityService.GLOBAL_ACTION_BACK
-            m == Mods.GUI && hid == Hid.TAB -> AccessibilityService.GLOBAL_ACTION_RECENTS
+            m == Mods.GUI && hid == Hid.TAB -> { recents(); return true }
             m == Mods.GUI && hid == Hid.D -> AccessibilityService.GLOBAL_ACTION_HOME
-            m == Mods.GUI && hid == Hid.N -> AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS
+            m == Mods.GUI && hid == Hid.N -> { soloTap(Hid.RGUI); return true } // the shade, again = quick settings, again = close
             m == Mods.GUI && hid == Hid.A -> AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS
             m == Mods.GUI && hid == Hid.S -> { host.appDrawerSwipe(); return true }
+            // A PC's own brightness keys never reach an app, and many keyboards have none for music.
+            m == Mods.GUI && hid - Hid.F1 in 4..9 -> {
+                host.actions.perform(listOf("brightness_down", "brightness_up", "media_prev", "media_play_pause", "media_next", "dnd_toggle")[hid - Hid.F1 - 4])
+                return true
+            }
             else -> return false
         }
         svc.performGlobalAction(action)
         return true
+    }
+
+    /** Esc. In the app drawer Back would first only put the on-screen keyboard away and leave the drawer open: there one Esc closes
+     *  it all. In the open apps it stays Back, which returns to the app. */
+    private fun back() {
+        doneWriting = true
+        wroteAt = Long.MIN_VALUE / 2
+        val openApps = SystemClock.uptimeMillis() - recentsAt < RECENTS_MS
+        recentsAt = Long.MIN_VALUE / 2
+        val close = !openApps && TypingAccessibilityService.homeInFront() == true
+        svc.performGlobalAction(if (close) AccessibilityService.GLOBAL_ACTION_HOME else AccessibilityService.GLOBAL_ACTION_BACK)
+    }
+
+    private var recentsAt = Long.MIN_VALUE / 2
+
+    internal fun recents() {
+        recentsAt = SystemClock.uptimeMillis()
+        svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)
     }
 
     internal fun lastApp() {
@@ -283,13 +306,12 @@ class TargetKeys(private val host: TargetController) {
     }
 
     private fun arrow(hid: Int, mods: Int) {
-        // Without the text service we can't see a field: arrows always scroll.
-        if (textSvc != null && typing() && imeKey(hid, mods)) return
-        val n = textSvc?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        if (n != null && n.isEditable) {
-            n.refresh()
-            moveCaret(n, hid, mods and Mods.SHIFT != 0)
-            return
+        // Without the text service we can't see a field: arrows always scroll. A field keeps the focus long after its keyboard was
+        // put away (search results, chats): arrows move in the text only while there is writing going on, or they would do nothing.
+        if (textSvc != null && writing()) {
+            if (typing() && imeKey(hid, mods)) return
+            val n = editable()
+            if (n != null) { moveCaret(n, hid, mods and Mods.SHIFT != 0); return }
         }
         // Not editing: arrows scroll like before (Up arrow = finger swipes down), honouring the
         // existing "Invert arrows" settings.
@@ -446,6 +468,13 @@ class TargetKeys(private val host: TargetController) {
     }
 
     private var wroteAt = Long.MIN_VALUE / 2
+    /** Esc was pressed: the phone shortcuts are back, even if a field still has the focus, until it is clicked or written in again. */
+    private var doneWriting = false
+
+    /** The pointer clicked somewhere: that may be the field. */
+    fun clicked() { doneWriting = false }
+
+    private fun writing() = TypingAccessibilityService.keyboardShown() || SystemClock.uptimeMillis() - wroteAt < WROTE_MS
 
     /**
      * Something is being typed into: keys type. Without it, the phone shortcuts apply. Many apps (ChatGPT, web pages, games) draw
@@ -453,6 +482,7 @@ class TargetKeys(private val host: TargetController) {
      * keyboard is connected to, an open on-screen keyboard, letters that were typed a moment ago.
      */
     private fun typing(): Boolean {
+        if (doneWriting) { if (!TypingAccessibilityService.keyboardShown()) return false; doneWriting = false }
         if (editable() != null || SystemClock.uptimeMillis() - wroteAt < WROTE_MS) return true
         if (Build.VERSION.SDK_INT >= 33) {
             val im = textSvc?.inputMethod
@@ -467,5 +497,6 @@ class TargetKeys(private val host: TargetController) {
         const val SOLO_TAP_MS = 600L
         const val SHADE_RESET_MS = 8_000L
         const val WROTE_MS = 6_000L
+        const val RECENTS_MS = 15_000L
     }
 }

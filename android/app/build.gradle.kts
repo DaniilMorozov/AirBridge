@@ -18,8 +18,8 @@ android {
         applicationId = "com.shazan.airbridge"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "3.3.5"
+        versionCode = 12
+        versionName = "3.3.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

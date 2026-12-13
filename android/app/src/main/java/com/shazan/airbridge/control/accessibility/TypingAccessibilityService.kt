@@ -38,6 +38,16 @@ class TypingAccessibilityService : AccessibilityService() {
             running?.windows?.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD } == true
         } catch (_: Exception) { false }
 
+        /** The home screen (or its app drawer, or the open apps) is in front; null = not known, the service is off. Main thread. */
+        fun homeInFront(): Boolean? {
+            val s = running ?: return null
+            return try {
+                val home = s.packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME),
+                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName ?: return null
+                s.windows.firstOrNull { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && it.isActive }?.root?.packageName == home
+            } catch (_: Exception) { null }
+        }
+
         /** Switches this service off (Android offers no way to switch it back on): used around payment apps. False if it isn't connected. */
         fun turnOff(): Boolean {
             val s = running ?: return false
