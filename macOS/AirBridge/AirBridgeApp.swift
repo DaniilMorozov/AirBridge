@@ -621,7 +621,7 @@ struct MenuView: View {
     @State private var showHosts = false
     @State private var showSettings = false
     @AppStorage(DropSettings.dockEnabledKey) private var dockEnabled = true
-    @AppStorage(DropSettings.autoHideKey) private var autoHideCards = false
+    @AppStorage(DropSettings.autoHideKey) private var autoHideCards = true
     @ObservedObject private var phoneNotifs = PhoneNotifCenter.shared
     @ObservedObject private var airWeb = AirWebWindow.shared
     @ObservedObject private var hud = TransferHUD.shared
