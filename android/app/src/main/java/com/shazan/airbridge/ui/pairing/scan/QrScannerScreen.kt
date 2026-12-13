@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -17,6 +19,8 @@ import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.BorderStroke
@@ -64,10 +68,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.google.mlkit.vision.barcode.BarcodeScannerOptions
-import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.common.InputImage
 import com.shazan.airbridge.R
 import com.shazan.airbridge.ui.theme.Dimens
 import com.shazan.airbridge.ui.theme.PrimaryButton
@@ -94,7 +94,6 @@ fun QrScannerScreen(onCancel: () -> Unit, onPair: (String) -> Boolean) {
     val executor = remember { Executors.newSingleThreadExecutor() }
     val preview = remember { Preview.Builder().build() }
     val capture = remember { ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build() }
-    val still = remember { BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()) }
     val cameraHolder = remember { arrayOfNulls<Camera>(1) }
     val analyzerHolder = remember { arrayOfNulls<QrCodeAnalyzer>(1) }
     var note by remember { mutableStateOf<QrKind?>(null) }
@@ -117,6 +116,7 @@ fun QrScannerScreen(onCancel: () -> Unit, onPair: (String) -> Boolean) {
 
     val analysis = remember {
         val analyzer = QrCodeAnalyzer(
+            zoom = { cameraHolder[0]?.cameraInfo?.zoomState?.value?.zoomRatio ?: 1f },
             zoomTo = { r ->
                 val cam = cameraHolder[0]
                 val max = cam?.cameraInfo?.zoomState?.value?.maxZoomRatio ?: 1f
@@ -125,14 +125,25 @@ fun QrScannerScreen(onCancel: () -> Unit, onPair: (String) -> Boolean) {
             onCodes = { codes -> ContextCompat.getMainExecutor(ctx).execute { handle(codes, false) } },
         )
         analyzerHolder[0] = analyzer
-        ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+        ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(
+                ResolutionStrategy(android.util.Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build())
+            .build()
             .also { it.setAnalyzer(executor, analyzer) }
     }
 
-    fun decode(img: InputImage) {
-        still.process(img)
-            .addOnSuccessListener { codes -> busy = false; handle(codes.mapNotNull { it.rawValue }, true) }
-            .addOnFailureListener { busy = false; Toast.makeText(ctx, ctx.getString(R.string.qr_none_found), Toast.LENGTH_SHORT).show() }
+    /** Reads a still off the main thread; [load] gets the picture. */
+    fun decode(load: () -> Bitmap?) {
+        executor.execute {
+            val codes = try {
+                load()?.let { b ->
+                    val px = IntArray(b.width * b.height)
+                    b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+                    QrReader().read(px, b.width, b.height).texts
+                }
+            } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
+            ContextCompat.getMainExecutor(ctx).execute { busy = false; handle(codes ?: emptyList(), true) }
+        }
     }
 
     fun shutter() {
@@ -141,11 +152,10 @@ fun QrScannerScreen(onCancel: () -> Unit, onPair: (String) -> Boolean) {
         capture.takePicture(executor, object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
                 val bmp = try { image.toBitmap() } catch (_: Exception) { null }
-                val rotation = image.imageInfo.rotationDegrees
                 image.close()
                 ContextCompat.getMainExecutor(ctx).execute {
                     if (bmp == null) { busy = false; Toast.makeText(ctx, ctx.getString(R.string.camera_unavailable), Toast.LENGTH_SHORT).show() }
-                    else decode(InputImage.fromBitmap(bmp, rotation))
+                    else decode { shrink(bmp) } // a QR code reads at any angle
                 }
             }
 
@@ -158,8 +168,7 @@ fun QrScannerScreen(onCancel: () -> Unit, onPair: (String) -> Boolean) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             busy = true
-            try { decode(InputImage.fromFilePath(ctx, uri)) }
-            catch (_: Exception) { busy = false; Toast.makeText(ctx, ctx.getString(R.string.qr_none_found), Toast.LENGTH_SHORT).show() }
+            decode { picture(ctx, uri) }
         }
     }
 
@@ -168,8 +177,6 @@ fun QrScannerScreen(onCancel: () -> Unit, onPair: (String) -> Boolean) {
         onDispose {
             try { if (providerFuture.isDone) providerFuture.get().unbind(preview, analysis, capture) } catch (_: Exception) {}
             analysis.clearAnalyzer()
-            analyzerHolder[0]?.close()
-            still.close()
             executor.shutdown()
         }
     }
@@ -282,4 +289,23 @@ private fun ScanNote(kind: QrKind, onAgain: () -> Unit) {
             }
         }
     }
+}
+
+/** The longest side a still is read at: plenty for a dense code, and a 50-megapixel photo doesn't fill the memory. */
+private const val STILL_PX = 2400
+
+private fun shrink(b: Bitmap): Bitmap {
+    val long = maxOf(b.width, b.height)
+    val soft = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
+    return if (long <= STILL_PX) soft else Bitmap.createScaledBitmap(soft, b.width * STILL_PX / long, b.height * STILL_PX / long, true)
+}
+
+/** A picked photo or screenshot, loaded no larger than it needs to be. */
+private fun picture(ctx: Context, uri: Uri): Bitmap? {
+    val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, size) }
+    var sample = 1
+    while (maxOf(size.outWidth, size.outHeight) / (sample * 2) >= STILL_PX) sample *= 2
+    val b = ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+    return b?.let { shrink(it) }
 }
