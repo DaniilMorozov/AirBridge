@@ -78,7 +78,7 @@ namespace AirBridge
             foreach (var (code, _) in Words.Choices)
             {
                 var m = new MenuItem { Header = LanguageName(code), IsCheckable = true, IsChecked = Words.Chosen == code };
-                m.Click += (_, _) => Dispatcher.BeginInvoke(new Action(() => Words.Chosen = code));
+                m.Checked += (_, _) => { menu.IsOpen = false; Dispatcher.BeginInvoke(new Action(() => Words.Chosen = code)); }; // a click, the keyboard and a screen reader alike
                 menu.Items.Add(m);
             }
             menu.IsOpen = true;
