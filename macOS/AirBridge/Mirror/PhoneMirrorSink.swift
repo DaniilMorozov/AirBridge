@@ -69,8 +69,11 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
         queue.async { [self] in
             let w = min(max(w, 320), 3840) & ~1, h = min(max(h, 240), 3840) & ~1
             guard abs(w - wanted.w) >= 8 || abs(h - wanted.h) >= 8 else { return }
+            // The size that would come (the device fits its screen in, never enlarged) is the one that comes already.
+            let k = min(1, Double(w) / Double(max(1, state.displayW)), Double(h) / Double(max(1, state.displayH)))
+            let own = state.displayW > 0 && abs(Double(state.displayW) * k - Double(state.streamW)) < 8
             wanted = (w, h)
-            if active, state.phase == .streaming { ask() }
+            if active, state.phase == .streaming, !own { ask() }
         }
     }
 
