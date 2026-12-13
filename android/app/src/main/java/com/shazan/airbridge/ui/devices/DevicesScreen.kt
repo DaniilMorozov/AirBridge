@@ -39,6 +39,7 @@ import com.shazan.airbridge.airweb.AirWebRunningCard
 import com.shazan.airbridge.airweb.AirWebSession
 import com.shazan.airbridge.app.AirBridgeService
 import com.shazan.airbridge.connection.ConnectionHub
+import com.shazan.airbridge.connection.DeviceOrder
 import com.shazan.airbridge.connection.Identity
 import com.shazan.airbridge.connection.PeerStatus
 import com.shazan.airbridge.connection.pairing.PairedPeer
@@ -73,6 +74,7 @@ internal fun DevicesScreen(
     // The lease holder as the input half reports it: cleared the moment its session ends (§8.6).
     val controller by InputRouter.controlledBy.collectAsState()
     var forgetting by remember { mutableStateOf<PairedPeer?>(null) }
+    val devices = remember(paired, status) { DeviceOrder.sort(paired, status) }
     val airWeb by AirWebSession.current.collectAsState()
     val readyPeers by InputRouter.peers.collectAsState()
     val resumeTick = rememberResumeTick()
@@ -134,9 +136,10 @@ internal fun DevicesScreen(
             if (paired.isEmpty()) item {
                 AbCard { EmptyState(Icons.Outlined.Devices, stringResource(R.string.no_devices), stringResource(R.string.no_devices_sub)) }
             }
-            items(paired, key = { it.id }) { peer ->
+            items(devices, key = { it.id }) { peer ->
                 val st = status[peer.id] ?: PeerStatus.OFFLINE
                 DeviceCard(
+                    modifier = Modifier.animateItem(),
                     peer = peer,
                     caps = readyPeers.firstOrNull { it.id == peer.id }?.caps.orEmpty(),
                     status = st,

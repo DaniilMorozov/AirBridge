@@ -18,7 +18,7 @@ import com.shazan.airbridge.connection.pairing.PairedPeer
 import com.shazan.airbridge.ui.theme.Palette
 
 /**
- * Direct Share targets, one long-lived dynamic shortcut per paired peer, matched to the
+ * Direct Share targets, one long-lived dynamic shortcut per connected device, matched to the
  * `<share-target>` in res/xml/shortcuts.xml by [CATEGORY].
  */
 object DirectShare {
@@ -31,7 +31,8 @@ object DirectShare {
     @DrawableRes
     fun platformIcon(plat: String): Int = when (plat) {
         "macos" -> R.drawable.ic_mac
-        "windows", "linux" -> R.drawable.ic_windows
+        "windows" -> R.drawable.ic_windows
+        "linux" -> R.drawable.ic_linux
         else -> R.drawable.ic_phone
     }
 

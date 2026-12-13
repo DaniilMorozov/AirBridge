@@ -19,6 +19,7 @@ import com.shazan.airbridge.clipboard.SyncActivity
 import com.shazan.airbridge.clipboard.bubble.BubbleController
 import com.shazan.airbridge.clipboard.bubble.FloatingBubble
 import com.shazan.airbridge.connection.ConnectionHub
+import com.shazan.airbridge.connection.DeviceOrder
 import com.shazan.airbridge.connection.PeerStatus
 import com.shazan.airbridge.connection.pairing.PairStore
 import com.shazan.airbridge.connection.pairing.PairedPeer
@@ -52,6 +53,9 @@ class AirBridgeService : Service() {
         const val ACTION_REFRESH_BUBBLE = "com.shazan.airbridge.action.REFRESH_BUBBLE"
         /** How long no device has to be connected before the bubble hides. */
         private const val BUBBLE_HIDE_DELAY_MS = 3_000L
+
+        /** How long no device has to be connected before the share sheet stops offering the last one. */
+        private const val SHARE_TARGETS_GAP_MS = 5_000L
         private const val PREF_BUBBLE_OFFLINE_EXPLAINED = "bubble_offline_explained"
         const val EXTRA_PEER = "peer"
         /** [ACTION_SEND_FILES]: every device to send the same files to (String array). */
@@ -122,9 +126,15 @@ class AirBridgeService : Service() {
         scope.launch {
             PairStore.peers.map { list -> list.map { Triple(it.id, it.name, it.plat) } }
                 .distinctUntilChanged()
-                .collect {
-                    DirectShare.publish(this@AirBridgeService, PairStore.all())
-                    NearbyTransport.refresh() // Nearby-paired peers keep discovery on
+                .collect { NearbyTransport.refresh() } // Nearby-paired peers keep discovery on
+        }
+        // The system's share sheet offers the devices that are connected, and only those. A short gap (a reconnect) doesn't count.
+        scope.launch {
+            combine(PairStore.peers, ConnectionHub.status) { p, s -> DeviceOrder.connected(p, s) }
+                .distinctUntilChanged { a, b -> a.map { Triple(it.id, it.name, it.plat) } == b.map { Triple(it.id, it.name, it.plat) } }
+                .collectLatest { now ->
+                    delay(if (now.isEmpty()) SHARE_TARGETS_GAP_MS else 1_000)
+                    DirectShare.publish(this@AirBridgeService, now)
                 }
         }
     }
