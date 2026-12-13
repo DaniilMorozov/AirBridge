@@ -9,7 +9,7 @@
 		<ApplicationIcon>icon.ico</ApplicationIcon>
 		<!-- DPI awareness and asInvoker; no package identity line (Phone/PackageIdentity.cs explains why). -->
 		<ApplicationManifest>app.manifest</ApplicationManifest>
-		<Version>3.4.0</Version>
+		<Version>3.4.1</Version>
 
 		<Platforms>x86;x64;ARM64</Platforms>
 		<RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
