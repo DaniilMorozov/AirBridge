@@ -146,6 +146,8 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
     // §8.1: this computer's mouse can cross an edge to another device.
     if crate::control::can_lead() {
         caps.push(caps::CTL_SOURCE.into());
+        // §8.6: follows its pointer on from one device to the next, and lets others pass through here.
+        caps.push("ctl_pass".into());
     }
     // §8.7: share this screen with mirror sinks, when it can be grabbed here.
     if crate::mirror::available() {
