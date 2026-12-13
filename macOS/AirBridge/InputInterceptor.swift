@@ -53,14 +53,20 @@ nonisolated final class InputInterceptor: @unchecked Sendable {
         switch t {
         case "ctl_leave":
             let rel = msg["edge"] == nil ? nil : Msg.num(msg["rel"])
-            let reason = msg["reason"] as? String
-            Controller.shared.perform { Controller.shared.remoteLeave(peer: peer, rel: rel, reason: reason) }
+            let reason = msg["reason"] as? String, to = msg["to"] as? String, home = Msg.bool(msg["home"]) ?? false
+            let edge = (msg["edge"] as? String).flatMap(ScreenEdge.init(rawValue:))
+            Controller.shared.perform { Controller.shared.remoteLeave(peer: peer, rel: rel, reason: reason, to: to, edge: edge, home: home) }
             Injector.shared.submit(peer, msg)
         case "ctl_ack":
             Controller.shared.perform { Controller.shared.remoteAck(peer: peer) }
         case "ctl_enter":
             Controller.shared.perform { Controller.shared.peerTookOver(peer) }
             Injector.shared.submit(peer, msg)
+        case "ctl_side":
+            // §8.1: the user moved this Mac in the other computer's arrangement; keep ours the other way round.
+            guard let edge = (msg["edge"] as? String).flatMap(ScreenEdge.init(rawValue:)),
+                  let who = PeerBus.shared.peers().first(where: { $0.id == peer }) else { return }
+            Layout.shared.set(peer, edge: edge, start: Msg.num(msg["start"]) ?? 0.25, end: Msg.num(msg["end"]) ?? 0.75, name: who.name)
         case "ctl_busy":
             let holder = msg["holder"] as? String ?? ""
             Controller.shared.perform { Controller.shared.busy(peer: peer, holder: holder) }

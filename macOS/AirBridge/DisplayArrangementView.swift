@@ -322,7 +322,7 @@ struct DisplayArrangementView: View {
         let current = placements[item.id] ?? Placement()
         let length = max(0.1, current.end - current.start)
         if c.y > canvas.height {
-            Layout.shared.set(item.id, edge: nil, start: current.start, end: current.end, name: item.name)
+            Layout.shared.userPlaced(item.id, edge: nil, start: current.start, end: current.end, name: item.name)
             return
         }
         let bb = desktop
@@ -333,7 +333,7 @@ struct DisplayArrangementView: View {
         let edge = outside.max { $0.1 < $1.1 }!.0
         let t = edge.isVertical ? (c.y - bb.minY) / max(1, bb.height) : (c.x - bb.minX) / max(1, bb.width)
         let start = min(max(0, Double(t) - length / 2), 1 - length)
-        Layout.shared.set(item.id, edge: edge, start: start, end: start + length, name: item.name)
+        Layout.shared.userPlaced(item.id, edge: edge, start: start, end: start + length, name: item.name)
     }
 
     // MARK: edges
@@ -420,7 +420,7 @@ struct DisplayArrangementView: View {
                     }
                     Divider()
                     Button("Stop using this edge", role: .destructive) {
-                        Layout.shared.set(id, edge: nil, start: p.start, end: p.end, name: p.name)
+                        Layout.shared.userPlaced(id, edge: nil, start: p.start, end: p.end, name: p.name)
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
@@ -433,7 +433,7 @@ struct DisplayArrangementView: View {
             } else if !onlineItems.isEmpty {
                 Menu {
                     ForEach(onlineItems) { item in
-                        Button(item.name) { Layout.shared.set(item.id, edge: edge, start: 0, end: 1, name: item.name) }
+                        Button(item.name) { Layout.shared.userPlaced(item.id, edge: edge, start: 0, end: 1, name: item.name) }
                     }
                 } label: {
                     Image(systemName: "plus.circle")
@@ -463,7 +463,7 @@ struct DisplayArrangementView: View {
         let len = Double(quarters) / 4
         let mid = (p.start + p.end) / 2
         let start = min(max(0, mid - len / 2), 1 - len)
-        Layout.shared.set(id, edge: p.edge, start: start, end: start + len, name: p.name)
+        Layout.shared.userPlaced(id, edge: p.edge, start: start, end: start + len, name: p.name)
     }
 
     // MARK: crossing settings

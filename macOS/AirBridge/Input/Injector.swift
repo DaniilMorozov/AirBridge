@@ -55,6 +55,9 @@ nonisolated final class Injector: @unchecked Sendable {
     }
     private var lease: Lease?
     private var busySent: [String: CFAbsoluteTime] = [:]
+    private var doors = Doors()
+    private var push = EdgePush()                  // a deliberate push out of this Mac, onto the next device (§8.6)
+    private var pushEdge: ScreenEdge?
     private var names: [String: String] = [:]
     private var watchdog: DispatchSourceTimer?
     private var scrollPhaseOpen = false
@@ -109,11 +112,13 @@ nonisolated final class Injector: @unchecked Sendable {
         guard let t = m["t"] as? String else { return }
         switch t {
         case "ctl_enter":
-            // Loop guard (§8.6): this Mac is controlling `peer`, so `peer` may not control it back.
-            if ControlGate.shared.controlling == peer {
+            // Both crossed onto each other at the same moment (§8.6): ours stands. Otherwise whoever sits at `peer` took the
+            // mouse and came over, so this Mac stops driving it: the last hand wins.
+            if ControlGate.shared.refusesEnter(from: peer, me: Identity.id) {
                 PeerBus.shared.send(to: peer, ["t": "ctl_leave", "reason": "loop"])
                 return
             }
+            if ControlGate.shared.controlling == peer { ControlGate.shared.controlling = nil }
             // §8.1: without Accessibility nothing can be injected; say so at once instead of leaving the controller
             // waiting for an ack.
             guard AXIsProcessTrusted() else {
@@ -122,6 +127,8 @@ nonisolated final class Injector: @unchecked Sendable {
                 return
             }
             let edge = (m["edge"] as? String).flatMap(ScreenEdge.init(rawValue:)) ?? .left
+            doors.entered(peer, edge, from: m["from"] as? String, again: Msg.bool(m["again"]) ?? false)
+            resetPush()
             enter(peer, edge, Msg.num(m["rel"]) ?? 0.5)
             // §8.1: the cursor is up and input can be injected (a controller gives up after 600 ms without this).
             PeerBus.shared.send(to: peer, ["t": "ctl_ack"])
@@ -351,16 +358,85 @@ nonisolated final class Injector: @unchecked Sendable {
         let g = geometry()
         if !g.contains(p) {
             let c = g.clamp(p)
-            if isEntered, let e = entered, pushedPast(e.edge, p, c, g) {
-                let rel = g.fraction(e.edge, e.edge.isVertical ? c.y : c.x)
-                PeerBus.shared.send(to: peer, ["t": "ctl_leave", "edge": e.edge.rawValue, "rel": Msg.round(rel, 10000)])
-                setLease(nil)
-                release(peer)
-                return
+            if isEntered {
+                for edge in ScreenEdge.allCases where pushedPast(edge, p, c, g) { if exits(peer, edge, p, c, g) { return } }
             }
             p = c
+        } else if let pe = pushEdge {
+            // Away from the edge again: a point of jitter is fine, more starts the push over.
+            let inward: Double = switch pe { case .left: dx; case .right: -dx; case .top: dy; case .bottom: -dy }
+            if inward > 0, push.feed(t: CFAbsoluteTimeGetCurrent(), push: -inward, threshold: 100) == .reset { resetPush() }
         }
         postPointer(peer, to: p, from: from)
+    }
+
+    private func resetPush() {
+        guard pushEdge != nil else { return }
+        pushEdge = nil
+        push = EdgePush()
+        DispatchQueue.main.async { EdgeIndicator.shared.hide() }
+    }
+
+    /// The connected device this Mac's arrangement has on an edge (its controller counts too), if crossing there is on.
+    private func placed(on edge: ScreenEdge, controller: String, _ cfg: CaptureSettings, _ ready: [PeerInfo]) -> String? {
+        guard cfg.enabled(edge), let (id, _) = Layout.shared.assignment(for: edge) else { return nil }
+        return id == controller || ready.contains { $0.id == id && $0.caps.contains("ctl_target") } ? id : nil
+    }
+
+    /// The holder's pointer pushes out through `edge` (§8.6 "Passing on"). Back where it came from at once; towards any other
+    /// device after the same deliberate push as from this Mac's own trackpad. True = it is gone.
+    private func exits(_ peer: String, _ edge: ScreenEdge, _ p: CGPoint, _ c: CGPoint, _ g: DisplayGeometry) -> Bool {
+        let cfg = CaptureSettings.load(), ready = PeerBus.shared.peers()
+        let way = doors.at(edge, placed: placed(on: edge, controller: peer, cfg, ready))
+        let atOnce: Bool, to: String?
+        switch way {
+        case .none: return false
+        case .home(let a): atOnce = a; to = nil
+        case .pass(let t, let a): atOnce = a; to = t
+        }
+        if !atOnce {
+            if to != nil, !ready.contains(where: { $0.id == peer && $0.caps.contains("ctl_pass") }) { return false }
+            guard states[peer]?.buttons.isEmpty ?? true, ghost.shown == nil, let r = g.display(at: c) else { return false }
+            if pushEdge != edge { resetPush(); pushEdge = edge }
+            let t = EdgeIndicator.thickness, over: CGFloat, bar: CGRect
+            switch edge {
+            case .left: over = c.x - p.x; bar = CGRect(x: r.minX, y: r.minY, width: t, height: r.height)
+            case .right: over = p.x - c.x; bar = CGRect(x: r.maxX - t, y: r.minY, width: t, height: r.height)
+            case .top: over = c.y - p.y; bar = CGRect(x: r.minX, y: r.minY, width: r.width, height: t)
+            case .bottom: over = p.y - c.y; bar = CGRect(x: r.minX, y: r.maxY - t, width: r.width, height: t)
+            }
+            switch push.feed(t: CFAbsoluteTimeGetCurrent(), push: max(0, Double(over)), threshold: cfg.threshold) {
+            case .charging(let level): DispatchQueue.main.async { EdgeIndicator.shared.update(rect: bar, level: level) }; return false
+            case .reset: return false
+            case .cross: pushEdge = nil; DispatchQueue.main.async { EdgeIndicator.shared.flash(rect: bar) }
+            }
+        }
+        var rel = g.fraction(edge, edge.isVertical ? c.y : c.x)
+        var leave: [String: Any] = ["t": "ctl_leave", "edge": edge.rawValue]
+        if let to {
+            if let pl = Layout.shared.placement(for: to), pl.edge == edge { rel = max(0, min(1, (rel - pl.start) / max(0.05, pl.end - pl.start))) }
+            leave["to"] = to
+            leave["rel"] = Msg.round(rel, 10000)
+            InputLog.shared.log("edge \(edge.rawValue): \(name(peer))'s pointer goes on to \(name(to))")
+        } else {
+            leave["home"] = true
+            if edge == doors.entry { leave["rel"] = Msg.round(rel, 10000) } // only the edge it came in by lines up with the controller's
+        }
+        PeerBus.shared.send(to: peer, leave)
+        setLease(nil)
+        release(peer)
+        return true
+    }
+
+    /// This Mac's own trackpad pushes out while another device's pointer is here: the hand at this Mac wins. The holder gets
+    /// its cursor back before the crossing goes on. Called from the event-tap thread.
+    func yieldToLocal() {
+        queue.sync {
+            guard let l = lease else { return }
+            if l.edge != nil { PeerBus.shared.send(to: l.peer, ["t": "ctl_leave", "home": true]) }
+            release(l.peer)
+            setLease(nil)
+        }
     }
 
     /// `ptr_abs`: normalised to the mirrored display when `peer` is our mirror sink, else the main display.
