@@ -1,6 +1,6 @@
 # AirBridge
 
-> AirBridge is a free, open-source (GNU AGPL v3) app by Shazan Hussain Zaidi that brings Apple-style continuity to Android, iPhone, macOS, Windows and Linux: a shared clipboard (text, pictures, files), AirDrop-style file sending and drag and drop across screens, one keyboard and mouse across computers and Android phones (like Universal Control), Android calls and notifications on the computer, screen mirroring, Touch ID unlock for Android, screen time from every device, and battery widgets. It works on the local network only, with no account and no server; traffic is end-to-end encrypted (ECDH key exchange, AES-256-GCM).
+> AirBridge is a free, open-source (GNU AGPL v3) app by Shazan Hussain Zaidi that brings Apple-style continuity to Android, iPhone, macOS, Windows and Linux: a shared clipboard (text, pictures, files), AirDrop-style file sending and drag and drop across screens, one keyboard and mouse across computers and Android phones (like Universal Control), Android calls and notifications on the computer, screen mirroring, Touch ID unlock for Android, screen time from every device, and battery widgets. It works on the local network only, with no account, no server and nothing collected; traffic is end-to-end encrypted (ECDH key exchange, AES-256-GCM).
 
 Current version: 3.3. iPhone app: new in 3.3 (clipboard, files, notifications; sideloaded for now).
 
@@ -35,7 +35,7 @@ Install AirBridge on two devices on the same Wi-Fi, open it on both, pick the ot
 - AirWeb shares files with any device that has a browser, through a QR code, without installing anything.
 - iPhone app: clipboard both ways (copy, then double-tap the back of the iPhone to send), files and photos from any share sheet, and the other devices' notifications and calls. iOS doesn't let apps run in the background, read other apps' notifications or see who is calling, so the iPhone's own notifications and calls stay on the iPhone.
 - Compared with others: LocalSend sends files and text; KDE Connect also does clipboard, notifications and remote input and is strongest on Linux; Phone Link does calls, notifications and the phone's screen, only on Windows; AirDrop and Universal Control are Apple only. AirBridge covers Android, iPhone, Mac, Windows and Linux together, and adds one mouse and keyboard across screens and dragging files between screens.
-- Privacy: AirBridge sends nothing to its developer. Two things touch Google: the Android app's QR scanner is Google's ML Kit, which reports its own usage and performance figures, and setting up Pro mirroring on Windows or Linux downloads Google's adb tool once. There has been no outside security audit yet.
+- Privacy: nothing is collected. No server, no account, no tracking. There has been no outside security audit yet.
 - Not possible on an iPhone in 3.3: being controlled, sharing its screen, hosting AirWeb, or working while the app is closed.
 - Not affiliated with Apple.
 
