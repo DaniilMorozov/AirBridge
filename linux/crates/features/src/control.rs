@@ -264,7 +264,7 @@ impl Target {
                         Edge::Bottom => ny > h - 1.0 + LEAVE_PX,
                     };
                     self.pos = (nx.clamp(0.0, w - 1.0), ny.clamp(0.0, h - 1.0));
-                    if past {
+                    if past && self.buttons.is_empty() { // dragging something to the edge is never a way out
                         // §8.1: pushed back out through the entry edge: hand the cursor back.
                         let rel = match edge {
                             Edge::Left | Edge::Right => self.pos.1 / (h - 1.0).max(1.0),
