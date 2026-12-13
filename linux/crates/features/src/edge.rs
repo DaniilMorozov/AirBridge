@@ -69,27 +69,112 @@ impl Layout {
         Value::Object(m)
     }
 
-    /// The device on `edge`, if any.
+    /// The devices on `edge`, in order along it.
+    pub fn all_on(&self, edge: Edge) -> Vec<(&str, &Placement)> {
+        let mut v: Vec<_> = self.map.iter().filter(|(_, p)| p.edge == Some(edge)).map(|(id, p)| (id.as_str(), p)).collect();
+        v.sort_by(|a, b| a.1.start.total_cmp(&b.1.start));
+        v
+    }
+
+    /// A device on `edge`, if any.
     pub fn on(&self, edge: Edge) -> Option<(&str, &Placement)> {
         self.map.iter().find(|(_, p)| p.edge == Some(edge)).map(|(id, p)| (id.as_str(), p))
     }
 
-    /// Puts `id` on `edge` (None parks it) over `start..end`. One device per edge: whatever was there changes places with it
-    /// and never disappears.
+    /// Puts `id` on `edge` (None parks it) over `start..end`, §8.1 "Sharing an edge": a device that joins others there shares
+    /// the edge with them in equal parts; making one longer or shorter moves the border to the next one; nobody ever
+    /// disappears or overlaps. The same rules as on the Mac (Layout.place) and Windows (Arrange.Place).
     pub fn set(&mut self, id: &str, edge: Option<Edge>, start: f64, end: f64, name: &str) {
-        let was = self.map.get(id).and_then(|p| p.edge);
-        let (a, b) = (start.min(end).clamp(0.0, 1.0), start.max(end).clamp(0.0, 1.0));
-        self.map.insert(id.into(), Placement { edge, start: a, end: b.max((a + 0.05).min(1.0)), name: name.into() });
-        let Some(e) = edge else { return };
-        let others: Vec<String> = self.map.iter().filter(|(o, p)| o.as_str() != id && p.edge == edge).map(|(o, _)| o.clone()).collect();
-        for other in others {
-            let free = [was, Some(e.opposite()), Some(Edge::Right), Some(Edge::Left), Some(Edge::Top), Some(Edge::Bottom)]
-                .into_iter()
-                .flatten()
-                .find(|x| !self.map.iter().any(|(o, p)| *o != other && p.edge == Some(*x)));
-            if let Some(p) = self.map.get_mut(&other) {
-                p.edge = free;
+        const MIN: f64 = 0.1;
+        let near = |a: f64, b: f64| (a - b).abs() < 0.011;
+        let mid = |p: &Placement| (p.start + p.end) / 2.0;
+        let old = self.map.get(id).cloned();
+        let size = (end - start).abs().clamp(MIN, 1.0);
+        let a0 = start.min(end).clamp(0.0, 1.0 - size);
+        let others = |map: &std::collections::BTreeMap<String, Placement>, e: Edge| -> Vec<String> {
+            let mut v: Vec<_> = map.iter().filter(|(o, p)| o.as_str() != id && p.edge == Some(e)).map(|(o, p)| (mid(p), o.clone())).collect();
+            v.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+            v.into_iter().map(|(_, o)| o).collect()
+        };
+        if let Some((o, was)) = old.as_ref().and_then(|o| o.edge.map(|e| (o, e))).filter(|(_, e)| Some(*e) != edge) {
+            // The one next to the gap it leaves takes it.
+            let left = others(&self.map, was);
+            if let Some(k) = left.iter().find(|k| near(self.map[*k].end, o.start)) {
+                self.map.get_mut(k).unwrap().end = o.end;
+            } else if let Some(k) = left.iter().find(|k| near(self.map[*k].start, o.end)) {
+                self.map.get_mut(k).unwrap().start = o.start;
             }
+        }
+        self.map.insert(id.into(), Placement { edge, start: a0, end: a0 + size, name: name.into() });
+        let Some(e) = edge else { return };
+        let there = others(&self.map, e);
+        if there.is_empty() {
+            return;
+        }
+        let m = a0 + size / 2.0;
+        let parts = |map: &mut std::collections::BTreeMap<String, Placement>, at: usize, equal: bool| {
+            let mut row = there.clone();
+            row.insert(at, id.into());
+            let all: f64 = row.iter().map(|k| map[k].end - map[k].start).sum();
+            let mut x = 0.0;
+            for k in &row {
+                let p = map.get_mut(k).unwrap();
+                let own = p.end - p.start;
+                let part = if equal { 1.0 / row.len() as f64 } else if all > 1.0 { own / all } else { own };
+                p.start = x;
+                p.end = (x + part).min(1.0);
+                x += part;
+            }
+        };
+        let Some(old) = old.filter(|o| o.edge == edge) else {
+            let at = there.iter().position(|k| mid(&self.map[k]) > m).unwrap_or(there.len());
+            parts(&mut self.map, at, true);
+            return;
+        };
+        let was_mid = mid(&old);
+        let (before, after): (Vec<String>, Vec<String>) = there.iter().cloned().partition(|k| mid(&self.map[k]) < was_mid);
+        if (size - (old.end - old.start)).abs() < 0.005 {
+            // Moved along the edge: past the middle of another one they change places, otherwise it stops at it.
+            if before.iter().any(|k| mid(&self.map[k]) >= m) || after.iter().any(|k| mid(&self.map[k]) <= m) {
+                let at = if m > was_mid {
+                    there.iter().rposition(|k| mid(&self.map[k]) <= m).map_or(0, |i| i + 1)
+                } else {
+                    there.iter().position(|k| mid(&self.map[k]) >= m).unwrap_or(there.len())
+                };
+                parts(&mut self.map, at, false);
+                return;
+            }
+            let lo = before.last().map_or(0.0, |k| self.map[k].end);
+            let hi = after.first().map_or(1.0, |k| self.map[k].start);
+            let a = a0.max(lo).min((hi - size).max(lo));
+            let p = self.map.get_mut(id).unwrap();
+            (p.start, p.end) = (a, a + size);
+            return;
+        }
+        // Made longer or shorter: the border moves, and the next one with it.
+        let (mut a, mut b) = (a0.max(before.len() as f64 * MIN), (a0 + size).min(1.0 - after.len() as f64 * MIN));
+        if b - a < MIN {
+            if before.is_empty() { b = a + MIN } else { a = b - MIN }
+        }
+        let p = self.map.get_mut(id).unwrap();
+        (p.start, p.end) = (a, b);
+        let (mut at, mut border) = (b, old.end);
+        for k in &after {
+            let p = self.map.get_mut(k).unwrap();
+            if !near(p.start, border) && p.start >= at { break }
+            let (e0, e1) = (p.end, p.end.max(at + MIN));
+            (p.start, p.end) = (at, e1);
+            if near(e0, e1) { break }
+            (at, border) = (e1, e0);
+        }
+        (at, border) = (a, old.start);
+        for k in before.iter().rev() {
+            let p = self.map.get_mut(k).unwrap();
+            if !near(p.end, border) && p.end <= at { break }
+            let (s0, s1) = (p.start, p.start.min(at - MIN));
+            (p.start, p.end) = (s1, at);
+            if near(s0, s1) { break }
+            (at, border) = (s1, s0);
         }
     }
 
@@ -419,8 +504,7 @@ impl Controller {
         if !button {
             pre = self.strip_off();
         }
-        let hit = self.edges_at(x, y).into_iter().find_map(|e| {
-            let (id, p) = self.layout.on(e)?;
+        let hit = self.edges_at(x, y).into_iter().flat_map(|e| self.layout.all_on(e).into_iter().map(move |d| (e, d))).find_map(|(e, (id, p))| {
             let span = self.span(e, p);
             let along = if e.vertical() { y } else { x };
             // §8.8: a held button only crosses carrying files, to a device that takes them.
@@ -511,7 +595,7 @@ impl Controller {
     pub fn live_edges(&self) -> Vec<(Edge, f64, f64)> {
         Edge::ALL
             .into_iter()
-            .filter_map(|e| self.layout.on(e).filter(|(id, _)| self.online.contains_key(*id)).map(|(_, p)| (e, p.start, p.end)))
+            .flat_map(|e| self.layout.all_on(e).into_iter().filter(|(id, _)| self.online.contains_key(*id)).map(move |(_, p)| (e, p.start, p.end)))
             .collect()
     }
 
@@ -758,19 +842,21 @@ mod tests {
     }
 
     #[test]
-    fn layout_one_device_per_edge_and_round_trip() {
+    fn layout_shares_an_edge_and_round_trips() {
         let mut l = Layout::default();
         assert!(l.auto_assign("a", "A") && l.auto_assign("b", "B") && l.auto_assign("c", "C"));
         assert_eq!(l.on(Edge::Right).unwrap().0, "a");
         assert_eq!(l.on(Edge::Left).unwrap().0, "b");
         assert_eq!(l.map["c"].edge, None, "never top or bottom on its own");
         l.set("c", Some(Edge::Right), 0.0, 1.0, "C");
-        assert_eq!(l.on(Edge::Right).unwrap().0, "c");
-        let mut on: Vec<_> = l.map.values().filter_map(|p| p.edge).map(|e| e.wire()).collect();
-        on.sort();
-        on.dedup();
-        assert_eq!(on.len(), l.map.len(), "nobody disappears and nobody shares an edge");
-        assert!(l.map["a"].edge.is_some(), "the old one moved over");
+        let span = |l: &Layout, k: &str| (l.map[k].edge, (l.map[k].start * 100.0).round() as i32, (l.map[k].end * 100.0).round() as i32);
+        assert_eq!((span(&l, "a"), span(&l, "c")), ((Some(Edge::Right), 0, 50), (Some(Edge::Right), 50, 100)), "half each");
+        l.set("c", Some(Edge::Right), 0.3, 1.0, "C");
+        assert_eq!((span(&l, "a").2, span(&l, "c").1), (30, 30), "the border moves");
+        l.set("a", Some(Edge::Right), 0.7, 1.0, "A");
+        assert_eq!((span(&l, "c").1, span(&l, "c").2, span(&l, "a").1, span(&l, "a").2), (0, 70, 70, 100), "they change places");
+        l.set("a", Some(Edge::Top), 0.0, 0.5, "A");
+        assert_eq!(span(&l, "c"), (Some(Edge::Right), 0, 100), "the next one takes the part that is left");
         assert_eq!(Layout::from_json(&l.to_json()), l);
         assert!(!l.auto_assign("c", "C"), "known and unchanged");
     }
