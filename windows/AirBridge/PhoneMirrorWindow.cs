@@ -101,7 +101,9 @@ namespace AirBridge
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Content = Build();
             SizeChanged += (_, _) => KeepAspect();
-            Loaded += (_, _) => { _session.Start(); Focus(); };
+            _picture.SizeChanged += (_, _) => { _sizeSettled.Stop(); _sizeSettled.Start(); };
+            _sizeSettled.Tick += (_, _) => { _sizeSettled.Stop(); AskForSize(); };
+            Loaded += (_, _) => { AskForSize(); _session.Start(); Focus(); };
             Deactivated += (_, _) => ReleaseAll();
             Closed += (_, _) => { CompositionTarget.Rendering -= OnRenderTick; ReleaseAll(); _session.Stop(); PhoneMirrorHub.Unregister(_session); };
             _session.StateChanged += s => Dispatcher.BeginInvoke(() => Apply(s));
@@ -465,6 +467,7 @@ namespace AirBridge
         /// <summary>Ctrl+Alt gave the keyboard back: not captured again until the picture is clicked or full screen is entered again.</summary>
         private bool _keysSuspended;
         private readonly HashSet<int> _compHeld = new();
+        private readonly List<long> _escapes = new();
 
         private KeyChords? NewChords() =>
             KeyChords.For("windows", _peer.Platform, UiSettings.ShortcutsLikeThisPc ? KeyStyle.Home : KeyStyle.Printed);
@@ -490,7 +493,7 @@ namespace AirBridge
                         _keysSuspended = true;
                         Flash("Keyboard given back to this PC. Click the screen to capture it again.");
                     }));
-                if (c.Ok) { _capture = c; Flash($"Keyboard captured: shortcuts go to {_peer.Name}. Press Ctrl+Alt to give it back."); }
+                if (c.Ok) { _capture = c; Flash($"Every key goes to {_peer.Name}. Esc three times leaves full screen."); }
                 else { c.Dispose(); Flash("Couldn't capture the keyboard; shortcuts stay on this PC."); }
             }
             else if (!want && _capture != null) StopCapture();
@@ -506,6 +509,20 @@ namespace AirBridge
         /// <summary>One key going up or down for a computer, through the mapping.</summary>
         private void ComputerKey(int hid, bool down, bool repeat)
         {
+            // Esc three times: out of full screen, keyboard and mouse back here, as everywhere in AirBridge. Works whatever the other
+            // computer does; the first two reach it, it may need them.
+            if (hid == 0x29 && down && !repeat && _full)
+            {
+                long at = Environment.TickCount64;
+                _escapes.RemoveAll(x => at - x > 900);
+                _escapes.Add(at);
+                if (_escapes.Count >= 3)
+                {
+                    _escapes.Clear();
+                    Dispatcher.BeginInvoke(() => { if (_full) ToggleFull(); Flash("Out of full screen. Your keyboard and mouse are this PC's again."); });
+                    return;
+                }
+            }
             if (hid == 0 || !CanControl) return;
             if (down) _compHeld.Add(hid); else if (!_compHeld.Remove(hid)) return;
             if (_chords == null)
@@ -657,11 +674,34 @@ namespace AirBridge
             if (pick is { } f) ShowFrame(f.W, f.H, f.Stride, f.Px);
         }
 
+        private readonly System.Windows.Threading.DispatcherTimer _sizeSettled = new() { Interval = TimeSpan.FromMilliseconds(350) };
+
+        /// <summary>The picture exactly as large as it is shown: pixel for pixel, as over a cable.</summary>
+        private void AskForSize()
+        {
+            var dpi = VisualTreeHelper.GetDpi(this);
+            double w = _picture.ActualWidth, h = _picture.ActualHeight;
+            if (w < 50 || h < 50) return;
+            // What is still unknown is its shape: the longer side may be what limits it, so room is left on the other one.
+            _session.Want((int)Math.Round(w * dpi.DpiScaleX), (int)Math.Round(h * dpi.DpiScaleY));
+        }
+
+        private void FitPixels(int w, int h)
+        {
+            var dpi = VisualTreeHelper.GetDpi(this);
+            double pw = _picture.ActualWidth * dpi.DpiScaleX, ph = _picture.ActualHeight * dpi.DpiScaleY;
+            // A pixel or two of rounding would blur every letter: then it is shown as it is.
+            var s = Math.Abs(pw - w) <= 3 && Math.Abs(ph - h) <= 3 ? Stretch.None : Stretch.Uniform;
+            if (_image.Stretch != s) { _image.Stretch = s; RenderOptions.SetBitmapScalingMode(_image, s == Stretch.None ? BitmapScalingMode.NearestNeighbor : BitmapScalingMode.HighQuality); }
+        }
+
         private void ShowFrame(int w, int h, int stride, byte[] px)
         {
+            FitPixels(w, h);
             if (_bitmap == null || _bitmap.PixelWidth != w || _bitmap.PixelHeight != h)
             {
-                _bitmap = new WriteableBitmap(w, h, 96, 96, PixelFormats.Bgra32, null);
+                var dpi = VisualTreeHelper.GetDpi(this);
+                _bitmap = new WriteableBitmap(w, h, 96 * dpi.DpiScaleX, 96 * dpi.DpiScaleY, PixelFormats.Bgra32, null);
                 _image.Source = _bitmap;
             }
             _bitmap.WritePixels(new Int32Rect(0, 0, w, h), px, stride, 0);

@@ -14,6 +14,8 @@ namespace AirBridge
             public bool Glass { get; set; } = true;
             /// <summary>Space in Explorer shows the selected file (Preview/QuickPreview.cs).</summary>
             public bool SpacePreview { get; set; } = true;
+            /// <summary>Tips and shortcuts have opened by themselves once (GuideWindow).</summary>
+            public bool GuideSeen { get; set; }
             /// <summary>The first-run setup (SetupWindow) has been shown once.</summary>
             public bool SetupShown { get; set; }
             /// <summary>Full screen on another computer's screen takes the whole keyboard (Windows key, Alt+Tab).</summary>
@@ -54,6 +56,12 @@ namespace AirBridge
         {
             get { lock (Gate) return Load().Glass; }
             set { lock (Gate) { Load().Glass = value; Save(); } }
+        }
+
+        public static bool GuideSeen
+        {
+            get { lock (Gate) return Load().GuideSeen; }
+            set { lock (Gate) { Load().GuideSeen = value; Save(); } }
         }
 
         public static bool SpacePreview

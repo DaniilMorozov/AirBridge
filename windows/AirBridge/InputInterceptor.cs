@@ -27,7 +27,12 @@ namespace AirBridge
         {
             _target = new Target(
                 // A remote peer took this PC: stop controlling others; the target places the cursor itself.
-                onEnter: peer => _controller.RequestReturn(sendLeave: true, restoreCursor: false, except: peer),
+                onEnter: peer =>
+                {
+                    _controller.RequestReturn(sendLeave: true, restoreCursor: false, except: peer);
+                    if (!UiSettings.GuideSeen && PeerDirectory.Find(peer)?.Platform is "macos" or "windows" or "linux")
+                        System.Windows.Application.Current?.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(GuideWindow.ShowFirstTime));
+                },
                 onLease: (holder, isExplicit) =>
                 {
                     _controller.SetInhibited(holder != null);
@@ -163,6 +168,7 @@ namespace AirBridge
                 MirrorSource.PeersChanged(peers);
                 _controller.OnPeersChanged(peers);
                 _target.OnPeersChanged(peers);
+                Layout.TellPhones();
             }
             catch (Exception ex) { Debug.WriteLine($"input peers handler: {ex}"); }
         }

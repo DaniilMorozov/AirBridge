@@ -596,7 +596,13 @@ namespace AirBridge.Input
             else
             {
                 leave["home"] = true;
-                if (e == _doors.Entry) leave["rel"] = Math.Round(rel, 4); // only the edge it came in by lines up with the controller's
+                // The edge it came in by lines up with where the controller's cursor left; any other with the side it has this PC on.
+                if (e == _doors.Entry) leave["rel"] = Math.Round(rel, 4);
+                else
+                {
+                    if (_placements.TryGetValue(peer, out var pl) && pl.Edge == e.ToWire()) rel = Math.Clamp((rel - pl.Offset) / pl.Size, 0, 1);
+                    leave["across"] = Math.Round(rel, 4);
+                }
             }
             AirBridge.Net.Log.Info($"pointer: {ControlState.NameOf(peer)}'s left by the {e.ToWire()} edge, {(exit.To is { } to ? "on to " + ControlState.NameOf(to) : "home")}");
             Send(peer, leave);

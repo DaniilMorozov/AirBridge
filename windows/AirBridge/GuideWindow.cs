@@ -12,7 +12,7 @@ namespace AirBridge
     public sealed class GuideWindow : Window
     {
         /// <param name="Keys">"Ctrl C|Ctrl V" = either; spaces join keys pressed together. Null = no keys.</param>
-        private sealed record Tip(string What, string? Keys, string? More = null);
+        private sealed record Tip(string What, string? Keys, string? More = null, string? Mac = null, string? MacMore = null);
         private sealed record Topic(string Glyph, string Title, string Intro, Tip[] Tips);
 
         private static readonly Topic[] Topics =
@@ -27,17 +27,21 @@ namespace AirBridge
             }),
             new("", "Your phone from this keyboard", "With the pointer on the phone, the keyboard is the phone's too. Tap a text field and just type.", new[]
             {
-                new Tip("Home", "Win", "Tap it on its own."),
-                new Tip("Back", "Esc|Alt ←"),
-                new Tip("Open apps", "Win Tab|⌫", "⌫ only while you aren't typing."),
-                new Tip("The app before this one", "Alt Tab"),
-                new Tip("All apps", "Win S"),
-                new Tip("Notifications, quick settings", "Win N|Win A"),
-                new Tip("Scroll, swipe pages", null, "Two fingers on the trackpad, or the wheel."),
-                new Tip("Long press", "H", "While you aren't typing. Or the right mouse button."),
-                new Tip("Drag", "D", "While you aren't typing. Or hold the left mouse button."),
-                new Tip("A word back, the whole word away", "Ctrl ←|Ctrl ⌫"),
-                new Tip("Volume, brightness, music", null, "The keys on your keyboard work on the phone while the pointer is there."),
+                new Tip("Home", "Win", "Tap it on its own.", "⌘", "Tap the left one on its own."),
+                new Tip("Back", "Esc|Alt ←", null, "esc"),
+                new Tip("Open apps", "Win Tab", null, "⌫", "While you aren't typing. F3 works too."),
+                new Tip("The app before this one", "Alt Tab", null, "⌘ tab"),
+                new Tip("All apps", "Win S", null, "⌘ space"),
+                new Tip("Notifications", "Win N", "Again for quick settings, again to close.", "right⌘", "Again for quick settings, again to close."),
+                new Tip("Volume", "Vol−/Vol+", "This keyboard's own keys.", "F11/F12", "The keys in the top row."),
+                new Tip("Brightness", "Win F5/Win F6", null, "F1/F2"),
+                new Tip("Music: back, play, next", "Win F7/Win F8/Win F9", "Or this keyboard's own keys, if it has them.", "F7/F8/F9", "The keys in the top row."),
+                new Tip("Do Not Disturb", "Win F10", null, "F6"),
+                new Tip("Scroll, swipe pages", null, "Two fingers on the trackpad, or the wheel. Flick, and the phone glides on."),
+                new Tip("Long press", "H", "While you aren't typing. Or the right mouse button.", "H"),
+                new Tip("Drag", "D", "While you aren't typing. Or hold the left mouse button.", "D"),
+                new Tip("Delete a word", "Ctrl ⌫", null, "⌥ ⌫"),
+                new Tip("Delete the line", "Shift Home ⌫", null, "⌘ ⌫"),
             }),
             new("", "Copy here, paste there", "What you copy on one device is ready to paste on the others. It stays between your devices.", new[]
             {
@@ -119,8 +123,11 @@ namespace AirBridge
             var page = new StackPanel { Margin = new Thickness(26, 22, 34, 26), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left };
             page.Children.Add(new TextBlock { Text = topic.Title, FontFamily = Res<FontFamily>("AB.DisplayFont"), FontSize = 24, FontWeight = FontWeights.SemiBold });
             page.Children.Add(new TextBlock { Text = topic.Intro, FontSize = 13.5, Foreground = Res<Brush>("AB.MutedForeground"), TextWrapping = TextWrapping.Wrap, LineHeight = 20, Margin = new Thickness(0, 6, 0, 12) });
-            foreach (var tip in topic.Tips)
+            bool both = topic.Tips.Any(t => t.Mac != null);
+            if (both) page.Children.Add(Keyboards(topic));
+            foreach (var given in topic.Tips)
             {
+                var tip = both && _mac && given.Mac != null ? given with { Keys = given.Mac, More = given.MacMore } : given;
                 var row = new Grid { Margin = new Thickness(0, 10, 0, 10) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -135,19 +142,43 @@ namespace AirBridge
             _page.ScrollToTop();
         }
 
+        private bool _mac;
+
+        /// <summary>"Windows keyboard | Mac keyboard": the phone takes either, whichever computer the pointer comes from.</summary>
+        private FrameworkElement Keyboards(Topic topic)
+        {
+            var row = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
+            foreach (bool mac in new[] { false, true })
+            {
+                var b = new RadioButton { Style = Res<Style>("AB.Tab"), Content = mac ? "Mac keyboard" : "Windows keyboard", IsChecked = mac == _mac, GroupName = "guide-keyboard" };
+                b.Checked += (_, _) => { if (_mac != mac) { _mac = mac; Show(topic); } };
+                row.Children.Add(b);
+            }
+            return new Border { Background = Res<Brush>("AB.Fill"), CornerRadius = new CornerRadius(10), Padding = new Thickness(3), Margin = new Thickness(0, 0, 0, 10), Width = 320, HorizontalAlignment = HorizontalAlignment.Left, Child = row };
+        }
+
+        /// <summary>The first time another computer's pointer comes to this PC: what it can do here. Once.</summary>
+        public static void ShowFirstTime()
+        {
+            if (UiSettings.GuideSeen) return;
+            UiSettings.GuideSeen = true;
+            ShowNow();
+        }
+
         private static FrameworkElement Keys(string keys)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            var ways = keys.Split('|');
+            bool each = keys.Contains('/'); // one key for each thing named, not a choice
+            var ways = keys.Split(each ? '/' : '|');
             for (int i = 0; i < ways.Length; i++)
             {
-                if (i > 0) row.Children.Add(new TextBlock { Text = "or", FontSize = 12, Foreground = Res<Brush>("AB.MutedForeground"), Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+                if (i > 0) row.Children.Add(new TextBlock { Text = each ? "·" : "or", FontSize = 12, Foreground = Res<Brush>("AB.MutedForeground"), Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
                 foreach (var k in ways[i].Split(' '))
                     row.Children.Add(new Border
                     {
                         Background = Res<Brush>("AB.Muted"), BorderBrush = Res<Brush>("AB.Border"), BorderThickness = new Thickness(1, 1, 1, 2), CornerRadius = new CornerRadius(5),
                         MinWidth = 26, Padding = new Thickness(7, 2, 7, 3), Margin = new Thickness(2, 0, 2, 0),
-                        Child = new TextBlock { Text = k, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center },
+                        Child = new TextBlock { Text = k == "right⌘" ? "right ⌘" : k, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center },
                     });
             }
             System.Windows.Automation.AutomationProperties.SetName(row, keys.Replace("|", " or "));

@@ -57,7 +57,7 @@ namespace AirBridge
             FillRows();
 
             root.Children.Add(new TextBlock { Foreground = muted, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16),
-                Text = "Press Ctrl+Alt on their own to give the keyboard back to this PC; click the screen to capture it again. Leaving full screen gives it back too. Ctrl+Alt+Del can't be captured: the keyboard menu on the window's bar sends it. These choices are also in AirBridge's settings." });
+                Text = "Press Esc three times to leave full screen. Ctrl+Alt on their own only give the keyboard back to this PC; click the screen to capture it again. Leaving full screen gives it back too. Ctrl+Alt+Del can't be captured: the keyboard menu on the window's bar sends it. These choices are also in AirBridge's settings." });
             var done = new Button { Content = "Done", IsDefault = true, Padding = new Thickness(18, 6, 18, 6), HorizontalAlignment = HorizontalAlignment.Right };
             done.Click += (_, _) => Close();
             root.Children.Add(done);
