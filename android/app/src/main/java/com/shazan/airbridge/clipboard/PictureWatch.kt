@@ -12,11 +12,14 @@ import android.util.Log
 import com.shazan.airbridge.control.accessibility.TypingAccessibilityService
 
 /**
- * Screenshots that the phone also puts on the clipboard (vivo and others). Nothing announces that copy, so the sign is the
+ * Pictures being saved, mostly screenshots: [Screenshots] reads them from the folder the user picked. Some phones also put them
+ * on the clipboard. Nothing announces that copy, so the sign is the
  * picture being saved. Android tells every app that a picture was added, not what it is: this needs no permission and never
  * looks at the picture. The clipboard is then looked at once, and only a new copy is sent. Main thread only.
  */
-internal class PictureWatch(private val context: Context, private val main: Handler, private val onPicture: () -> Unit) {
+/** [onSaved]: any picture was saved (once per burst); [onPicture]: and the clipboard may be looked at now. */
+internal class PictureWatch(private val context: Context, private val main: Handler, private val onSaved: () -> Unit, private val onPicture: () -> Unit) {
+    private var savedAt = 0L
     private var lastAt = 0L
     private val openCameras = HashSet<String>()
     private var cameraClosedAt = 0L
@@ -48,6 +51,7 @@ internal class PictureWatch(private val context: Context, private val main: Hand
 
     private fun saved() {
         val t = now()
+        if (t - savedAt >= GAP_MS) { savedAt = t; onSaved() }
         val because = skip(t)
         if (because != null) { Log.d(TAG, "picture saved: $because"); return }
         lastAt = t

@@ -81,7 +81,10 @@ object ClipboardSync {
     private val timer = Runnable { onTimer() }
     /** Phones that copy a screenshot say nothing about it: see [PictureWatch]. */
     private val pictures by lazy {
-        PictureWatch(ConnectionHub.app, ConnectionHub.main) { if (autoEnabled) { again = 2; onChangeSignal("picture") } }
+        PictureWatch(ConnectionHub.app, ConnectionHub.main,
+            onSaved = { if (autoEnabled) Screenshots.look() },
+            // With the folder known there is no need to look at the clipboard as well (it would send the same picture twice).
+            onPicture = { if (autoEnabled && !Screenshots.on) { again = 2; onChangeSignal("picture") } })
     }
 
     fun startListening() = ConnectionHub.main.post {

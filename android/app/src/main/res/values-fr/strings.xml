@@ -54,6 +54,9 @@
     <string name="bubble_unlocked">Position déverrouillée (60 s)</string>
     <string name="clip_auto">Envoyer automatiquement les copies à mes ordinateurs</string>
     <string name="clip_auto_sub">Tout ce que vous copiez pendant qu\'AirBridge tourne en arrière-plan part vers vos ordinateurs. Les mots de passe et textes marqués comme sensibles ne sont jamais envoyés automatiquement.</string>
+    <string name="clip_shots">Captures d\'écran</string>
+    <string name="clip_shots_on">Aussitôt prise, prête à coller sur vos ordinateurs</string>
+    <string name="clip_shots_off">Choisissez une fois votre dossier Screenshots. AirBridge ne lit que ce dossier.</string>
     <string name="clip_needs_perm">Autorisation requise</string>
     <string name="clip_needs_perm_sub">La synchronisation automatique nécessite « Superposition sur d\'autres applis »</string>
     <string name="clip_help">Si une copie ne peut pas être envoyée automatiquement, la bulle affiche un point. Touchez-la pour l\'envoyer. Certains téléphones ne laissent AirBridge détecter les copies que si le service facultatif « Saisie et presse-papiers » est activé. Si la synchronisation automatique ne fonctionne pas, autorisez « Afficher les fenêtres pop-up en arrière-plan » pour AirBridge dans les autorisations des applis de votre téléphone.</string>
