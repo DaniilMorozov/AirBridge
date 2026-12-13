@@ -143,9 +143,11 @@ namespace AirBridge.Input
     public sealed class RefusalList
     {
         public const double RefuseMs = 5000;
+        /// <summary>No answer in time is mostly a slow moment on the Wi-Fi: try again soon.</summary>
+        public const double SlowMs = 1000;
         private readonly Dictionary<string, double> _until = new();
 
-        public void Refuse(string peer, double nowMs) => _until[peer] = nowMs + RefuseMs;
+        public void Refuse(string peer, double nowMs, double forMs = RefuseMs) => _until[peer] = nowMs + forMs;
 
         public bool IsRefused(string peer, double nowMs) => _until.TryGetValue(peer, out double u) && nowMs < u;
     }
@@ -199,9 +201,10 @@ namespace AirBridge.Input
     /// </summary>
     public sealed class CaptureEscape
     {
-        public const double AckTimeoutMs = 600;
-        /// <summary>Moving back this far (DIP; callers scale to px) through the entry edge returns control.</summary>
-        public const double ReturnSlackDip = 40;
+        public const double AckTimeoutMs = 1500;
+        /// <summary>Moving back this far (DIP; callers scale to px) through the entry edge returns control even if the target says
+        /// nothing. It normally does, much sooner (Target.Exits): this is only the net under it.</summary>
+        public const double ReturnSlackDip = 200;
         /// <summary>Target extent assumed when the peer reported no screen size (controller units).</summary>
         public const double UnknownExtent = 1200;
         public const double MinExtent = 200;
@@ -265,7 +268,11 @@ namespace AirBridge.Input
         /// </summary>
         public bool Move(double dx, double dy, bool buttonHeld)
         {
-            Depth = Math.Min(MaxDepth, Depth + Outward(PcEdge, dx, dy));
+            double d = Outward(PcEdge, dx, dy);
+            // At the wall: pushing on counts up, the first move inward starts from the wall again. With a button held (dragging
+            // a selection, a window) nothing is a way out.
+            Depth = Depth < 0 && d > 0 ? Math.Min(MaxDepth, d) : Math.Min(MaxDepth, Depth + d);
+            if (buttonHeld && Depth < 0) Depth = 0;
             Lateral += PcEdge.IsVertical() ? dy : dx;
             return !buttonHeld && Depth < -_slack;
         }

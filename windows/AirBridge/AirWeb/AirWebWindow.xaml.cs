@@ -26,6 +26,7 @@ namespace AirBridge.AirWeb
         {
             InitializeComponent();
             UiKit.Dark(this);
+            UiKit.Standard(this);
             UiKit.Glass(this);
             AirWebHost.StateChanged += Queue;
             _tick.Tick += (_, _) => PaintShort();

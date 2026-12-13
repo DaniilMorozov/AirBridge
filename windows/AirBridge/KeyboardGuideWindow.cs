@@ -19,7 +19,8 @@ namespace AirBridge
         {
             _platform = platform;
             Title = "Your keyboard on " + name;
-            Width = 520; SizeToContent = SizeToContent.Height;
+            Width = 680; SizeToContent = SizeToContent.Height; MaxHeight = SystemParameters.WorkArea.Height - 24;
+            UiKit.Dark(this);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ResizeMode = ResizeMode.NoResize;
             Topmost = true;

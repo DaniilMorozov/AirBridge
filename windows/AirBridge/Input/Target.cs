@@ -160,6 +160,7 @@ namespace AirBridge.Input
             bool newHolder = _controller != peer;
             _controller = peer;
             _explicit = isExplicit;
+            if (isExplicit) WheelLines.Borrow(); // before the first scroll, not with it
             _lastInputMs = Now;
             _lastHeardTick = Environment.TickCount64;
             ControlGate.Shared.ControlledBy = peer;
@@ -177,6 +178,7 @@ namespace AirBridge.Input
             _explicit = false;
             ControlGate.Shared.ControlledBy = null;
             Release(old);
+            WheelLines.GiveBack();
             _onLease(null, false);
         }
 
@@ -189,7 +191,7 @@ namespace AirBridge.Input
             long transport = PeerBus.LastReceivedTick(holder);
             double? last = transport < 0 ? null : Math.Max(transport, _lastHeardTick);
             if (!HolderWatch.ShouldDrop(last, Environment.TickCount64)) return;
-            Debug.WriteLine(transport < 0 ? "input target: lease holder has no session; releasing"
+            AirBridge.Net.Log.Info(transport < 0 ? "input target: lease holder has no session; releasing"
                                           : "input target: nothing from the lease holder for 10 s; releasing");
             EndLease();
         }
@@ -487,6 +489,9 @@ namespace AirBridge.Input
 
         private static readonly Edge[] Edges = { Edge.Left, Edge.Right, Edge.Top, Edge.Bottom };
 
+        /// <summary>The push (logical px within half a second) that takes the pointer back where it came from.</summary>
+        private const double BackThreshold = 60;
+
         private void ResetPush()
         {
             if (_pushEdge == null) return;
@@ -506,18 +511,19 @@ namespace AirBridge.Input
         }
 
         /// <summary>
-        /// The holder's pointer pushes out through <paramref name="e"/> (§8.6 "Passing on"). Back where it came from at once;
-        /// towards any other device after the same deliberate push as from this PC's own mouse. True = it is gone.
+        /// The holder's pointer pushes out through <paramref name="e"/> (§8.6 "Passing on"). Back where it came from after a light
+        /// push (so reaching for a scroll bar or a close button at that edge stays here); towards any other device after the same
+        /// deliberate push as from this PC's own mouse. True = it is gone.
         /// </summary>
         private bool Exits(string peer, Edge e, double rel, MonitorInfo cur, double nx, double ny)
         {
             var exit = _doors.At(e, PlacedOn(e));
             if (exit.Way == Doors.Way.None) return false;
-            if (!exit.AtOnce)
+            // Dragging something (a selection, a window, a snip) to the edge is never a way out.
+            if (_held.TryGetValue(peer, out var held) && held.Buttons.Any(b => b)) return false;
+            if (!exit.AtOnce && exit.Way == Doors.Way.Pass && PeerDirectory.Find(peer)?.Caps.Contains("ctl_pass") != true) return false;
+            if (!exit.AtOnce && _ghost.Shown != null) return false; // carrying files: they go back or drop here
             {
-                if (exit.Way == Doors.Way.Pass && PeerDirectory.Find(peer)?.Caps.Contains("ctl_pass") != true) return false;
-                if (_held.TryGetValue(peer, out var held) && held.Buttons.Any(b => b)) return false;
-                if (_ghost.Shown != null) return false; // carrying files: they go back or drop here
                 if (_pushEdge != e) { ResetPush(); _pushEdge = e; }
                 var b2 = cur.Bounds;
                 double over = e switch { Edge.Left => b2.Left - nx, Edge.Right => nx - b2.Right, Edge.Top => b2.Top - ny, _ => ny - b2.Bottom };
@@ -529,7 +535,7 @@ namespace AirBridge.Input
                     Edge.Top => new IRect(b2.Left, b2.Top, b2.Right, b2.Top + t),
                     _ => new IRect(b2.Left, b2.Bottom - t, b2.Right, b2.Bottom),
                 };
-                if (_push.Feed(Now / 1000, Math.Max(0, over), LayoutData.ThresholdFor(_settings.CaptureStrength), cur.Scale, out double level) != EdgePush.Kind.Cross)
+                if (_push.Feed(Now / 1000, Math.Max(0, over), exit.AtOnce ? BackThreshold : LayoutData.ThresholdFor(_settings.CaptureStrength), cur.Scale, out double level) != EdgePush.Kind.Cross)
                 {
                     EdgeIndicator.Charge(bar, level);
                     return false;
@@ -550,6 +556,7 @@ namespace AirBridge.Input
                 leave["home"] = true;
                 if (e == _doors.Entry) leave["rel"] = Math.Round(rel, 4); // only the edge it came in by lines up with the controller's
             }
+            AirBridge.Net.Log.Info($"pointer: {ControlState.NameOf(peer)}'s left by the {e.ToWire()} edge, {(exit.To is { } to ? "on to " + ControlState.NameOf(to) : "home")}");
             Send(peer, leave);
             EndLease();
             return true;
@@ -695,6 +702,7 @@ namespace AirBridge.Input
 
         private void Scroll(double dx, double dy, bool px)
         {
+            if (px) WheelLines.Borrow();
             double perNotch = px ? Math.Max(1, _settings.TargetScrollPixelsPerNotch) : 1.0;
             // Protocol: +dy = content moves up (= Windows negative wheel); +dx = scroll right (= positive HWHEEL).
             _wheelRemY += -dy * 120.0 / perNotch;

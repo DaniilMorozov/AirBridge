@@ -37,8 +37,7 @@ namespace AirBridge
         {
             InitializeComponent();
             UiKit.Dark(this);
-            Height = Math.Min(Height, SystemParameters.WorkArea.Height - 16);
-            Width = Math.Min(Width, SystemParameters.WorkArea.Width - 16);
+            UiKit.Standard(this, 900, 600);
             Loaded += OnLoaded;
             Closed += OnClosed;
         }
@@ -337,8 +336,8 @@ namespace AirBridge
                 Child = new TextBlock
                 {
                     Text = r.Name, Foreground = Res(lit ? "OnAccent" : "Foreground"), FontSize = 11, FontWeight = FontWeights.SemiBold,
-                    TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Center,
-                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 3, 6, 3),
+                    TextWrapping = TextWrapping.WrapWithOverflow, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Center, // breaks between words only
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3),
                 },
             };
             PlaceTile(tile, e, offset, size);
@@ -465,7 +464,7 @@ namespace AirBridge
         private void Tile_MouseWheel(object sender, MouseWheelEventArgs e)
         {
             if (_dragId != null || sender is not Border { Tag: Row r } || r.Placement is not { } pl || EdgeExt.Parse(pl.Edge) is not Edge edge) return;
-            double size = Math.Clamp(pl.Size + (e.Delta > 0 ? 0.05 : -0.05), 0.1, 1.0);
+            double size = Math.Clamp(pl.Size + 0.05 * e.Delta / 120.0, 0.1, 1.0);
             double centre = pl.Offset + pl.Size / 2;
             Layout.Place(r.Id, r.Name, edge, Math.Clamp(centre - size / 2, 0, 1 - size), size);
             e.Handled = true;

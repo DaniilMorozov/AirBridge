@@ -18,6 +18,7 @@ namespace AirBridge
         {
             InitializeComponent();
             UiKit.Dark(this);
+            UiKit.Standard(this);
             UiKit.Glass(this);
             Loaded += async (_, _) => await RefreshAsync();
             Closed += (_, _) => { _scan?.Cancel(); UiKit.TrimMemory(force: true); };

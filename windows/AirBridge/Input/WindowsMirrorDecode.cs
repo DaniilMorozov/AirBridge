@@ -71,6 +71,7 @@ namespace AirBridge.Input
     {
         private const int NeedMoreInput = unchecked((int)0xC00D6D72), StreamChange = unchecked((int)0xC00D6D61);
         private const int ProvidesSamples = 0x100;
+        private static readonly Guid LowLatency = new("9c27891a-ed7a-40e1-88e8-b22727a024ee"); // MF_LOW_LATENCY, CODECAPI_AVLowLatencyMode
 
         private readonly IMFTransform _mft;
         private readonly object _gate = new();
@@ -93,6 +94,9 @@ namespace AirBridge.Input
                 var activate = found.FirstOrDefault();
                 if (activate == null) { error = "no H.264 decoder on this PC"; return null; }
                 var mft = activate.ActivateObject<IMFTransform>();
+                // Every picture as soon as it is in. Without this the decoder keeps the first ones back to put them in order,
+                // how many depends on the Windows version: a delay in the window, and on some PCs no picture in the self-test.
+                try { mft.Attributes.Set(LowLatency, 1u); } catch (Exception ex) { AirBridge.Net.Log.Info("mirror: decoder without low latency: " + ex.Message); }
                 using (var i = MediaFactory.MFCreateMediaType())
                 {
                     i.Set(MediaTypeAttributeKeys.MajorType, MediaTypeGuids.Video);

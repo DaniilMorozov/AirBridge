@@ -59,7 +59,8 @@
     <!-- type -->
     <FontFamily x:Key="AB.Font">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="AB.DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
-    <FontFamily x:Key="AB.MonoFont">Cascadia Mono, Consolas</FontFamily>
+    <!-- Only fonts that are part of Windows itself: Cascadia comes with Terminal, and its file moves when Terminal updates. -->
+    <FontFamily x:Key="AB.MonoFont">Consolas</FontFamily>
     <FontFamily x:Key="AB.Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- glyphs (Segoe MDL2 / Fluent code points) -->

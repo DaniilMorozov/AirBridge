@@ -45,16 +45,13 @@ namespace AirBridge
         public SetupWindow()
         {
             Title = "Set Up AirBridge";
-            var area = SystemParameters.WorkArea; // a small or strongly scaled screen gets a smaller window
-            Width = Math.Min(776, area.Width); Height = Math.Min(576, area.Height);
+            UiKit.Standard(this);
             ResizeMode = ResizeMode.NoResize;
-            WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            Background = Res("AB.Charcoal");
             Foreground = Res("AB.Foreground");
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
             _steps = BuildSteps();
 
-            var root = new Grid { Margin = new Thickness(48, 40, 48, 28) };
+            var root = new Grid { Margin = new Thickness(64, 30, 64, 26) };
             root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             root.Children.Add(new ScrollViewer { Content = _page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });

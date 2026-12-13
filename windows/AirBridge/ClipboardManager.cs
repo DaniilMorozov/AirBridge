@@ -130,7 +130,7 @@ namespace AirBridge
         /// "ExcludeClipboardContentFromMonitorProcessing"; those are never read.</summary>
         private static Snapshot ReadSafe()
         {
-            for (int i = 0; i < 5; i++)
+            for (int i = 1; i <= 8; i++)
             {
                 try
                 {
@@ -142,8 +142,9 @@ namespace AirBridge
                     if (Clipboard.ContainsImage() && Clipboard.GetImage() is { } img) return new Snapshot(null, null, EncodePng(img));
                     return default;
                 }
-                catch (Exception) { Thread.Sleep(20); } // clipboard busy (COMException/ExternalException)
+                catch (Exception) { Thread.Sleep(10 * i); } // clipboard busy (COMException/ExternalException)
             }
+            Log.Warn("clipboard: another app kept it busy, this copy was not read");
             return default;
         }
 
