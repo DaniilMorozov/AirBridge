@@ -82,7 +82,11 @@ namespace AirBridge
             if (peers == null) return;
             if (!IsLoaded && !IsVisible) { /* first paint happens in Loaded */ }
 
-            DeviceNameText.Text = peers.Port != 0 && peers.BestAddress != null ? $"{peers.BestAddress}:{peers.Port}" : "";
+            bool online = peers.Port != 0 && peers.BestAddress != null;
+            DeviceNameText.Text = online ? $"{peers.BestAddress}:{peers.Port}" : peers.Port == 0 ? "Starting…" : "No network";
+            NetGlyph.Visibility = online ? Visibility.Visible : Visibility.Collapsed;
+            MirrorTile.IsEnabled = MirrorablePhones().Count > 0;
+            MirrorTile.ToolTip = MirrorTile.IsEnabled ? "Show your phone's screen in a window" : "Connect a phone to mirror it";
             if (RenameEdit.Visibility != Visibility.Visible) RenameName.Text = peers.Identity.Name;
             var aw = AirBridge.AirWeb.AirWebHost.Session;
             AirWebRow.Visibility = aw != null ? Visibility.Visible : Visibility.Collapsed;
@@ -91,7 +95,6 @@ namespace AirBridge
             bool anyPhoneNotifs = Phone.PhoneNotifHub.SourcePhones().Count > 0 || Phone.PhoneNotifHub.Store.Count > 0;
             PhoneNotifsText.Text = unseen > 0 ? $"{unseen} new" : "Notifications";
             PhoneNotifsButton.IsEnabled = anyPhoneNotifs;
-            PhoneNotifsButton.Opacity = anyPhoneNotifs ? 1 : 0.45;
             AirWebDot.Visibility = AirBridge.AirWeb.AirWebHost.IsOn ? Visibility.Visible : Visibility.Collapsed;
 
             DropShelfSwitch.IsChecked = AirBridge.Drop.DropSettings.ShelfEnabled;
@@ -115,10 +118,6 @@ namespace AirBridge
             GlassSwitch.IsChecked = UiSettings.Glass;
             CaptureKeysSwitch.IsChecked = UiSettings.CaptureKeyboard;
             HomeKeysSwitch.IsChecked = UiSettings.ShortcutsLikeThisPc;
-
-            bool online = peers.Port != 0 && peers.BestAddress != null;
-            StatusDot.Fill = online ? Res("AB.Success") : Res("AB.Warning");
-            StatusText.Text = online ? "Online" : peers.Port == 0 ? "Starting" : "No network";
 
             // control / lease status
             string? control = peers.ControlStatus;
@@ -167,110 +166,96 @@ namespace AirBridge
             foreach (var t in transfers) TransfersPanel.Children.Add(BuildTransferRow(t));
         }
 
+        /// <summary>A device: its glyph with a presence dot, its name and state, and one "…" menu with everything you can do with it.</summary>
         private UIElement BuildPeerRow(PairedPeerView p, bool hasLease, LinkStatusView link, bool joinCapable)
         {
-            var row = new Border { Background = Res("AB.Card"), CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 8, 6, 8), Margin = new Thickness(0, 0, 0, 6) };
-            var grid = new Grid();
+            var grid = new Grid { Margin = new Thickness(2, 5, 0, 5) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.Child = grid;
 
-            // platform glyph tile with a presence dot
-            var tile = new Grid { Width = 36, Height = 36 };
-            tile.Children.Add(new Border { CornerRadius = new CornerRadius(8), Background = Res("AB.Muted") });
-            tile.Children.Add(new TextBlock { Style = St("AB.Glyph"), Text = (string)FindResource(HostDiscoveryWindow.PeerGlyphKey(p.Plat)) });
+            var tile = new Grid { Width = 28, Height = 28, VerticalAlignment = VerticalAlignment.Center };
+            tile.Children.Add(new TextBlock { Style = St("AB.Glyph"), Text = (string)FindResource(HostDiscoveryWindow.PeerGlyphKey(p.Plat)), FontSize = 18, Foreground = p.Connected ? Res("AB.Foreground") : Res("AB.MutedForeground") });
             tile.Children.Add(new Ellipse
             {
-                Width = 10, Height = 10, Fill = p.Connected ? Res("AB.Success") : Res("AB.Border"), Stroke = Res("AB.Card"), StrokeThickness = 2,
-                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, -2, -2),
+                Width = 9, Height = 9, Fill = p.Connected ? Res("AB.Foreground") : Res("AB.Border"), Stroke = Res("AB.Background"), StrokeThickness = 1.5,
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
             });
             grid.Children.Add(tile);
 
             string state = p.Connected ? "Connected" : p.IsHost ? "Not connected" : "Waiting for it to connect";
-            string role = p.Plat switch { "android" or "ios" => "phone", _ => p.IsHost ? "computer · you connect to it" : "computer" };
-            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 6, 0) };
-            var nameLine = new StackPanel { Orientation = Orientation.Horizontal };
-            nameLine.Children.Add(new TextBlock { Text = p.Name, Style = St("AB.Text"), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = hasLease ? 120 : 180 });
-            if (hasLease)
-            {
-                var badge = new Border { Background = Res("AB.AccentSoft"), CornerRadius = new CornerRadius(6), Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-                var bsp = new StackPanel { Orientation = Orientation.Horizontal };
-                bsp.Children.Add(new TextBlock { Style = St("AB.Glyph"), Text = (string)FindResource("AB.G.Mouse"), FontSize = 10, Foreground = Res("AB.Accent"), Margin = new Thickness(0, 0, 4, 0) });
-                bsp.Children.Add(new TextBlock { Text = "Control", FontSize = 11, Foreground = Res("AB.Accent"), FontWeight = FontWeights.SemiBold });
-                badge.Child = bsp;
-                nameLine.Children.Add(badge);
-            }
-            text.Children.Add(nameLine);
             string battery = p.Connected && DeviceBatteryStore.Get(p.Id) is { } b ? $" · {b.Pct}%{(b.Charging ? " charging" : "")}" : "";
-            text.Children.Add(new TextBlock { Text = $"{state} · {role}{battery}", Style = St("AB.Text.Caption"), Foreground = p.Connected ? Res("AB.Foreground") : Res("AB.MutedForeground"), TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis });
-            // Wi-Fi Direct "Fast link" chip (§10.1): shown for phones that can join one, or while a link is not Off.
-            if ((p.Connected && joinCapable) || link.Phase != LinkPhase.Off)
-                text.Children.Add(BuildLinkChip(link));
+            string lease = hasLease ? " · Under control" : "";
+            bool linkShown = link.Phase != LinkPhase.Off; // a fast link is only worth a word while there is one
+            string fast = linkShown ? $" · Fast link {link.Text}" : "";
+            var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(11, 0, 6, 0) };
+            text.Children.Add(new TextBlock { Text = p.Name, Style = St("AB.Text"), FontSize = 13.5, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = p.Connected ? Res("AB.Foreground") : Res("AB.MutedForeground") });
+            text.Children.Add(new TextBlock
+            {
+                Text = state + battery + lease + fast, Style = St("AB.Text.Caption"), FontSize = 11.5, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis,
+                ToolTip = link.Phase == LinkPhase.Failed ? LinkFailText(link.Reason) : null,
+            });
             Grid.SetColumn(text, 1);
             grid.Children.Add(text);
 
-            var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var mirrorPeer = p.Connected ? PeerDirectory.Find(p.Id) : null;
-            if (mirrorPeer != null && (PhoneMirrorHub.CanMirror(mirrorPeer) || PhoneMirrorHub.CanShowScreen(mirrorPeer)))
+            var more = IconButton("\uE712", $"Options for {p.Name}");
+            more.VerticalAlignment = VerticalAlignment.Center;
+            more.Click += (_, _) =>
             {
-                bool computer = PhoneMirrorHub.IsComputer(mirrorPeer);
-                var mirror = IconButton(computer ? "\uE7F4" : (string)FindResource("AB.G.Phone"), computer ? $"Show {p.Name}'s screen" : $"Mirror {p.Name}");
-                mirror.Click += (_, _) => PhoneMirrorWindows.Show(mirrorPeer);
-                actions.Children.Add(mirror);
-            }
+                var menu = PeerMenu(p);
+                menu.PlacementTarget = more;
+                menu.Placement = PlacementMode.Bottom;
+                menu.IsOpen = true;
+            };
+            Grid.SetColumn(more, 2);
+            grid.Children.Add(more);
+            var row = new Border { Background = Brushes.Transparent, CornerRadius = new CornerRadius(9), Child = grid };
+            row.ContextMenuOpening += (_, _) => row.ContextMenu = PeerMenu(p);
+            row.ContextMenu = new ContextMenu();
+            AutomationProperties.SetName(row, $"{p.Name}, {state}{(hasLease ? ", in control" : "")}");
+            return row;
+        }
+
+        private ContextMenu PeerMenu(PairedPeerView p)
+        {
+            var menu = new ContextMenu();
+            void Add(string header, Action run) { var m = new MenuItem { Header = header }; m.Click += (_, _) => run(); menu.Items.Add(m); }
+            void Line() { if (menu.Items.Count > 0 && menu.Items[^1] is not Separator) menu.Items.Add(new Separator()); }
+            var peer = p.Connected ? PeerDirectory.Find(p.Id) : null;
+            if (peer != null && (PhoneMirrorHub.CanMirror(peer) || PhoneMirrorHub.CanShowScreen(peer)))
+                Add(PhoneMirrorHub.IsComputer(peer) ? "Show Screen" : "Mirror Screen", () => { ClosePopup(); PhoneMirrorWindows.Show(peer); });
+            if (peer != null) Add("Send Files…", PickFiles);
             // Pro mirroring (8.9) for phones: set it up, or turn it on/off and forget it.
-            if (mirrorPeer is { Platform: "android" } || (!p.Connected && Phone.ProMirror.Get(p.Id) != null))
+            if (peer is { Platform: "android" } || (!p.Connected && Phone.ProMirror.Get(p.Id) != null))
             {
-                var rec = Phone.ProMirror.Get(p.Id);
-                var pro = IconButton("\uE8EA", rec == null ? $"Set up Pro mirroring for {p.Name}" : $"Pro mirroring for {p.Name}: {(rec.Enabled ? "on" : "off")}");
-                pro.Click += (_, _) =>
+                Line();
+                string? ip = App.Peers?.ReadySessions().FirstOrDefault(x => x.PeerId == p.Id)?.RemoteAddress?.Replace("::ffff:", "");
+                if (Phone.ProMirror.Get(p.Id) is not Phone.ProMirror.Record r) Add("Set Up Pro Mirroring…", () => Phone.ProMirrorSetupWindow.Open(p.Id, p.Name, ip));
+                else
                 {
-                    string? ip = App.Peers?.ReadySessions().FirstOrDefault(x => x.PeerId == p.Id)?.RemoteAddress?.Replace("::ffff:", "");
-                    if (Phone.ProMirror.Get(p.Id) is not Phone.ProMirror.Record r) { Phone.ProMirrorSetupWindow.Open(p.Id, p.Name, ip); return; }
-                    var menu = new ContextMenu();
-                    var toggle = new MenuItem { Header = "Use Pro mirroring", IsCheckable = true, IsChecked = r.Enabled };
+                    var toggle = new MenuItem { Header = "Use Pro Mirroring", IsCheckable = true, IsChecked = r.Enabled };
                     toggle.Click += (_, _) => Phone.ProMirror.SetEnabled(p.Id, toggle.IsChecked);
-                    var again = new MenuItem { Header = "Set Up Again…" };
-                    again.Click += (_, _) => Phone.ProMirrorSetupWindow.Open(p.Id, p.Name, ip);
-                    var forgetPro = new MenuItem { Header = "Forget Pro Mirroring" };
-                    forgetPro.Click += (_, _) => Phone.ProMirror.Forget(p.Id);
-                    menu.Items.Add(toggle); menu.Items.Add(again); menu.Items.Add(new Separator()); menu.Items.Add(forgetPro);
-                    menu.PlacementTarget = pro;
-                    menu.IsOpen = true;
-                };
-                actions.Children.Add(pro);
+                    menu.Items.Add(toggle);
+                    Add("Set Up Again…", () => Phone.ProMirrorSetupWindow.Open(p.Id, p.Name, ip));
+                    Add("Forget Pro Mirroring", () => Phone.ProMirror.Forget(p.Id));
+                }
             }
-            if (p.Connected)
-            {
-                var disconnect = IconButton("\uE711", $"Disconnect from {p.Name} (keeps the pairing)");
-                disconnect.Click += (_, _) => App.Peers?.Disconnect(p.Id);
-                actions.Children.Add(disconnect);
-            }
-            if (!p.Connected && p.IsHost)
-            {
-                var retry = IconButton("\uE72C", $"Reconnect to {p.Name}");
-                retry.Click += (_, _) => App.Peers?.ConnectNow(p.Id);
-                actions.Children.Add(retry);
-            }
-            var forget = IconButton("\uE74D", $"Forget {p.Name}");
-            forget.Click += (_, _) =>
+            Line();
+            if (p.Connected) Add("Disconnect", () => App.Peers?.Disconnect(p.Id));
+            else if (p.IsHost) Add("Connect", () => App.Peers?.ConnectNow(p.Id));
+            Add("Forget Device…", () =>
             {
                 if (MessageBox.Show($"Forget {p.Name}? You will need to pair again.", "AirBridge",
                         MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK)
                     App.Peers?.Forget(p.Id);
-            };
-            actions.Children.Add(forget);
-            Grid.SetColumn(actions, 2);
-            grid.Children.Add(actions);
-            AutomationProperties.SetName(row, $"{p.Name}, {state}{(hasLease ? ", in control" : "")}");
-            return row;
+            });
+            return menu;
         }
 
         /// <summary>Entries left behind by earlier installs of a device that is connected now: the user decides, nothing is guessed.</summary>
         private UIElement BuildStaleBanner(PeerService.StaleOffer offer, PeerService peers)
         {
-            var box = new Border { Background = Res("AB.Card"), CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 6) };
+            var box = new Border { Background = Res("AB.Fill"), CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 6) };
             var sp = new StackPanel();
             sp.Children.Add(new TextBlock
             {
@@ -290,26 +275,6 @@ namespace AirBridge
             box.Child = sp;
             AutomationProperties.SetName(box, "Older entries of a device that is connected now");
             return box;
-        }
-
-        private UIElement BuildLinkChip(LinkStatusView link)
-        {
-            var (bg, fg) = link.Phase switch
-            {
-                LinkPhase.Ready => ("AB.AccentSoft", "AB.Accent"),
-                LinkPhase.Failed => ("AB.Muted", "AB.Warning"),
-                LinkPhase.Off => ("AB.Muted", "AB.MutedForeground"),
-                _ => ("AB.Muted", "AB.Foreground"),
-            };
-            var chip = new Border
-            {
-                Background = Res(bg), CornerRadius = new CornerRadius(6), Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(0, 3, 0, 0),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                ToolTip = link.Phase == LinkPhase.Failed ? LinkFailText(link.Reason) : "Wi-Fi Direct link for fast transfers",
-            };
-            chip.Child = new TextBlock { Text = $"Fast link · {link.Text}", FontSize = 11, Foreground = Res(fg), TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis };
-            AutomationProperties.SetName(chip, $"Fast link {link.Text}");
-            return chip;
         }
 
         /// <summary>User-facing text for §10.1 link_fail reasons.</summary>
@@ -346,7 +311,7 @@ namespace AirBridge
 
         private UIElement BuildTransferRow(TransferView t)
         {
-            var row = new Border { Background = Res("AB.Card"), CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 8, 10, 10), Margin = new Thickness(0, 0, 0, 6) };
+            var row = new Border { Background = Res("AB.Fill"), CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 8, 10, 10), Margin = new Thickness(0, 0, 0, 6) };
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -356,7 +321,7 @@ namespace AirBridge
             var icon = new TextBlock
             {
                 Style = St("AB.Glyph"), Text = t.Incoming ? "\uE896" : "\uE898", FontSize = 14, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Top,
-                Foreground = t.State == TransferState.Failed ? Res("AB.Destructive") : Res("AB.Accent"),
+                Foreground = t.State == TransferState.Failed ? Res("AB.Destructive") : Res("AB.Foreground"),
             };
             grid.Children.Add(icon);
 
@@ -446,7 +411,9 @@ namespace AirBridge
             AirBridge.AirWeb.AirWebHost.Show();
         }
 
-        private void SendFiles_Click(object sender, RoutedEventArgs e)
+        private void SendFiles_Click(object sender, RoutedEventArgs e) => PickFiles();
+
+        private void PickFiles()
         {
             var dlg = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "Choose files to send" };
             ClosePopup();
@@ -467,11 +434,45 @@ namespace AirBridge
             App.ShowMainWindow();
         }
 
+        /// <summary>Settings is a page of its own in the same panel.</summary>
         private void SettingsToggle_Click(object sender, RoutedEventArgs e)
         {
             bool open = SettingsPanel.Visibility != Visibility.Visible;
             SettingsPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            SettingsChevron.Text = open ? "\uE70E" : "\uE70D";
+            HomePage.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+            Enter(open ? SettingsPanel : HomePage, open ? 14 : -14);
+        }
+
+        private void SettingsTab_Checked(object sender, RoutedEventArgs e)
+        {
+            if (SettingsComputers == null) return; // still being built
+            SettingsGeneral.Visibility = TabGeneral.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            SettingsPhone.Visibility = TabPhone.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            SettingsComputers.Visibility = TabComputers.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>A page slides in a little and fades, unless Windows' animations are off.</summary>
+        private static void Enter(FrameworkElement page, double from)
+        {
+            if (!SystemParameters.ClientAreaAnimation) return;
+            var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+            var move = new TranslateTransform();
+            page.RenderTransform = move;
+            move.BeginAnimation(TranslateTransform.XProperty, new System.Windows.Media.Animation.DoubleAnimation(from, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+            page.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(150)));
+        }
+
+        private static System.Collections.Generic.List<PeerInfo> MirrorablePhones() =>
+            App.Peers?.Peers().Where(x => !PhoneMirrorHub.IsComputer(x) && PhoneMirrorHub.CanMirror(x)).ToList() ?? new();
+
+        /// <summary>One phone: straight to its screen. Several: ask which.</summary>
+        private void Mirror_Click(object sender, RoutedEventArgs e)
+        {
+            var phones = MirrorablePhones();
+            if (phones.Count == 1) { ClosePopup(); PhoneMirrorWindows.Show(phones[0]); return; }
+            var menu = new ContextMenu { PlacementTarget = MirrorTile, Placement = PlacementMode.Bottom };
+            foreach (var p in phones) { var m = new MenuItem { Header = p.Name }; m.Click += (_, _) => { ClosePopup(); PhoneMirrorWindows.Show(p); }; menu.Items.Add(m); }
+            menu.IsOpen = phones.Count > 0;
         }
 
         /// <summary>The name row was clicked: edit in place.</summary>
