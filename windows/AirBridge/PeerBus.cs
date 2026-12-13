@@ -73,10 +73,23 @@ namespace AirBridge
         /// Not called when a newer session for the same peer replaced this one (the peer stays ready).</summary>
         public static volatile Action<string>? SessionEndedHandler;
 
-        public static bool Send(string peerId, JsonObject msg) => Transport?.Send(peerId, msg) ?? false;
+        /// <summary>Devices reached some other way than a session (an iPhone's notifications over Bluetooth, 17.1).</summary>
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (PeerInfo Info, Func<JsonObject, bool> Send)> Local = new();
+        public static void SetLocal(PeerInfo p, Func<JsonObject, bool> send) => Local[p.Id] = (p, send);
+        public static void RemoveLocal(string id) => Local.TryRemove(id, out _);
+
+        public static bool Send(string peerId, JsonObject msg) =>
+            Local.TryGetValue(peerId, out var l) ? l.Send(msg) : Transport?.Send(peerId, msg) ?? false;
         public static void Broadcast(JsonObject msg) => Transport?.Broadcast(msg);
         public static bool SendBinary(string peerId, ReadOnlyMemory<byte> frame) => Transport?.SendBinary(peerId, frame) ?? false;
-        public static IReadOnlyList<PeerInfo> Peers() => Transport?.Peers() ?? Array.Empty<PeerInfo>();
+        public static IReadOnlyList<PeerInfo> Peers()
+        {
+            var sessions = Transport?.Peers() ?? Array.Empty<PeerInfo>();
+            if (Local.IsEmpty) return sessions;
+            var all = new List<PeerInfo>(sessions);
+            foreach (var l in Local.Values) all.Add(l.Info);
+            return all;
+        }
         public static long LastReceivedTick(string peerId) => Transport?.LastReceivedTick(peerId) ?? -1;
 
         public static void DispatchControl(string peerId, JsonObject msg) => ControlHandler?.Invoke(peerId, msg);

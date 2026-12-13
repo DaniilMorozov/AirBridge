@@ -28,6 +28,7 @@ internal static class Program
         Pick();
         Calls();
         Commands();
+        IPhone();
         Vectors();
         CallExperience();
         Console.WriteLine($"{_checks} checks, {_failures} failures");
@@ -322,5 +323,61 @@ internal static class Program
         Check(PhoneWire.Ring("c4-mxk2b0", true).ToJsonString() == lines[6], "call_ring encodes exactly");
         Check(PhonePresenceReport.Parse(J("""{"t":"call_presence","screen":1,"locked":false}"""), t0) == null, "integer is not a boolean");
         Check(PhoneWire.ParseCallPhoto(J("""{"t":"call_photo","id":"c1","jpg":"%%%"}""")) == null, "bad base64");
+    }
+
+    // ---- an iPhone's own notifications and calls (17.1); the same cases as linux/crates/features/src/ancs.rs
+
+    private static byte[] Answer(uint uid, params string[] attrs)
+    {
+        var b = new System.Collections.Generic.List<byte> { 0 };
+        b.AddRange(BitConverter.GetBytes(uid));
+        byte[] ids = { 0, 1, 2, 3, 5, 6, 7 };
+        for (int i = 0; i < 7; i++) { var t = System.Text.Encoding.UTF8.GetBytes(attrs[i]); b.Add(ids[i]); b.AddRange(BitConverter.GetBytes((ushort)t.Length)); b.AddRange(t); }
+        return b.ToArray();
+    }
+
+    private static byte[] AppAnswer(string id, string name)
+    {
+        var b = new System.Collections.Generic.List<byte> { 1 };
+        b.AddRange(System.Text.Encoding.UTF8.GetBytes(id));
+        b.AddRange(new byte[] { 0, 0 });
+        b.AddRange(BitConverter.GetBytes((ushort)name.Length));
+        b.AddRange(System.Text.Encoding.UTF8.GetBytes(name));
+        return b.ToArray();
+    }
+
+    private static JsonObject? Msg(System.Collections.Generic.List<Ancs.Out> o) => o.Select(x => x.Message).FirstOrDefault(m => m != null);
+
+    private static void IPhone()
+    {
+        var now = DateTimeOffset.Now;
+        var a = new Ancs();
+        var o = a.Source(new byte[] { 0, 16, 4, 1, 7, 0, 0, 0 });
+        Check(o.Count == 1 && o[0].Write!.SequenceEqual(new byte[] { 0, 7, 0, 0, 0, 0, 1, 200, 0, 2, 200, 0, 3, 0xD0, 7, 5, 6, 7 }), "iphone: asks for the details");
+        var full = Answer(7, "net.whatsapp.WhatsApp", "Asha", "", "See you at 6", "20261213T074500", "", "Clear");
+        Check(a.Data(full[..20], now).Count == 0, "iphone: waits for the rest");
+        Check(a.Data(full[20..], now) is [{ Write: { } w }] && w[0] == 1, "iphone: asks the app's name");
+        var m = Msg(a.Data(AppAnswer("net.whatsapp.WhatsApp", "WhatsApp"), now));
+        Check(m?["t"]!.GetValue<string>() == "notif_post" && m["app"]!.GetValue<string>() == "WhatsApp" && m["title"]!.GetValue<string>() == "Asha" && m["alert"]!.GetValue<bool>(), "iphone: the notification");
+        Check(m?["ts"]!.GetValue<long>() == new DateTimeOffset(new DateTime(2026, 12, 13, 7, 45, 0, DateTimeKind.Local)).ToUnixTimeMilliseconds(), "iphone: its time");
+        var store = new PhoneNotifStore();
+        Check(store.Apply(m!, "x/bt") is PhoneNotifStore.Change.Posted, "iphone: the list takes it");
+        Check(a.Command(PhoneWire.Dismiss("i7")) is [{ Write: { } d }] && d.SequenceEqual(new byte[] { 2, 7, 0, 0, 0, 1 }), "iphone: clearing presses its button");
+        Check(Msg(a.Source(new byte[] { 2, 0, 4, 0, 7, 0, 0, 0 }))?["t"]!.GetValue<string>() == "notif_remove", "iphone: removed");
+
+        a.Source(new byte[] { 0, 24, 1, 1, 9, 0, 0, 0 });
+        a.Data(Answer(9, "com.apple.mobilephone", "Riya", "", "Incoming Call", "", "Answer", "Decline"), now);
+        var c = Msg(a.Data(AppAnswer("com.apple.mobilephone", "Phone"), now))!;
+        var call = new PhoneCallBoard().Apply(c, "x/bt").Item2;
+        Check(call is { Name: "Riya" } && c["can"]!.AsArray().Count == 2, "iphone: the call rings with its caller");
+        Check(a.Command(PhoneWire.CallAction("iphone-9", "answer")) is [{ Write: { } y }] && y.SequenceEqual(new byte[] { 2, 9, 0, 0, 0, 0 }), "iphone: answer");
+        Check(a.Command(PhoneWire.CallAction("iphone-9", "decline")) is [{ Write: { } n }] && n[5] == 1, "iphone: decline");
+        Check(Msg(a.Source(new byte[] { 2, 0, 1, 0, 9, 0, 0, 0 }))?["state"]!.GetValue<string>() == "ended", "iphone: the call ends");
+        Check(Msg(a.Command(PhoneWire.CallAction("iphone-9", "answer")))?["reason"]!.GetValue<string>() == "no_call", "iphone: a late click does nothing");
+
+        a = new Ancs();
+        a.Source(new byte[] { 0, 0, 0, 1, 2, 0, 0, 0 });
+        a.Data(Answer(2, "com.shazan.AirBridge.iOS", "Copied on PC", "", "hi", "", "", ""), now);
+        Check(Msg(a.Data(AppAnswer("com.shazan.AirBridge.iOS", "AirBridge"), now)) == null, "iphone: our own never echo");
     }
 }

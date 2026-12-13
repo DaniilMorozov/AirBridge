@@ -21,6 +21,8 @@ namespace AirBridge.Phone
             public string Ring { get; set; } = "smart";
             /// <summary>§13.4: answering here brings the call's audio to this PC.</summary>
             public bool TalkHere { get; set; } = true;
+            /// <summary>17.1: an iPhone's own notifications and calls, over Bluetooth. The iPhone asks to pair the first time.</summary>
+            public bool IPhoneAlerts { get; set; }
             /// <summary>The device picked at the top of the Notifications panel; null = all devices.</summary>
             public string? FocusDevice { get; set; }
             /// <summary>Notifications never shown on this PC (Don't show this again).</summary>
@@ -36,6 +38,7 @@ namespace AirBridge.Phone
         public static bool ShowNotifs { get { lock (Gate) return Load().ShowNotifs; } set { lock (Gate) { Load().ShowNotifs = value; Save(); } Changed?.Invoke(); } }
         public static bool ShowCalls { get { lock (Gate) return Load().ShowCalls; } set { lock (Gate) { Load().ShowCalls = value; Save(); } Changed?.Invoke(); } }
         public static bool TalkHere { get { lock (Gate) return Load().TalkHere; } set { lock (Gate) { Load().TalkHere = value; Save(); } Changed?.Invoke(); } }
+        public static bool IPhoneAlerts { get { lock (Gate) return Load().IPhoneAlerts; } set { lock (Gate) { Load().IPhoneAlerts = value; Save(); } Changed?.Invoke(); } }
         public static bool Sounds { get { lock (Gate) return Load().Sounds; } set { lock (Gate) { Load().Sounds = value; Save(); } Changed?.Invoke(); } }
 
         /// <summary>The device picked in the Notifications panel (null = all). Doesn't raise <see cref="Changed"/>.</summary>
@@ -102,6 +105,9 @@ namespace AirBridge.Phone
             PhoneToasts.Init();
             OnUi(PeersChanged);
         }
+
+        /// <summary>A device came or went without a session changing (an iPhone's Bluetooth side).</summary>
+        public static void Refresh() => OnUi(PeersChanged);
 
         private static void OnUi(Action a)
         {
