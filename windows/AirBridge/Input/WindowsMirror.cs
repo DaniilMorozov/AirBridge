@@ -263,6 +263,10 @@ namespace AirBridge.Input
                 var activate = found.FirstOrDefault();
                 if (activate == null) { error = "no H.264 encoder on this PC"; return null; }
                 IMFTransform mft = activate.ActivateObject<IMFTransform>();
+                // Before anything else: once the formats are set the encoder still says yes to this, but goes on working on
+                // 8 pictures at a time and gives each one out only when 8 more have come. On a quiet screen that was over a second.
+                try { mft.Attributes.Set(ApiLowLatency, 1u); } catch { }
+                try { if (Marshal.GetObjectForIUnknown(mft.NativePointer) is ICodecApi api) { Guid g = ApiLowLatency; object on = true; api.SetValue(ref g, ref on); } } catch { }
 
                 using (var o = MediaFactory.MFCreateMediaType())
                 {
@@ -287,9 +291,8 @@ namespace AirBridge.Input
                     mft.SetInputType(0, i, 0);
                 }
                 var enc = new MfH264Encoder(mft, w, h, fps, output);
-                // Low latency, constant bitrate, a keyframe at least every 2 s, no B-frames. Each is optional: if one is refused
+                // Constant bitrate, a keyframe at least every 2 s, no B-frames. Each is optional: if one is refused
                 // the encoder still works, just with the encoder's own default for it.
-                enc.Set(ApiLowLatency, true);
                 enc.Set(ApiRateControl, 0u);                    // CBR
                 enc.Set(ApiMeanBitrate, (uint)bitrate);
                 enc.Set(ApiGopSize, (uint)(fps * 2));
@@ -437,6 +440,7 @@ namespace AirBridge.Input
                 if (d.Width < 2 || d.Height < 2) return Fail("no display found");
                 var (w, h) = MirrorSourceCore.Fit(d.PixelW, d.PixelH, 640, 360);
                 var got = new List<EncodedFrame>();
+                int given = 0;
                 using var enc = MfH264Encoder.Create(w, h, 30, 1_000_000, got.Add, out var err);
                 if (enc == null) return Fail(err ?? "no encoder");
                 using var grab = new GdiGrabber(d, w, h);
@@ -444,6 +448,7 @@ namespace AirBridge.Input
                 {
                     var f = grab.Grab(force: true);
                     if (f == null) return Fail("the screen could not be captured");
+                    given++;
                     try { enc.Encode(f, 33_333L * (i + 1)); } finally { f.Release(); }
                 }
                 var key = got.FirstOrDefault(f => f.AnnexB.Length > 0);
@@ -451,7 +456,7 @@ namespace AirBridge.Input
                 if (!key.Keyframe) return Fail("the first frame is not a keyframe");
                 if (!key.HasParameterSets) return Fail("the keyframe has no SPS and PPS");
                 if (key.AnnexB.Length < 200) return Fail("the keyframe is suspiciously small");
-                Console.WriteLine($"ok {w}x{h} {key.AnnexB.Length} bytes");
+                Console.WriteLine($"ok {w}x{h} {key.AnnexB.Length} bytes, out after {given} in");
                 return 0;
             }
             catch (Exception ex) { return Fail(ex.Message); }
