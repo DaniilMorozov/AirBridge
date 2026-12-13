@@ -70,7 +70,8 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
-    implementation(libs.zxing.core) // drawing and reading QR codes, on the phone only
+    implementation(libs.zxing.core) // drawing QR codes
+    implementation(libs.zxing.cpp) // reading them, on the phone only: no service, no network
     implementation(libs.play.services.nearby)
     implementation(libs.androidx.fragment) // Nearby asks for 1.1, too old for the activity library's permission requests
 
