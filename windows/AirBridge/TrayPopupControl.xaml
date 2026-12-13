@@ -182,7 +182,7 @@
                     <Button Style="{StaticResource AB.Button.Pill}" Margin="0,12,0,0" Click="OpenHostDiscovery_Click" AutomationProperties.Name="{w:T 'Connect to a Mac or PC'}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource AB.Glyph}" Text="{StaticResource AB.G.Link}" FontSize="13" Margin="0,0,8,0"/>
-                            <TextBlock Style="{StaticResource AB.Text}" Text="Connect to a Mac or PC…" FontSize="12"/>
+                            <TextBlock Style="{StaticResource AB.Text}" Text="{w:T 'Connect to a Mac or PC…'}" FontSize="12"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>

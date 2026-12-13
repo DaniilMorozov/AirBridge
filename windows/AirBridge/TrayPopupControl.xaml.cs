@@ -98,7 +98,7 @@ namespace AirBridge
             var sp = new StackPanel();
             var head = new DockPanel();
             var x = new Button { Content = "\uE711", Style = St("AB.Button.Icon"), FontSize = 10, Width = 26, Height = 26, MinHeight = 26, Margin = new Thickness(6, -6, -8, -4), ToolTip = "Not now" };
-            System.Windows.Automation.AutomationProperties.SetName(x, Words.T(Words.T("Not now")));
+            System.Windows.Automation.AutomationProperties.SetName(x, Words.T("Not now"));
             x.Click += (_, _) => Update.Updater.Later();
             DockPanel.SetDock(x, Dock.Right);
             if (s.Phase != Update.Updater.Phase.Installing) head.Children.Add(x);
@@ -388,7 +388,7 @@ namespace AirBridge
             buttons.Children.Add(keep);
             sp.Children.Add(buttons);
             box.Child = sp;
-            AutomationProperties.SetName(box, Words.T(Words.T("Older entries of a device that is connected now")));
+            AutomationProperties.SetName(box, Words.T("Older entries of a device that is connected now"));
             return box;
         }
 

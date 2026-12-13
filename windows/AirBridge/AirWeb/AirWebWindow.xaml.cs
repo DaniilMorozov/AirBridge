@@ -86,7 +86,7 @@ namespace AirBridge.AirWeb
             // from browsers
             var received = s.ReceivedFiles.Reverse().ToList();
             ReceivedEmpty.Visibility = received.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            ReceivedEmpty.Text = $"Nothing yet. Files sent from a browser are saved in Downloads\\AirBridge Transfers and shared with everyone connected.";
+            ReceivedEmpty.Text = Words.T("No one yet. Everyone who joins sees the same files and can add or download.");
             ReceivedList.Children.Clear();
             foreach (var r in received)
             {
@@ -163,7 +163,7 @@ namespace AirBridge.AirWeb
         private void PaintShort()
         {
             if (ShortBox.Visibility != Visibility.Visible) return;
-            if (_shortUrl == null) { ShortUrl.Text = ""; ShortLeft.Text = "No network."; return; }
+            if (_shortUrl == null) { ShortUrl.Text = ""; ShortLeft.Text = Words.T("No network."); return; }
             var left = (int)Math.Max(0, (_shortUntil - DateTime.UtcNow).TotalSeconds);
             bool expired = left <= 0;
             ShortUrl.Text = _shortUrl;

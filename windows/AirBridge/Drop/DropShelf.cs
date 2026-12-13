@@ -134,7 +134,7 @@ namespace AirBridge.Drop
                     Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Background = DropUi.PillBg, Cursor = Cursors.Hand,
                     Child = DropUi.Glyph(DropUi.GClose, 7, DropUi.Muted), Visibility = Visibility.Collapsed, ToolTip = Words.T("Cancel"),
                 };
-                System.Windows.Automation.AutomationProperties.SetName(_headerClose, Words.T(Words.T("Cancel")));
+                System.Windows.Automation.AutomationProperties.SetName(_headerClose, Words.T("Cancel"));
                 _headerClose.MouseLeftButtonUp += (_, e) => { e.Handled = true; DropHeld(); };
 
                 _dock = new Border
@@ -145,7 +145,7 @@ namespace AirBridge.Drop
                     RenderTransformOrigin = new Point(1, 1), RenderTransform = _dockScale,
                     Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 5, Direction = 270, Opacity = 0.4 },
                 };
-                System.Windows.Automation.AutomationProperties.SetName(_dock, Words.T(Words.T("Send with AirBridge")));
+                System.Windows.Automation.AutomationProperties.SetName(_dock, Words.T("Send with AirBridge"));
                 _root.Children.Add(_dock);
                 _root.Children.Add(_pill);
 
@@ -407,7 +407,7 @@ namespace AirBridge.Drop
 
                 Background = null;
                 Width = 0; Height = 0;
-                System.Windows.Automation.AutomationProperties.SetName(this, Words.T(Words.T("Send to {0}"), peer.Name));
+                System.Windows.Automation.AutomationProperties.SetName(this, Words.T("Send to {0}", peer.Name));
                 _disc.Cursor = Cursors.Hand;
                 _disc.MouseLeftButtonUp += (_, e) => { if (_clickable) { e.Handled = true; Clicked?.Invoke(); } };
                 _disc.MouseEnter += (_, _) => { if (_clickable) Grow(1.08); };

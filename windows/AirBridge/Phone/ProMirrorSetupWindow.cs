@@ -39,7 +39,7 @@ namespace AirBridge.Phone
         private ProMirrorSetupWindow(string peer, string name, string? ip)
         {
             _peer = peer; _name = name; _ip = ip;
-            Title = "Set Up Pro Mirroring";
+            Title = Words.T("Set Up Pro Mirroring");
             Width = 640; SizeToContent = SizeToContent.Height; MaxHeight = SystemParameters.WorkArea.Height - 24;
             UiKit.Dark(this);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;

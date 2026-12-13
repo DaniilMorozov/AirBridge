@@ -107,7 +107,7 @@ namespace AirBridge
             Input.PhoneMirrorSession.ProStart = (session, fallback) =>
             {
                 if (session.Peer is not string id || !Phone.ProMirror.Wanted(id)) return false;
-                string name = PeerBus.Peers().FirstOrDefault(x => x.Id == id)?.Name ?? "the phone";
+                string name = PeerBus.Peers().FirstOrDefault(x => x.Id == id)?.Name ?? Words.T("the phone");
                 string? ip = Peers?.ReadySessions().FirstOrDefault(x => x.PeerId == id)?.RemoteAddress?.Replace("::ffff:", "");
                 Phone.ProMirror.Start(session, name, ip, fallback);
                 return true;

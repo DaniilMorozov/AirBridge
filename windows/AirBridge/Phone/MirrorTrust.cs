@@ -125,7 +125,7 @@ namespace AirBridge.Phone
 
         private static void Run(string peerId, string op, string pkg, bool watch)
         {
-            string name = PeerBus.Peers().FirstOrDefault(x => x.Id == peerId)?.Name ?? "the phone";
+            string name = PeerBus.Peers().FirstOrDefault(x => x.Id == peerId)?.Name ?? Words.T("the phone");
             if (Adb is not string adb) { Reply(peerId, op, false, "setup", "Install Android platform-tools (adb) on this PC, then try again."); return; }
             var (code, text) = Exec(adb, "devices -l", 10);
             var devices = ParseDevices(text);

@@ -192,7 +192,7 @@ namespace AirBridge.Net.Link
                     {
                         LinkPhase.Ready => new LinkStatusView(l.Phase, "Ready", null),
                         LinkPhase.Closing => new LinkStatusView(l.Phase, "Closing", null),
-                        _ => new LinkStatusView(l.Phase, "Starting", null),
+                        _ => new LinkStatusView(l.Phase, Words.T("Starting"), null),
                     };
                 if (_lastFail.TryGetValue(peerId, out var f) && Environment.TickCount64 - f.At < FailShownFor.TotalMilliseconds)
                     return new LinkStatusView(LinkPhase.Failed, Words.T("Failed: {0}", f.Reason), f.Reason);

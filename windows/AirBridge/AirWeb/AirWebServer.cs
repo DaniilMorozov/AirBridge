@@ -571,7 +571,7 @@ namespace AirBridge.AirWeb
                 sb.Append(']');
             }
             sb.Append('}');
-            await Json(s, 200, Words.T("OK"), sb.ToString());
+            await Json(s, 200, "OK", sb.ToString());
         }
 
         private async Task Qr(Stream s, HttpRequest req)
@@ -583,7 +583,7 @@ namespace AirBridge.AirWeb
             if (hostHeader != null) try { m = _host.Qr($"http://{hostHeader}/?t={Token}"); } catch { }
             if (m == null || m.Length == 0) { await Simple(s, 404, "Not Found"); return; }
             var body = Encoding.UTF8.GetBytes(Http.QrSvg(m));
-            await Write(s, Http.Head(200, Words.T("OK"), "image/svg+xml; charset=utf-8", body.Length));
+            await Write(s, Http.Head(200, "OK", "image/svg+xml; charset=utf-8", body.Length));
             await s.WriteAsync(body);
         }
 
@@ -607,7 +607,7 @@ namespace AirBridge.AirWeb
                 if (input == null) { await Simple(s, 410, "Gone"); return; }
                 using (input)
                 {
-                    await Write(s, Http.Head(200, Words.T("OK"), type, f.Size >= 0 ? f.Size : null, extra));
+                    await Write(s, Http.Head(200, "OK", type, f.Size >= 0 ? f.Size : null, extra));
                     var buf = new byte[Buf];
                     long sent = 0;
                     while (true)
@@ -664,7 +664,7 @@ namespace AirBridge.AirWeb
             if (!await AcquireSlot(conn, ct)) { await Simple(s, 503, "Service Unavailable", "Retry-After: 5\r\n"); return; }
             try
             {
-                await Write(s, Http.Head(200, Words.T("OK"), "application/zip", null, extra));
+                await Write(s, Http.Head(200, "OK", "application/zip", null, extra));
                 var done = new List<WebFile>();
                 await Task.Run(() =>
                 {
@@ -749,7 +749,7 @@ namespace AirBridge.AirWeb
                 }
                 catch { target.Discard(); throw; }
                 finally { try { _host.OnUploadFinished(id, saved != null ? target : null, saved); } catch { } }
-                await Json(s, 200, Words.T("OK"), $"{{\"ok\":true,\"name\":{Http.JsonString(saved ?? "")}}}");
+                await Json(s, 200, "OK", $"{{\"ok\":true,\"name\":{Http.JsonString(saved ?? "")}}}");
             }
             finally { if (reserved) Unreserve(len.Value); _slots.Release(); }
         }

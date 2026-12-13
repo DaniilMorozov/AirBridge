@@ -218,7 +218,7 @@ namespace AirBridge
         private UIElement DevicePicker(ScreenTimeBoard board)
         {
             var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
-            row.Children.Add(Chip("All devices", null));
+            row.Children.Add(Chip(Words.T("Every device together"), null));
             foreach (var (id, d) in board.Devices.OrderBy(kv => kv.Key == ScreenTimeShown.OwnId ? 0 : 1).ThenBy(kv => kv.Value.Name))
                 row.Children.Add(Chip(d.Name.Length > 0 ? d.Name : Words.T("Device"), id));
             return row;
