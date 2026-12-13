@@ -250,7 +250,7 @@ struct DisplayArrangementView: View {
     /// Thin accent line on each edge that leads somewhere (dim when the edge is off or the peer is offline).
     @ViewBuilder
     private func edgeGlow(_ edge: ScreenEdge) -> some View {
-        if let (id, p) = assignment(edge) {
+        ForEach(assignments(edge), id: \.0) { id, p in
             let bb = desktop
             let a = CGFloat(p.start), b = CGFloat(p.end)
             let lit = isOnline(id) && edgeEnabled(edge)
@@ -304,6 +304,7 @@ struct DisplayArrangementView: View {
                 if inside { hovered = item.id } else if hovered == item.id { hovered = nil }
             }
             .pointerStyle(dragging ? .grabActive : .grabIdle)
+            .overlay { if let edge { ends(item, edge) } }
             .gesture(
                 DragGesture(coordinateSpace: .named("canvas"))
                     .onChanged { dragOffsets[item.id] = $0.translation }
@@ -316,6 +317,28 @@ struct DisplayArrangementView: View {
                               : "\(item.name) is offline; its edge does nothing until it reconnects")
             .accessibilityLabel(item.name)
             .accessibilityValue(edge.map { "\($0.rawValue) edge" } ?? "not used")
+    }
+
+    /// The two ends of a tile: pull one to change how much of the edge leads there.
+    private func ends(_ item: Item, _ edge: ScreenEdge) -> some View {
+        let vertical = edge.isVertical
+        return ForEach([false, true], id: \.self) { far in
+            Color.clear
+                .contentShape(Rectangle())
+                .frame(width: vertical ? nil : 10, height: vertical ? 10 : nil)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: vertical ? (far ? .bottom : .top) : (far ? .trailing : .leading))
+                .allowsHitTesting(true)
+                .pointerStyle(vertical ? .rowResize : .columnResize)
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 1, coordinateSpace: .named("canvas")).onChanged { v in
+                        guard let p = placements[item.id] else { return }
+                        let bb = desktop
+                        let at = Double(vertical ? (v.location.y - bb.minY) / max(1, bb.height) : (v.location.x - bb.minX) / max(1, bb.width))
+                        let a = far ? p.start : min(max(0, at), p.end - 0.1), b = far ? max(min(1, at), p.start + 0.1) : p.end
+                        Layout.shared.userPlaced(item.id, edge: edge, start: a, end: b, name: item.name)
+                    }
+                )
+        }
     }
 
     private func drop(_ item: Item, at c: CGPoint) {
@@ -338,8 +361,8 @@ struct DisplayArrangementView: View {
 
     // MARK: edges
 
-    private func assignment(_ edge: ScreenEdge) -> (String, Placement)? {
-        placements.first { $0.value.edge == edge }.map { ($0.key, $0.value) }
+    private func assignments(_ edge: ScreenEdge) -> [(String, Placement)] {
+        placements.filter { $0.value.edge == edge }.sorted { $0.value.start < $1.value.start }.map { ($0.key, $0.value) }
     }
 
     private func isOnline(_ id: String) -> Bool {
@@ -381,7 +404,7 @@ struct DisplayArrangementView: View {
                     if edge != ScreenEdge.allCases.last { Divider().overlay(Color.white.opacity(0.06)) }
                 }
             }
-            Text("Each edge leads to exactly one device. An edge whose device is offline never captures.")
+            Text("Devices can share an edge: drop a second one on it, then pull a tile's end or use − and + to divide it. The part of a device that is offline does nothing.")
                 .font(.caption)
                 .foregroundStyle(Tok.mutedFg)
                 .fixedSize(horizontal: false, vertical: true)
@@ -389,81 +412,68 @@ struct DisplayArrangementView: View {
     }
 
     private func edgeRow(_ edge: ScreenEdge) -> some View {
-        let a = assignment(edge)
-        let online = a.map { isOnline($0.0) } ?? false
+        let here = assignments(edge)
         let enabled = edgeEnabled(edge)
-        let onlineItems = items.filter(\.online)
-        return HStack(spacing: Tok.sm) {
-            Image(systemName: Self.symbol(edge))
-                .foregroundStyle(a != nil && online && enabled ? Tok.accent : Tok.mutedFg)
-                .frame(width: 18)
-            VStack(alignment: .leading, spacing: 1) {
+        let more = items.filter { i in i.online && !here.contains { $0.0 == i.id } }
+        return VStack(alignment: .leading, spacing: Tok.xs) {
+            HStack(spacing: Tok.sm) {
+                Image(systemName: Self.symbol(edge))
+                    .foregroundStyle(enabled && here.contains { isOnline($0.0) } ? Tok.accent : Tok.mutedFg)
+                    .frame(width: 18)
                 Text("\(edge.rawValue.capitalized) edge").font(.callout.weight(.medium))
-                if let (_, p) = a {
-                    HStack(spacing: Tok.xs) {
-                        Text("→ \(p.name.isEmpty ? "Device" : p.name)").lineLimit(1)
-                        Text(online ? "· \(spanLabel(p))" : "· offline")
-                            .foregroundStyle(online ? Tok.mutedFg : Tok.destructive)
+                if here.isEmpty { Text("Not assigned").font(.caption).foregroundStyle(Tok.mutedFg) }
+                Spacer(minLength: Tok.sm)
+                if !more.isEmpty {
+                    Menu {
+                        ForEach(more) { item in
+                            Button(item.name) { Layout.shared.userPlaced(item.id, edge: edge, start: 0.5, end: 1, name: item.name) }
+                        }
+                    } label: {
+                        Image(systemName: "plus.circle")
                     }
-                    .font(.caption)
-                    .foregroundStyle(online ? Tok.fg : Tok.mutedFg)
-                    .help(online ? "Crossing here controls \(p.name)" : "\(p.name) is offline, so this edge does nothing")
-                } else {
-                    Text("Not assigned").font(.caption).foregroundStyle(Tok.mutedFg)
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .pointerStyle(.link)
+                    .help(here.isEmpty ? "Put a device on this edge" : "Share this edge with another device")
                 }
+                Toggle("", isOn: edgeBinding(edge))
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .labelsHidden()
+                    .help(enabled ? "Crossing on this edge is on" : "Crossing on this edge is off")
+                    .accessibilityLabel("\(edge.rawValue.capitalized) edge crossing")
             }
-            Spacer(minLength: Tok.sm)
-            if let (id, p) = a {
-                Menu {
-                    ForEach([1, 2, 3, 4], id: \.self) { q in
-                        Button("\(q * 25)% of the edge") { setSpan(id, p, quarters: q) }
-                    }
-                    Divider()
-                    Button("Stop using this edge", role: .destructive) {
-                        Layout.shared.userPlaced(id, edge: nil, start: p.start, end: p.end, name: p.name)
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .pointerStyle(.link)
-                .help("Span and assignment")
-            } else if !onlineItems.isEmpty {
-                Menu {
-                    ForEach(onlineItems) { item in
-                        Button(item.name) { Layout.shared.userPlaced(item.id, edge: edge, start: 0, end: 1, name: item.name) }
-                    }
-                } label: {
-                    Image(systemName: "plus.circle")
-                }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .pointerStyle(.link)
-                .help("Assign a device to this edge")
-            }
-            Toggle("", isOn: edgeBinding(edge))
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-                .labelsHidden()
-                .help(enabled ? "Crossing on this edge is on" : "Crossing on this edge is off")
-                .accessibilityLabel("\(edge.rawValue.capitalized) edge crossing")
+            ForEach(here, id: \.0) { id, p in deviceRow(id, p) }
         }
-        .frame(minHeight: 34)
+        .frame(minHeight: 30)
     }
 
-    private func spanLabel(_ p: Placement) -> String {
+    /// A device on an edge and how much of the edge it has.
+    private func deviceRow(_ id: String, _ p: Placement) -> some View {
+        let online = isOnline(id), name = p.name.isEmpty ? "Device" : p.name
         let pct = Int(((p.end - p.start) * 100).rounded())
-        return pct >= 99 ? "full edge" : "\(pct)% of edge"
-    }
-
-    private func setSpan(_ id: String, _ p: Placement, quarters: Int) {
-        let len = Double(quarters) / 4
-        let mid = (p.start + p.end) / 2
-        let start = min(max(0, mid - len / 2), 1 - len)
-        Layout.shared.userPlaced(id, edge: p.edge, start: start, end: start + len, name: p.name)
+        return HStack(spacing: Tok.xs) {
+            Text(name).lineLimit(1).foregroundStyle(online ? Tok.fg : Tok.mutedFg)
+            if !online { Text("· offline").foregroundStyle(Tok.mutedFg) }
+            Spacer(minLength: Tok.sm)
+            Button { Layout.shared.resize(id, to: Double(max(10, (pct - 1) / 5 * 5)) / 100) } label: { Image(systemName: "minus").frame(width: 20, height: 18).contentShape(Rectangle()) }
+                .disabled(pct <= 10)
+                .help("Less of the edge")
+                .accessibilityLabel("\(name): less of the edge")
+            Text("\(pct)%").monospacedDigit().frame(width: 36)
+                .help("How much of the edge leads to \(name)")
+            Button { Layout.shared.resize(id, to: Double(min(100, pct / 5 * 5 + 5)) / 100) } label: { Image(systemName: "plus").frame(width: 20, height: 18).contentShape(Rectangle()) }
+                .disabled(pct >= 100)
+                .help("More of the edge")
+                .accessibilityLabel("\(name): more of the edge")
+            Button { Layout.shared.userPlaced(id, edge: nil, start: p.start, end: p.end, name: p.name) } label: { Image(systemName: "xmark").frame(width: 20, height: 18).contentShape(Rectangle()) }
+                .help("Take \(name) off this edge")
+                .accessibilityLabel("Take \(name) off this edge")
+        }
+        .buttonStyle(.plain)
+        .font(.caption)
+        .padding(.leading, 26)
     }
 
     // MARK: crossing settings

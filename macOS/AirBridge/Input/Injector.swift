@@ -129,7 +129,7 @@ nonisolated final class Injector: @unchecked Sendable {
             let edge = (m["edge"] as? String).flatMap(ScreenEdge.init(rawValue:)) ?? .left
             doors.entered(peer, edge, from: m["from"] as? String, again: Msg.bool(m["again"]) ?? false)
             resetPush()
-            enter(peer, edge, Msg.num(m["rel"]) ?? 0.5)
+            enter(peer, edge, Msg.num(m["rel"]) ?? 0.5, from: m["from"] as? String)
             // §8.1: the cursor is up and input can be injected (a controller gives up after 600 ms without this).
             PeerBus.shared.send(to: peer, ["t": "ctl_ack"])
             return
@@ -142,6 +142,24 @@ nonisolated final class Injector: @unchecked Sendable {
             dragMessage(peer, t, m)
             return
         case "ptr_move", "ptr_scroll", "ptr_btn", "ptr_click", "ptr_abs", "key", "action":
+            if let holder = m["for"] as? String {
+                // §8.6 "Any keyboard": typed on the computer the pointer came through.
+                guard let g = guest, g.peer == peer, holder == g.holder, lease?.peer == holder else {
+                    PeerBus.shared.send(to: peer, ["t": "kb_here", "on": false])
+                    return
+                }
+                if t == "key" {
+                    key(peer, hid: Msg.int(m["hid"]) ?? 0, down: Msg.bool(m["down"]) ?? true, mods: Msg.int(m["mods"]),
+                        rep: Msg.bool(m["rep"]) ?? false, text: m["text"] as? String)
+                } else if t == "action", let name = m["name"] as? String { action(name, from: self.name(peer)) }
+                return
+            }
+            if let g = guest, peer == g.holder, t.hasPrefix("ptr_") {
+                // The hand is back at this pointer after a pause: so is the keyboard next to it.
+                let now = CFAbsoluteTimeGetCurrent()
+                if now - pointerAt > 1.5 { PeerBus.shared.send(to: g.peer, ["t": "kb_here", "on": true, "for": g.holder]) }
+                pointerAt = now
+            }
             guard admit(peer) else {
                 if t != "ptr_move" && t != "ptr_abs" && t != "ptr_scroll" {
                     InputLog.shared.log("DROPPED \(t)\((m["name"] as? String).map { " " + $0 } ?? "") from \(self.name(peer)): " +
@@ -222,12 +240,29 @@ nonisolated final class Injector: @unchecked Sendable {
 
     private func name(_ peer: String) -> String { names[peer] ?? "another device" }
 
+    /// The computer whose keyboard also types here while `holder`'s pointer is here (§8.6 "Any keyboard").
+    private var guest: (peer: String, holder: String)?
+    private var pointerAt: CFAbsoluteTime = 0
+
+    private func welcomeKeyboard(through: String?, holder: String) {
+        if let g = guest, g.peer != through {
+            release(g.peer)
+            PeerBus.shared.send(to: g.peer, ["t": "kb_here", "on": false])
+        }
+        guest = nil
+        guard let through, through != holder, PeerBus.shared.peers().contains(where: { $0.id == through && $0.caps.contains("kb_guest") }) else { return }
+        guest = (through, holder)
+        pointerAt = CFAbsoluteTimeGetCurrent()
+        PeerBus.shared.send(to: through, ["t": "kb_here", "on": true, "for": holder])
+    }
+
     private func setLease(_ l: Lease?) {
         let before = lease?.peer
         if let b = before, b != l?.peer || l?.edge == nil { apply(ghost.leave(b)) }
         let wasImplicit = lease?.edge == nil
         lease = l
         ControlGate.shared.controlledBy = l?.peer
+        if guest != nil, l?.peer != guest?.holder { welcomeKeyboard(through: nil, holder: "") }
         if before != l?.peer || wasImplicit != (l?.edge == nil) {
             ControlStatus.shared.setControlledBy(l.map { name($0.peer) }, implicit: l?.edge == nil)
         }
@@ -323,7 +358,7 @@ nonisolated final class Injector: @unchecked Sendable {
         return CGEventFlags(rawValue: raw)
     }
 
-    private func enter(_ peer: String, _ edge: ScreenEdge, _ rel: Double) {
+    private func enter(_ peer: String, _ edge: ScreenEdge, _ rel: Double, from: String?) {
         if let old = lease, old.peer != peer {
             // §8.1/§8.6: a person pushing a cursor in always wins.
             if let oldEdge = old.edge {
@@ -341,6 +376,7 @@ nonisolated final class Injector: @unchecked Sendable {
         }
         release(peer)
         setLease(Lease(peer: peer, edge: edge, last: CFAbsoluteTimeGetCurrent()))
+        welcomeKeyboard(through: from, holder: peer)
         let g = geometry()
         let along = g.span(edge, max(0, min(1, rel)), 0).0
         let p = g.edgePoint(edge, along: along, inset: 1)
@@ -382,8 +418,10 @@ nonisolated final class Injector: @unchecked Sendable {
     }
 
     /// The connected device this Mac's arrangement has on an edge (its controller counts too), if crossing there is on.
-    private func placed(on edge: ScreenEdge, controller: String, _ cfg: CaptureSettings, _ ready: [PeerInfo]) -> String? {
-        guard cfg.enabled(edge), let (id, _) = Layout.shared.assignment(for: edge) else { return nil }
+    private func placed(on edge: ScreenEdge, at rel: Double, controller: String, _ cfg: CaptureSettings, _ ready: [PeerInfo]) -> String? {
+        // Alone it has the whole edge for a pointer that is passing on; sharing it, everyone has their part.
+        func off(_ p: Placement) -> Double { max(0, max(p.start - rel, rel - p.end)) }
+        guard cfg.enabled(edge), let id = Layout.shared.assignments(for: edge).min(by: { off($0.placement) < off($1.placement) })?.id else { return nil }
         return id == controller || ready.contains { $0.id == id && $0.caps.contains("ctl_target") } ? id : nil
     }
 
@@ -391,7 +429,8 @@ nonisolated final class Injector: @unchecked Sendable {
     /// device after the same deliberate push as from this Mac's own trackpad. True = it is gone.
     private func exits(_ peer: String, _ edge: ScreenEdge, _ p: CGPoint, _ c: CGPoint, _ g: DisplayGeometry) -> Bool {
         let cfg = CaptureSettings.load(), ready = PeerBus.shared.peers()
-        let way = doors.at(edge, placed: placed(on: edge, controller: peer, cfg, ready))
+        let along = g.fraction(edge, edge.isVertical ? c.y : c.x)
+        let way = doors.at(edge, placed: placed(on: edge, at: along, controller: peer, cfg, ready), shared: Layout.shared.assignments(for: edge).map(\.id))
         let atOnce: Bool, to: String?
         switch way {
         case .none: return false
@@ -419,7 +458,7 @@ nonisolated final class Injector: @unchecked Sendable {
             case .cross: pushEdge = nil; DispatchQueue.main.async { EdgeIndicator.shared.flash(rect: bar) }
             }
         }
-        var rel = g.fraction(edge, edge.isVertical ? c.y : c.x)
+        var rel = along
         var leave: [String: Any] = ["t": "ctl_leave", "edge": edge.rawValue]
         if let to {
             if let pl = Layout.shared.placement(for: to), pl.edge == edge { rel = max(0, min(1, (rel - pl.start) / max(0.05, pl.end - pl.start))) }

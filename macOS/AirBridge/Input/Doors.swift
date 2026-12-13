@@ -26,9 +26,10 @@ nonisolated struct Doors: Sendable {
     }
 
     /// `placed`: the device this Mac's arrangement has on that edge (connected ones only).
-    func at(_ edge: ScreenEdge, placed: String?) -> Way {
+    /// `shared`: everyone on that edge; where another device shares it with the one the pointer came from, its part leads to it.
+    func at(_ edge: ScreenEdge, placed: String?, shared: [String] = []) -> Way {
         guard let controller else { return .none }
-        if let door = doors[edge] {
+        if let door = doors[edge], placed == nil || placed == (door ?? controller) || !shared.contains(door ?? controller) {
             if let to = door { return .pass(to: to, atOnce: edge == entry) }
             return .home(atOnce: edge == entry)
         }

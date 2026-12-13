@@ -57,6 +57,9 @@ nonisolated final class InputInterceptor: @unchecked Sendable {
             let edge = (msg["edge"] as? String).flatMap(ScreenEdge.init(rawValue:))
             Controller.shared.perform { Controller.shared.remoteLeave(peer: peer, rel: rel, reason: reason, to: to, edge: edge, home: home) }
             Injector.shared.submit(peer, msg)
+        case "kb_here": // §8.6 "Any keyboard"
+            let on = Msg.bool(msg["on"]) ?? false, holder = msg["for"] as? String
+            Controller.shared.perform { Controller.shared.keyboardHere(peer: peer, holder: on ? holder : nil) }
         case "ctl_ack":
             Controller.shared.perform { Controller.shared.remoteAck(peer: peer) }
         case "ctl_enter":
@@ -66,6 +69,7 @@ nonisolated final class InputInterceptor: @unchecked Sendable {
             // §8.1: the user moved this Mac in the other computer's arrangement; keep ours the other way round.
             guard let edge = (msg["edge"] as? String).flatMap(ScreenEdge.init(rawValue:)),
                   let who = PeerBus.shared.peers().first(where: { $0.id == peer }) else { return }
+            if msg["start"] == nil, Layout.shared.placement(for: peer)?.edge == edge { return }
             Layout.shared.set(peer, edge: edge, start: Msg.num(msg["start"]) ?? 0.25, end: Msg.num(msg["end"]) ?? 0.75, name: who.name)
         case "ctl_busy":
             let holder = msg["holder"] as? String ?? ""

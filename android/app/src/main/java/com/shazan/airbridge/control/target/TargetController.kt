@@ -28,12 +28,14 @@ class TargetController(internal val service: AccessibilityService) {
     companion object {
         private const val TAG = "AirBridgeTarget"
         const val GAIN = 1.6f // owner-tuned feel
+        const val CAP_KEYBOARDS = "kb_guest"
         private const val LEAVE_PX = 20f
         private const val HOLD_START_MS = 150L // finger goes down for real after this (long-press ≈ 550 ms)
         private const val SEGMENT_MS = 12L
         private const val DIRECT_IDLE_HIDE_MS = 10_000L
         private const val DOUBLE_TAP_WINDOW_MS = 500L
-        private const val FLICK_MS = 80L
+        /** dp of finger per point of two-finger scrolling. */
+        private const val SCROLL_GAIN = 0.95f
         private const val SILENCE_CHECK_MS = 2_000L
         /** After a hand-back the cursor keeps following in-flight moves while it fades. */
         private const val FADE_FOLLOW_MS = 160L
@@ -64,10 +66,6 @@ class TargetController(internal val service: AccessibilityService) {
     private var lastTapAt = 0L
     private var lastTapX = 0f
     private var lastTapY = 0f
-
-    private var pendScrollX = 0f
-    private var pendScrollY = 0f
-    private var flicking = false
 
     private val idleHide = Runnable { if (controllerId == null) cursor.fadeOut() }
 
@@ -121,6 +119,7 @@ class TargetController(internal val service: AccessibilityService) {
         releaseAll()
         cursor.detach()
         main.removeCallbacksAndMessages(null)
+        finger.forget()
         if (screenOffRegistered) {
             try { service.unregisterReceiver(screenOff) } catch (_: Throwable) {}
             screenOffRegistered = false
@@ -165,7 +164,8 @@ class TargetController(internal val service: AccessibilityService) {
 
     fun onPeers(peers: List<PeerInfo>) {
         main.post {
-            for (p in peers) peerNames[p.id] = p.name
+            for (p in peers) { peerNames[p.id] = p.name; peerPlatforms[p.id] = p.platform }
+            if (guest != null && peers.none { it.id == guest }) { guest = null; guestFor = null }
             val h = lease.holder
             // Explicit or implicit holder: its cursor must not outlive its session (§8.6 "No stray state").
             if (h != null && peers.none { it.id == h }) dropHolder(h)
@@ -203,6 +203,7 @@ class TargetController(internal val service: AccessibilityService) {
                 }
                 Log.i(TAG, "ctl_enter from $peerId -> ${reply.optString("t")} ${reply.optString("reason")}".trimEnd())
                 PeerBus.send(peerId, reply)
+                if (reply.optString("t") == TargetAck.ACK) welcomeKeyboard(msg.optString("from"), peerId)
                 return
             }
             "ctl_leave" -> {
@@ -216,6 +217,12 @@ class TargetController(internal val service: AccessibilityService) {
             }
             // §8.8: only from the explicit (ctl_enter) holder; never lease input themselves.
             "drag_carry", "drag_drop", "drag_cancel" -> { onDrag(peerId, type, msg); return }
+        }
+        // §8.6 "Any keyboard": the computer the pointer came through types here on behalf of whoever holds the lease.
+        if (msg.has("for") && (type == "key" || type == "action")) {
+            if (peerId == guest && msg.optString("for") == lease.holder) keyOrAction(peerId, type, msg)
+            else PeerBus.send(peerId, JSONObject().put("t", "kb_here").put("on", false))
+            return
         }
         // ptr_* / key / action: lease rules (§8.6).
         when (val d = lease.onInput(peerId, SystemClock.uptimeMillis())) {
@@ -237,19 +244,54 @@ class TargetController(internal val service: AccessibilityService) {
                 scheduleSilenceCheck()
             }
         }
+        if (peerId == guestFor && type.startsWith("ptr_")) {
+            // The hand is back at this pointer after a pause: so is the keyboard next to it, if it was used there meanwhile.
+            val t = SystemClock.uptimeMillis()
+            if (t - pointerAt > 1_500) guest?.let { tellGuest(it, true) }
+            pointerAt = t
+        }
         when (type) {
             "ptr_abs" -> absolute(peerId, num(msg, "x", 0.5f), num(msg, "y", 0.5f))
             "ptr_move" -> move(peerId, num(msg, "dx"), num(msg, "dy"))
-            "ptr_scroll" -> scroll(peerId, num(msg, "dx"), num(msg, "dy"), msg.optBoolean("px", false))
+            "ptr_scroll" -> scroll(peerId, num(msg, "dx"), num(msg, "dy"), msg.optBoolean("px", false), msg.optString("ph"))
             "ptr_btn" -> button(peerId, msg.optInt("b", 0), msg.optBoolean("down", false))
             "ptr_click" -> click(peerId, msg.optInt("b", 0), msg.optInt("n", 1))
+            else -> keyOrAction(peerId, type, msg)
+        }
+    }
+
+    private fun keyOrAction(peerId: String, type: String, msg: JSONObject) {
+        when (type) {
             "key" -> keys.onKey(
                 msg.optInt("hid", 0), msg.optBoolean("down", false), msg.optInt("mods", 0),
                 msg.optBoolean("rep", false), msg.optString("text", "").ifEmpty { null },
-                msg.optBoolean("mirror", false),
+                msg.optBoolean("mirror", false), pc = peerPlatforms[peerId].let { it == "windows" || it == "linux" },
             )
             "action" -> actions.perform(msg.optString("name"))
         }
+    }
+
+    // ---------------------------------------------------------------- any keyboard (§8.6)
+
+    /** The computer whose keyboard also types here while [guestFor]'s pointer is here. */
+    private var guest: String? = null
+    private var guestFor: String? = null
+    private var pointerAt = 0L
+    private val peerPlatforms = HashMap<String, String>()
+
+    /** [holder]'s pointer came here through [through]: a keyboard there now types here too. */
+    private fun welcomeKeyboard(through: String, holder: String) {
+        guest?.let { if (it != through) tellGuest(it, false) }
+        guest = null; guestFor = null
+        if (through.isEmpty() || through == holder || PeerBus.peers().none { it.id == through && CAP_KEYBOARDS in it.caps }) return
+        guest = through; guestFor = holder
+        pointerAt = SystemClock.uptimeMillis()
+        tellGuest(through, true)
+    }
+
+    private fun tellGuest(id: String, on: Boolean) {
+        Log.i(TAG, "keyboard of $id ${if (on) "types here for $guestFor" else "is back home"}")
+        PeerBus.send(id, JSONObject().put("t", "kb_here").put("on", on).apply { if (on) put("for", guestFor) })
     }
 
     // ---------------------------------------------------------------- carried drag (§8.8)
@@ -327,6 +369,7 @@ class TargetController(internal val service: AccessibilityService) {
      */
     private fun syncLeaseBubble() {
         val h = lease.holder
+        if (guest != null && h != guestFor) { guest?.let { tellGuest(it, false) }; guest = null; guestFor = null }
         if (h != reportedHolder) {
             reportedHolder = h
             InputRouter.setControlledBy(h)
@@ -455,7 +498,7 @@ class TargetController(internal val service: AccessibilityService) {
         drag = null
         btnDown = false
         cursor.setPressed(false)
-        pendScrollX = 0f; pendScrollY = 0f
+        finger.stop()
         keys.releaseAll()
     }
 
@@ -528,6 +571,7 @@ class TargetController(internal val service: AccessibilityService) {
 
     private fun leftDown() {
         if (btnDown) return
+        finger.stop()
         btnDown = true
         downX = x; downY = y
         cursor.setPressed(true)
@@ -551,12 +595,12 @@ class TargetController(internal val service: AccessibilityService) {
 
     private fun startDrag() {
         main.removeCallbacks(holdStart)
-        pendScrollX = 0f; pendScrollY = 0f
         drag = DragStroke(clampX(downX), clampY(downY)).also { it.begin(); it.moveTo(x, y) }
     }
 
     private fun click(peerId: String, b: Int, n: Int) {
         touch(peerId)
+        finger.stop()
         when (b) {
             0 -> if (n <= 1) tap(x, y)
             else {
@@ -569,35 +613,44 @@ class TargetController(internal val service: AccessibilityService) {
         }
     }
 
-    private fun scroll(peerId: String, dx: Float, dy: Float, px: Boolean) {
+    private fun scroll(peerId: String, dx: Float, dy: Float, px: Boolean, phase: String) {
         touch(peerId)
         if (btnDown) return
-        // Positive dy = content moves up = finger moves up (§8.2); dx by analogy.
-        val k = if (px) GAIN else 32f * density
-        pendScrollX -= dx * k
-        pendScrollY -= dy * k
-        if (!flicking && (abs(pendScrollX) > 2f || abs(pendScrollY) > 2f)) nextFlick()
+        // Positive dy = content moves up = finger moves up (§8.2); dx by analogy. A mirror window has already worked out how
+        // far the picture under the fingers is (§8.7); through the cursor a point on the other device is about a dp here.
+        val mirrored = controllerId == null && com.shazan.airbridge.mirror.PhoneMirror.isStreamingTo(peerId)
+        val k = if (!px) 32f * density else if (mirrored) GAIN else SCROLL_GAIN * density
+        finger.feed(-dx * k, -dy * k, x, y, when {
+            !px -> ScrollFinger.Phase.NOTCH
+            phase == "move" -> ScrollFinger.Phase.MOVE
+            phase == "end" -> ScrollFinger.Phase.END
+            phase == "glide" -> ScrollFinger.Phase.GLIDE
+            else -> ScrollFinger.Phase.UNKNOWN
+        })
     }
 
-    private fun nextFlick() {
-        flicking = true
-        val sx = clampX(x).coerceIn(1f, screenW - 2f)
-        val sy = clampY(y).coerceIn(1f, screenH - 2f)
-        var ex = (sx + pendScrollX).coerceIn(1f, screenW - 2f)
-        var ey = (sy + pendScrollY).coerceIn(1f, screenH - 2f)
-        pendScrollX = 0f; pendScrollY = 0f
-        if (ex == sx && ey == sy) { ex += 0.1f; ey += 0.1f }
-        val path = Path().apply { moveTo(sx, sy); lineTo(ex, ey) }
-        val ok = dispatch(GestureDescription.StrokeDescription(path, 0, FLICK_MS), object : AccessibilityService.GestureResultCallback() {
-            override fun onCompleted(g: GestureDescription?) {
-                if (abs(pendScrollX) > 2f || abs(pendScrollY) > 2f) nextFlick() else flicking = false
-            }
-            override fun onCancelled(g: GestureDescription?) {
-                pendScrollX = 0f; pendScrollY = 0f; flicking = false
-            }
-        })
-        if (!ok) flicking = false
-    }
+    /** Two fingers on the other device are one finger here: [ScrollFinger]. */
+    private val finger = ScrollFinger(object : ScrollFinger.Pad {
+        private var stroke: GestureDescription.StrokeDescription? = null
+        override val width get() = screenW
+        override val height get() = screenH
+        override val density get() = this@TargetController.density
+        override val slop = android.view.ViewConfiguration.get(service).scaledTouchSlop.toFloat()
+        override fun now() = SystemClock.uptimeMillis()
+        override fun later(ms: Long, run: () -> Unit) { main.postDelayed(run, ms) }
+        override fun touch(x0: Float, y0: Float, x1: Float, y1: Float, ms: Long, first: Boolean, last: Boolean, done: (Boolean) -> Unit): Boolean {
+            val path = Path().apply { moveTo(x0, y0); lineTo(x1, y1) }
+            val s = try {
+                if (first) GestureDescription.StrokeDescription(path, 0, ms, !last)
+                else (stroke ?: return false).continueStroke(path, 0, ms, !last)
+            } catch (t: Throwable) { Log.w(TAG, "scroll", t); return false }
+            stroke = s
+            return dispatch(s, object : AccessibilityService.GestureResultCallback() {
+                override fun onCompleted(g: GestureDescription?) = done(true)
+                override fun onCancelled(g: GestureDescription?) = done(false)
+            })
+        }
+    })
 
     // ---------------------------------------------------------------- gestures
 
@@ -626,6 +679,7 @@ class TargetController(internal val service: AccessibilityService) {
 
     /** Directional swipe at the cursor; direction = finger movement. */
     internal fun swipe(dir: String) {
+        finger.stop()
         val sx = clampX(x); val sy = clampY(y)
         val dist = min(screenW, screenH) * 0.5f
         var ex = sx; var ey = sy
@@ -667,9 +721,10 @@ class TargetController(internal val service: AccessibilityService) {
         private var stroke: GestureDescription.StrokeDescription? = null
         private var wantX = lastX
         private var wantY = lastY
-        private var inFlight = false
+        private var queued = 0 // one piece plays, one waits: Android joins them without a gap
         private var ending = false
         private var dead = false
+        private var lifted = false
 
         fun begin() {
             val sx = lastX
@@ -677,13 +732,13 @@ class TargetController(internal val service: AccessibilityService) {
             send(GestureDescription.StrokeDescription(Path().apply { moveTo(sx, lastY); lineTo(lastX, lastY) }, 0, SEGMENT_MS, true))
         }
 
-        fun moveTo(x: Float, y: Float) { wantX = clampX(x); wantY = clampY(y); if (!inFlight) pump() }
+        fun moveTo(x: Float, y: Float) { wantX = clampX(x); wantY = clampY(y); pump() }
 
-        fun end() { ending = true; if (!inFlight) pump() }
+        fun end() { ending = true; pump() }
 
         private fun pump() {
             val prev = stroke ?: return
-            if (dead) return
+            if (dead || lifted || queued >= 2) return
             if (!ending && wantX == lastX && wantY == lastY) return
             var tx = wantX; var ty = wantY
             if (tx == lastX && ty == lastY) tx = if (lastX > 1f) lastX - 0.1f else lastX + 0.1f
@@ -695,15 +750,16 @@ class TargetController(internal val service: AccessibilityService) {
 
         private fun send(s: GestureDescription.StrokeDescription) {
             stroke = s
-            inFlight = true
+            if (!s.willContinue()) lifted = true
+            queued++
             val ok = dispatch(s, object : AccessibilityService.GestureResultCallback() {
                 override fun onCompleted(g: GestureDescription?) {
-                    inFlight = false
+                    queued--
                     if (!s.willContinue()) dead = true else pump()
                 }
-                override fun onCancelled(g: GestureDescription?) { inFlight = false; dead = true }
+                override fun onCancelled(g: GestureDescription?) { queued--; dead = true }
             })
-            if (!ok) { inFlight = false; dead = true }
+            if (!ok) { queued--; dead = true }
         }
     }
 }

@@ -178,6 +178,7 @@ namespace AirBridge.Input
             _explicit = false;
             ControlGate.Shared.ControlledBy = null;
             Release(old);
+            WelcomeKeyboard(null, "");
             WheelLines.GiveBack();
             _onLease(null, false);
         }
@@ -255,6 +256,32 @@ namespace AirBridge.Input
             Release(old);
         }
 
+        // ---------------------------------------------------------------- any keyboard (§8.6)
+
+        private string? _guest;       // the computer whose keyboard also types here…
+        private string _guestFor = ""; // …while this holder's pointer is here
+        private double _pointerAt;
+
+        /// <summary><paramref name="holder"/>'s pointer came here through <paramref name="through"/>: the keyboard there types
+        /// here too. null = that is over.</summary>
+        private void WelcomeKeyboard(string? through, string holder)
+        {
+            if (_guest != null && _guest != through) { Release(_guest); TellGuest(false); }
+            _guest = null;
+            if (string.IsNullOrEmpty(through) || through == holder || PeerDirectory.Find(through)?.Caps.Contains("kb_guest") != true) return;
+            _guest = through; _guestFor = holder; _pointerAt = Now;
+            TellGuest(true);
+        }
+
+        private void TellGuest(bool on)
+        {
+            if (_guest == null) return;
+            var m = Msg.Of("kb_here");
+            m["on"] = on;
+            if (on) m["for"] = _guestFor;
+            Send(_guest, m);
+        }
+
         private double CurrentRel(Edge e)
         {
             var u = _union;
@@ -299,7 +326,19 @@ namespace AirBridge.Input
                 case "ptr_click":
                 case "key":
                 case "action":
+                    if (Msg.Str(m, "for") is { } holder)
+                    {
+                        if (peer == _guest && holder == _controller) { if (t == "key") Key(peer, m); else if (t == "action") DoAction(Msg.Str(m, "name")); }
+                        else { var off = Msg.Of("kb_here"); off["on"] = false; Send(peer, off); }
+                        return;
+                    }
                     if (!Admit(peer)) return;
+                    if (_guest != null && peer == _guestFor && t!.StartsWith("ptr_"))
+                    {
+                        // The hand is back at this pointer after a pause: so is the keyboard next to it.
+                        if (Now - _pointerAt > 1500) TellGuest(true);
+                        _pointerAt = Now;
+                    }
                     break;
                 default:
                     return;
@@ -414,6 +453,7 @@ namespace AirBridge.Input
             _doors.Entered(peer, _entryEdge, Msg.Str(m, "from"), Msg.Bool(m, "again") == true);
             ResetPush();
             SetLease(peer, isExplicit: true);
+            WelcomeKeyboard(Msg.Str(m, "from"), peer);
             double rel = Math.Clamp(Msg.Num(m, "rel") ?? 0.5, 0, 1);
 
             bool vertical = _entryEdge.IsVertical();
@@ -501,13 +541,15 @@ namespace AirBridge.Input
         }
 
         /// <summary>The connected device this PC's arrangement has on an edge (its controller counts too), if crossing there is on.</summary>
-        private string? PlacedOn(Edge e)
+        private string? PlacedOn(Edge e, double rel)
         {
             if (!_settings.EdgeCaptureEnabled(e)) return null;
-            string wire = e.ToWire();
-            foreach (var (id, p) in _placements)
-                if (p.Edge == wire && (id == _controller || PeerDirectory.Find(id)?.Caps.Contains("ctl_target") == true)) return id;
-            return null;
+            var here = _placements.Where(kv => kv.Value.Edge == e.ToWire()).ToList();
+            if (here.Count == 0) return null;
+            // Alone it has the whole edge for a pointer that is passing on; sharing it, everyone has their part.
+            string id = here.Count == 1 ? here[0].Key
+                : here.OrderBy(kv => Math.Max(0, Math.Max(kv.Value.Offset - rel, rel - kv.Value.Offset - kv.Value.Size))).First().Key;
+            return id == _controller || PeerDirectory.Find(id)?.Caps.Contains("ctl_target") == true ? id : null;
         }
 
         /// <summary>
@@ -517,7 +559,7 @@ namespace AirBridge.Input
         /// </summary>
         private bool Exits(string peer, Edge e, double rel, MonitorInfo cur, double nx, double ny)
         {
-            var exit = _doors.At(e, PlacedOn(e));
+            var exit = _doors.At(e, PlacedOn(e, rel), _placements.Where(kv => kv.Value.Edge == e.ToWire()).Select(kv => kv.Key).ToList());
             if (exit.Way == Doors.Way.None) return false;
             // Dragging something (a selection, a window, a snip) to the edge is never a way out.
             if (_held.TryGetValue(peer, out var held) && held.Buttons.Any(b => b)) return false;

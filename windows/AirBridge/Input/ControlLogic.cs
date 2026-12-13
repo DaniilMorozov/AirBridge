@@ -81,37 +81,124 @@ namespace AirBridge.Input
         }
 
         /// <param name="placed">The device this PC's arrangement has on that edge (connected ones only), or null.</param>
-        public Exit At(Edge edge, string? placed)
+        /// <param name="shared">Everyone on that edge: where another device shares it with the one the pointer came from, its part
+        /// leads to it.</param>
+        public Exit At(Edge edge, string? placed, ICollection<string>? shared = null)
         {
             if (_controller == null) return default;
-            if (_doors.TryGetValue(edge, out var d)) return d.Length == 0 ? new(Way.Home, null, edge == Entry) : new(Way.Pass, d, edge == Entry);
+            if (_doors.TryGetValue(edge, out var d) && (placed == null || shared == null || placed == (d.Length == 0 ? _controller : d) || !shared.Contains(d.Length == 0 ? _controller : d))) return d.Length == 0 ? new(Way.Home, null, edge == Entry) : new(Way.Pass, d, edge == Entry);
             if (placed == null) return default;
             return placed == _controller ? new(Way.Home, null, false) : new(Way.Pass, placed, false);
         }
     }
 
-    /// <summary>Putting a device on an edge (§8.1: one device per edge). Whatever was there changes places with it; it never disappears.</summary>
+    /// <summary>
+    /// Putting a device on an edge (§8.1 "Sharing an edge"). A device that joins others there shares the edge with them in equal
+    /// parts; making one longer or shorter moves the border to the next one; nobody ever disappears or overlaps.
+    /// The same rules on the Mac (Layout.place) and Linux (Layout::set).
+    /// </summary>
     public static class Arrange
     {
+        public const double Min = 0.1;
+        private const double Touch = 0.011;
+        private static bool Near(double a, double b) => Math.Abs(a - b) < Touch;
+        private static double Mid(PeerPlacement p) => p.Offset + p.Size / 2;
+        private static double End(PeerPlacement p) => p.Offset + p.Size;
+        private static void Span(PeerPlacement p, double a, double b) { p.Offset = a; p.Size = b - a; }
+
         /// <returns>The ids whose place changed, the moved one first.</returns>
         public static List<string> Place(IDictionary<string, PeerPlacement> map, string id, Edge? edge, double offset, double size)
         {
             if (!map.TryGetValue(id, out var p)) map[id] = p = new PeerPlacement();
             string? was = p.Edge, now = edge?.ToWire();
-            p.Edge = now;
-            p.Offset = offset;
-            p.Size = size;
+            double wasA = p.Offset, wasB = End(p);
+            size = Math.Clamp(size, Min, 1);
+            offset = Math.Clamp(offset, 0, 1 - size);
             var moved = new List<string> { id };
-            if (edge is not Edge e) return moved;
-            foreach (var (other, o) in map)
+            List<KeyValuePair<string, PeerPlacement>> On(string e) =>
+                map.Where(kv => kv.Key != id && kv.Value.Edge == e).OrderBy(kv => Mid(kv.Value)).ThenBy(kv => kv.Key, StringComparer.Ordinal).ToList();
+
+            if (was != null && was != now)
             {
-                if (other == id || o.Edge != now) continue;
-                var taken = new HashSet<string?>(map.Where(kv => kv.Key != other).Select(kv => kv.Value.Edge));
-                string? free = new[] { was, e.Opposite().ToWire(), "right", "left", "top", "bottom" }.FirstOrDefault(x => x != null && !taken.Contains(x));
-                o.Edge = free;
-                moved.Add(other);
+                // The one next to the gap it leaves takes it.
+                var left = On(was);
+                var up = left.FirstOrDefault(kv => Near(End(kv.Value), wasA)); var down = left.FirstOrDefault(kv => Near(kv.Value.Offset, wasB));
+                if (up.Value != null) { Span(up.Value, up.Value.Offset, wasB); moved.Add(up.Key); }
+                else if (down.Value != null) { Span(down.Value, wasA, End(down.Value)); moved.Add(down.Key); }
+            }
+            p.Edge = now; p.Offset = offset; p.Size = size;
+            if (now == null) return moved;
+            var others = On(now);
+            if (others.Count == 0) return moved;
+
+            if (was != now)
+            {
+                Parts(others.Append(new(id, p)).OrderBy(kv => Mid(kv.Value)).ThenBy(kv => kv.Key == id ? 1 : 0).ToList(), equal: true);
+                moved.AddRange(others.Select(kv => kv.Key));
+                return moved;
+            }
+            double wasMid = (wasA + wasB) / 2, mid = offset + size / 2;
+            var before = others.Where(kv => Mid(kv.Value) < wasMid).ToList(); var after = others.Where(kv => Mid(kv.Value) >= wasMid).ToList();
+            if (Math.Abs(size - (wasB - wasA)) < 0.005)
+            {
+                // Moved along the edge: past the middle of another one they change places, otherwise it stops at it.
+                if (before.Any(kv => Mid(kv.Value) >= mid) || after.Any(kv => Mid(kv.Value) <= mid))
+                {
+                    Parts(others.Append(new(id, p)).OrderBy(kv => kv.Key == id ? mid : Mid(kv.Value)).ThenBy(kv => kv.Key == id ? (mid > wasMid ? 1 : 0) : 0.5).ToList(), equal: false);
+                    moved.AddRange(others.Select(kv => kv.Key));
+                    return moved;
+                }
+                double lo = before.Count > 0 ? End(before[^1].Value) : 0, hi = after.Count > 0 ? after[0].Value.Offset : 1;
+                p.Offset = Math.Clamp(offset, lo, Math.Max(lo, hi - size));
+                return moved;
+            }
+            // Made longer or shorter: the border moves, and the next one with it.
+            double a = Math.Max(offset, before.Count * Min), b = Math.Min(offset + size, 1 - after.Count * Min);
+            if (b - a < Min) { if (before.Count > 0) a = b - Min; else b = a + Min; }
+            Span(p, a, b);
+            double at = b, old = wasB;
+            foreach (var (key, o) in after)
+            {
+                double s0 = o.Offset, e0 = End(o);
+                if (!Near(s0, old) && s0 >= at) break;
+                double e1 = Math.Max(e0, at + Min);
+                Span(o, at, e1); moved.Add(key);
+                if (Near(e1, e0)) break;
+                at = e1; old = e0;
+            }
+            at = a; old = wasA;
+            foreach (var (key, o) in Enumerable.Reverse(before))
+            {
+                double s0 = o.Offset, e0 = End(o);
+                if (!Near(e0, old) && e0 <= at) break;
+                double s1 = Math.Min(s0, at - Min);
+                Span(o, s1, at); moved.Add(key);
+                if (Near(s1, s0)) break;
+                at = s1; old = s0;
             }
             return moved;
+        }
+
+        private static void Parts(List<KeyValuePair<string, PeerPlacement>> row, bool equal)
+        {
+            double all = row.Sum(kv => kv.Value.Size), at = 0;
+            foreach (var (_, o) in row)
+            {
+                double part = equal ? 1.0 / row.Count : all > 1 ? o.Size / all : o.Size;
+                Span(o, at, Math.Min(1, at + part));
+                at += part;
+            }
+        }
+
+        /// <summary>How much of its edge a device gets: from the end it already holds on to, or around its middle when it is alone.</summary>
+        public static (double Offset, double Size) Sized(IDictionary<string, PeerPlacement> map, string id, double size)
+        {
+            var p = map[id];
+            size = Math.Clamp(size, Min, 1);
+            var others = map.Where(kv => kv.Key != id && kv.Value.Edge == p.Edge).ToList();
+            if (others.Any(kv => Mid(kv.Value) > Mid(p))) return (p.Offset, Math.Min(size, 1 - p.Offset));
+            if (others.Count > 0) { size = Math.Min(size, End(p)); return (End(p) - size, size); }
+            return (Math.Clamp(Mid(p) - size / 2, 0, 1 - size), size);
         }
     }
 

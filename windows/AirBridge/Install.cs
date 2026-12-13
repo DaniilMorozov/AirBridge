@@ -216,6 +216,7 @@ namespace AirBridge
             foreach (string l in new[] { StartMenuLink, DesktopLink }) { try { File.Delete(l); } catch { } }
             try { Registry.CurrentUser.DeleteSubKeyTree(UninstallKey, throwOnMissingSubKey: false); } catch { }
             try { ShellIntegration.Unregister(); } catch { }
+            try { Phone.PhoneToasts.Unregister(); } catch { }
             // The folder holds this very exe: a short-lived cmd removes it once this process has exited.
             Process.Start(new ProcessStartInfo("cmd.exe", $"/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"{Dir}\"")
             {

@@ -12,6 +12,8 @@ namespace AirBridge
         private sealed class Stored
         {
             public bool Glass { get; set; } = true;
+            /// <summary>Space in Explorer shows the selected file (Preview/QuickPreview.cs).</summary>
+            public bool SpacePreview { get; set; } = true;
             /// <summary>The first-run setup (SetupWindow) has been shown once.</summary>
             public bool SetupShown { get; set; }
             /// <summary>Full screen on another computer's screen takes the whole keyboard (Windows key, Alt+Tab).</summary>
@@ -52,6 +54,12 @@ namespace AirBridge
         {
             get { lock (Gate) return Load().Glass; }
             set { lock (Gate) { Load().Glass = value; Save(); } }
+        }
+
+        public static bool SpacePreview
+        {
+            get { lock (Gate) return Load().SpacePreview; }
+            set { lock (Gate) { Load().SpacePreview = value; Save(); } }
         }
 
         public static bool SetupShown

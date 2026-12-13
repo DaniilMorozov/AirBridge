@@ -12,7 +12,7 @@ namespace AirBridge.Net
     public static class Protocol
     {
         public const int Version = 2;
-        public const string AppVersion = "3.4.0";
+        public static readonly string AppVersion = typeof(Protocol).Assembly.GetName().Version?.ToString(3) ?? "0"; // <Version> in AirBridge.csproj
         public const string Platform = "windows";
         public const string ServiceType = "_airbridge._tcp";
         public const string Path = "/v2";
@@ -35,7 +35,7 @@ namespace AirBridge.Net
 
         private static string[] BuildCaps()
         {
-            var c = new List<string> { "clip", "xfer", "ctl_source", "ctl_target", "ctl_pass", "drag_files" };
+            var c = new List<string> { "clip", "xfer", "ctl_source", "ctl_target", "ctl_pass", "kb_guest", "drag_files" };
             if (Input.PhoneMirrorHub.Available) { c.Add("mirror_sink"); c.Add("mirror_cursor"); } // §8.7: shows a computer's cursor shape
             c.AddRange(new[] { "notif_sink", "call_sink", "call_ring", Phone.PhoneCaps.RingPick, "battery_sink", "clip_media" });
             // §15: shows every device's screen time (the Screen Time page), and answers screen_time_request at once.

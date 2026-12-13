@@ -247,6 +247,13 @@
             <StackPanel x:Name="SettingsGeneral">
                 <Grid Margin="1,0,0,14">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel><TextBlock Style="{StaticResource AB.Text}" Text="Tips and shortcuts"/>
+                        <TextBlock Style="{StaticResource AB.Text.Caption}" Text="What AirBridge can do, and the keys for it"/></StackPanel>
+                    <Button Grid.Column="1" Content="Open" Style="{StaticResource AB.Button.Secondary}" MinHeight="30" Padding="12,0" VerticalAlignment="Center"
+                            Click="OpenGuide_Click" AutomationProperties.Name="Tips and shortcuts"/>
+                </Grid>
+                <Grid Margin="1,0,0,14">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel><TextBlock Style="{StaticResource AB.Text}" Text="Set up AirBridge"/>
                         <TextBlock Style="{StaticResource AB.Text.Caption}" Text="Firewall, start with Windows, notifications and pairing, step by step"/></StackPanel>
                     <Button Grid.Column="1" Content="Open" Style="{StaticResource AB.Button.Secondary}" MinHeight="30" Padding="12,0" VerticalAlignment="Center"
@@ -272,6 +279,13 @@
                         <TextBlock Style="{StaticResource AB.Text.Caption}" Text="A small target above the tray: drop files on it to send"/></StackPanel>
                     <CheckBox Grid.Column="1" x:Name="DropShelfSwitch" Style="{StaticResource AB.Switch}" Click="ToggleDropShelf_Click" VerticalAlignment="Center"
                               AutomationProperties.Name="Drop shelf"/>
+                </Grid>
+                <Grid Margin="1,0,0,14">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel><TextBlock Style="{StaticResource AB.Text}" Text="Preview with Space"/>
+                        <TextBlock Style="{StaticResource AB.Text.Caption}" Text="Select a file in Explorer and press Space to look inside"/></StackPanel>
+                    <CheckBox Grid.Column="1" x:Name="PreviewSwitch" Style="{StaticResource AB.Switch}" Click="TogglePreview_Click" VerticalAlignment="Center"
+                              AutomationProperties.Name="Preview with Space"/>
                 </Grid>
                 <Grid Margin="1,0,0,14">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

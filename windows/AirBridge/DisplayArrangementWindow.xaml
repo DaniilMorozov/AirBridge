@@ -227,7 +227,7 @@
                 <StackPanel>
                     <TextBlock Text="Arrange displays" Foreground="{StaticResource Foreground}" FontSize="18" FontWeight="SemiBold"/>
                     <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
-                               Text="Put each device where it really sits. Push the pointer through that side to reach it. Dropping a device on a taken side swaps the two."/>
+                               Text="Put each device where it really sits. Push the pointer through that side to reach it. Two devices can share a side."/>
                 </StackPanel>
             </Grid>
 
@@ -246,7 +246,7 @@
                     <Canvas x:Name="LayoutCanvas" Width="780" Height="272" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent"/>
                 </Border>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                           Text="Drag a device tile onto an edge of your desktop. Scroll over a tile to change how much of the edge it uses."/>
+                           Text="Drag a device tile onto an edge of your desktop. Pull a tile's end to change how much of the edge it gets."/>
             </StackPanel>
 
             <!-- Devices -->

@@ -248,6 +248,7 @@ namespace AirBridge
             var app = Current as App;
             app?.Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (Phone.PhoneToasts.Plain(title, message)) return;
                 try { app._trayIcon?.ShowBalloonTip(title, message, BalloonIcon.Info); } catch { }
             }));
         }
