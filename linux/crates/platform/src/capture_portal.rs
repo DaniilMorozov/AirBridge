@@ -250,6 +250,7 @@ async fn session(rx: &mut mpsc::UnboundedReceiver<Cmd>, on: &mut On, edges: &mut
                     desk = apply(&ic, &s, edges).await?;
                 }
                 // §8.8 carrying is X11 only (Wayland gives a drag to no app but the one under it).
+                Some(Cmd::Keyboard(_)) => {} // not lent here (no `kb_guest`)
                 Some(Cmd::Strip(_)) | Some(Cmd::Carry) => {}
             },
             _ = tick.tick() => {

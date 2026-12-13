@@ -288,6 +288,8 @@ pub enum Out {
     Status(Option<String>),
     /// Tell the user something went wrong.
     Notice(String),
+    /// §8.6 "Any keyboard": take only the keyboard (it types on `to`), or give it back.
+    Keyboard { to: Option<String> },
     /// §8.8: show the invisible drop strip on the device's part of `edge` (pixels along it) while a drag is held near
     /// it, so dragged files can be carried; `None` hides it.
     Strip(Option<(Edge, f64, f64)>),
@@ -343,6 +345,18 @@ struct Session {
     shared: bool,
 }
 
+/// This computer's keyboard types on `to`, where `holder`'s pointer went through here (§8.6 "Any keyboard").
+struct Lend {
+    to: String,
+    holder: String,
+    /// How far this computer's own mouse moved lately: a hand on it brings the keyboard back.
+    moved: f64,
+    moved_at: u64,
+}
+
+/// This much of this computer's own mouse gives its keyboard back; less is a brush of the palm.
+const LEND_PX: f64 = 60.0;
+
 pub struct Controller {
     pub layout: Layout,
     pub threshold: f64,
@@ -371,6 +385,7 @@ pub struct Controller {
     armed: Vec<CarryFile>,
     strip: Option<Edge>,
     next_carry: u64,
+    lend: Option<Lend>,
     /// The latest time any call brought (for the edge's quiet time after coming home).
     clock: u64,
 }
@@ -396,6 +411,7 @@ impl Controller {
             last_move: 0,
             escapes: vec![],
             clock: 0,
+            lend: None,
             glow: None,
             drag_peers: Default::default(),
             armed: vec![],
@@ -457,6 +473,9 @@ impl Controller {
     pub fn peer_gone(&mut self, id: &str) -> Vec<Out> {
         self.online.remove(id);
         self.drag_peers.remove(id);
+        if self.lend.as_ref().is_some_and(|l| l.to == id || l.holder == id) {
+            return self.end_lend();
+        }
         if self.capturing() == Some(id) {
             let s = self.session.as_ref().unwrap();
             let at = edge_point(self.screen, s.edge, s.home_along(), s.span);
@@ -497,6 +516,9 @@ impl Controller {
     /// This computer is being controlled (§8.6: no chaining): stops a capture and doesn't start one.
     pub fn set_controlled(&mut self, yes: bool) -> Vec<Out> {
         self.controlled = yes;
+        if yes && self.lend.is_some() {
+            return self.end_lend();
+        }
         match self.session.as_ref() {
             Some(s) if yes => {
                 let at = edge_point(self.screen, s.edge, s.home_along(), s.span);
@@ -530,6 +552,11 @@ impl Controller {
     /// `button` = a button is held (a drag never crosses).
     pub fn motion(&mut self, x: f64, y: f64, dx: f64, dy: f64, button: bool, now: u64) -> Vec<Out> {
         self.clock = self.clock.max(now);
+        if let Some(l) = self.lend.as_mut() {
+            l.moved = if now.saturating_sub(l.moved_at) > 700 { 0.0 } else { l.moved + dx.abs() + dy.abs() };
+            l.moved_at = now;
+            return if l.moved > LEND_PX { self.end_lend() } else { vec![] };
+        }
         if self.session.is_some() || self.controlled {
             self.push = EdgePush::default();
             return self.glow_off();
@@ -694,9 +721,13 @@ impl Controller {
     /// A key while controlling (Linux key code). Ctrl+Alt+Super+Esc, or Esc three times quickly, comes home.
     pub fn key(&mut self, code: u16, down: bool, now: u64) -> Vec<Out> {
         self.clock = self.clock.max(now);
-        let Some(s) = self.session.as_ref() else { return vec![] };
+        let (peer, holder) = match (&self.session, &self.lend) {
+            (Some(s), _) => (s.peer.clone(), None),
+            (None, Some(l)) => (l.to.clone(), Some(l.holder.clone())),
+            _ => return vec![],
+        };
         let Some(hid) = keys::evdev_to_hid(code) else { return vec![] };
-        let (peer, android) = (s.peer.clone(), self.online.get(&s.peer).is_some_and(|(_, p)| p == "android"));
+        let android = self.online.get(&peer).is_some_and(|(_, p)| p == "android");
         let repeat = down && self.down.contains(&hid);
         if down && !repeat {
             self.down.push(hid);
@@ -708,7 +739,7 @@ impl Controller {
             self.escapes.retain(|t| now.saturating_sub(*t) < 800);
             self.escapes.push(now);
             if chord || self.escapes.len() >= 3 {
-                return self.recall();
+                return if holder.is_some() { self.end_lend() } else { self.recall() };
             }
         }
         let pairs = match self.chords.as_mut() {
@@ -733,9 +764,52 @@ impl Controller {
                         m["text"] = json!(t);
                     }
                 }
+                if let Some(h) = &holder {
+                    m["for"] = json!(h);
+                }
                 Out::Send { peer: peer.clone(), msg: m }
             })
             .collect()
+    }
+
+    /// §8.6: a device says that the pointer of `holder`, which went through here, is on it now (or left again).
+    pub fn keyboard_here(&mut self, from: &str, on: bool, holder: &str) -> Vec<Out> {
+        if !on || holder.is_empty() {
+            return if self.lend.as_ref().is_some_and(|l| l.to == from) { self.end_lend() } else { vec![] };
+        }
+        let same = self.lend.as_ref().is_some_and(|l| l.to == from && l.holder == holder);
+        let Some((name, plat)) = self.online.get(from).cloned() else { return vec![] };
+        if same || self.session.is_some() || self.controlled {
+            return vec![];
+        }
+        let mut out = self.end_lend();
+        self.lend = Some(Lend { to: from.into(), holder: holder.into(), moved: 0.0, moved_at: self.clock });
+        self.chords = KeyChords::for_target(&plat, self.home_shortcuts);
+        self.down.clear();
+        self.escapes.clear();
+        out.push(Out::Keyboard { to: Some(name) });
+        out
+    }
+
+    /// The keyboard is this computer's again; what it held there is let go.
+    pub fn end_lend(&mut self) -> Vec<Out> {
+        let Some(l) = self.lend.take() else { return vec![] };
+        let mut out: Vec<Out> = match self.chords.as_mut() {
+            Some(c) => c.release_all().into_iter().map(|(h, _)| h).collect(),
+            None => std::mem::take(&mut self.down),
+        }
+        .into_iter()
+        .map(|h| Out::Send { peer: l.to.clone(), msg: json!({"t":"key","hid":h,"down":false,"mods":0,"for":l.holder}) })
+        .collect();
+        self.down.clear();
+        self.chords = None;
+        out.push(Out::Keyboard { to: None });
+        out
+    }
+
+    /// This computer's own mouse was clicked.
+    pub fn clicked(&mut self) -> Vec<Out> {
+        self.end_lend()
     }
 
     /// Come home now (the recall keys).
