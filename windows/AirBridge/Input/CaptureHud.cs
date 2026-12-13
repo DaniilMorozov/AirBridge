@@ -32,7 +32,7 @@ namespace AirBridge.Input
         public static void Init(Dispatcher ui) => _ui = ui;
 
         public static void ShowControlling(string deviceName, MonitorInfo? mon) =>
-            Set(Mode.Controlling, $"Controlling {deviceName}  ·  move back through the edge, or press Ctrl+Alt+Esc", mon, 0);
+            Set(Mode.Controlling, $"Controlling {deviceName}  ·  move back through the edge, or press Esc 3×", mon, 0);
 
         public static void ShowNotice(string text, MonitorInfo? mon, int ms = 5000) => Set(Mode.Notice, text, mon, ms);
 

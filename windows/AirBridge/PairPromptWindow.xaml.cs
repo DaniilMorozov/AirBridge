@@ -22,7 +22,7 @@ namespace AirBridge
         {
             InitializeComponent();
             UiKit.Dark(this);
-            UiKit.Glass(this);
+            Background = (System.Windows.Media.Brush)Application.Current.FindResource("AB.Charcoal"); // plain on purpose: this one must show everywhere
             _approval = approval;
             string who = $"{approval.PeerName} ({PairApproval.PlatLabel(approval.Plat)})";
             Title = $"{who} wants to pair";

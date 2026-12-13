@@ -8,7 +8,7 @@ namespace AirBridge
     /// Input half entry point (docs/protocol.md §8, §12). Owns the controller (PC → remote target, low-level hooks)
     /// and the target (remote → PC, SendInput), and wires them to <see cref="PeerBus"/>.
     ///
-    /// Recall hotkey while controlling another device: Ctrl+Alt+Esc.
+    /// Coming home while controlling another device: Esc three times, or Ctrl+Alt+Esc.
     ///
     /// Arbitration (§8.6): the <see cref="Target"/> owns this PC's single control lease; while a remote peer holds
     /// it the <see cref="Controller"/> never captures. Status goes to <see cref="ControlState"/> (and from there to
@@ -27,12 +27,13 @@ namespace AirBridge
         {
             _target = new Target(
                 // A remote peer took this PC: stop controlling others; the target places the cursor itself.
-                onEnter: () => _controller.RequestReturn(sendLeave: true, restoreCursor: false),
+                onEnter: peer => _controller.RequestReturn(sendLeave: true, restoreCursor: false, except: peer),
                 onLease: (holder, isExplicit) =>
                 {
                     _controller.SetInhibited(holder != null);
                     ControlState.SetControlledBy(holder, isExplicit);
                 });
+            _controller.YieldToLocal = _target.YieldToLocal;
         }
 
         /// <summary>Peer id currently being controlled from this PC, or null.</summary>
@@ -118,6 +119,16 @@ namespace AirBridge
                     || (t == "mirror_stop" && PhoneMirrorHub.IsMirroring(peerId)))
                 {
                     PhoneMirrorHub.Handle(peerId, msg);
+                    return;
+                }
+                if (t == "ctl_side")
+                {
+                    // §8.1: the user moved this PC in the other computer's arrangement; keep ours the other way round.
+                    if (EdgeExt.Parse(Msg.Str(msg, "edge")) is Edge side && PeerDirectory.Find(peerId) is { } who)
+                    {
+                        double a = Math.Clamp(Msg.Num(msg, "start") ?? 0.25, 0, 0.9), b = Math.Clamp(Msg.Num(msg, "end") ?? 0.75, a + 0.1, 1);
+                        Layout.Assign(peerId, who.Name, side, a, b - a);
+                    }
                     return;
                 }
                 if (t == "ctl_leave") _controller.OnCtlLeave(peerId, msg);

@@ -70,7 +70,7 @@ namespace AirBridge.Net
         private volatile string? _controlStatus;
         private volatile string? _controlPeerId;
 
-        /// <summary>Control/lease status line from the input half ("Controlling Pixel 9 · Ctrl+Alt+Esc to return",
+        /// <summary>Control/lease status line from the input half ("Controlling Pixel 9 · Esc 3× to return",
         /// "Controlled by Shazan's MacBook", "Being controlled by …"), or null when idle. Set via
         /// <see cref="App.SetControlStatus(string?)"/>.</summary>
         public string? ControlStatus => _controlStatus;
@@ -580,7 +580,19 @@ namespace AirBridge.Net
         public void ConnectNow(string peerId)
         {
             var rec = Store.Get(peerId);
-            if (rec?.Dial == true) _client.EnsureLoop(peerId, userAction: true);
+            if (rec?.Dial == true) { _client.EnsureLoop(peerId, userAction: true); return; }
+            if (rec == null) return;
+            // A phone normally calls this PC. It also listens, so Connect here can call it.
+            _ = System.Threading.Tasks.Task.Run(async () =>
+            {
+                Discovery.Boost();
+                for (int i = 0; i < 6 && !HasReadySession(peerId); i++)
+                {
+                    if (await _client.DialOnceAsync(peerId, ResolveEndpoints(peerId, rec)).ConfigureAwait(false)) return;
+                    await System.Threading.Tasks.Task.Delay(700).ConfigureAwait(false);
+                }
+                if (!HasReadySession(peerId)) App.Notify("AirBridge", $"Couldn't reach {rec.Name}. Open AirBridge on it and tap Connect there.");
+            });
         }
 
         /// <summary>

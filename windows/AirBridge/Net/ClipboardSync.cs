@@ -14,7 +14,8 @@ namespace AirBridge.Net
 {
     /// <summary>
     /// Clipboard protocol logic (§5, §5.1). Local changes come from <see cref="ClipboardManager"/> on the STA thread;
-    /// remote clips arrive on network threads and are applied on the dispatcher. No relaying.
+    /// remote clips arrive on network threads and are applied on the dispatcher. No relaying: what came from one device is
+    /// marked on the clipboard (ClipboardManager) and never goes on to another.
     /// </summary>
     public sealed class ClipboardSync
     {
@@ -23,10 +24,6 @@ namespace AirBridge.Net
         private byte[]? _lastSetByUs;
         /// <summary>Hash of the picture or file list this PC last sent: the same copy is not sent twice in a row.</summary>
         private byte[]? _lastMediaSent;
-        /// <summary>Until this tick, a change to the clipboard is our own doing (we just put received media on it).</summary>
-        private long _ownChangeUntil;
-        private void MarkOwnChange() => Interlocked.Exchange(ref _ownChangeUntil, Environment.TickCount64 + 2000);
-        private bool IsOwnChange() => Environment.TickCount64 < Interlocked.Read(ref _ownChangeUntil);
 
         public ClipboardSync(PeerService svc) { _svc = svc; }
 
@@ -94,7 +91,7 @@ namespace AirBridge.Net
         /// <summary>STA: the clipboard now holds files.</summary>
         public void OnLocalFiles(IReadOnlyList<string> paths)
         {
-            if (IsOwnChange() || !HasMediaPeer()) return;
+            if (!HasMediaPeer()) return;
             var files = new List<string>(); var sizes = new List<long>(); int folders = 0;
             foreach (var p in paths)
             {
@@ -123,7 +120,7 @@ namespace AirBridge.Net
         /// <summary>STA: the clipboard now holds a picture (PNG bytes).</summary>
         public void OnLocalImage(byte[] png)
         {
-            if (IsOwnChange() || !HasMediaPeer()) return;
+            if (!HasMediaPeer()) return;
             if (!ClipboardMedia.Allowed(new List<long> { png.LongLength }, image: true))
             {
                 App.Notify("Clipboard not synced", "That image is too big to sync (over 25 MB).");
@@ -174,7 +171,6 @@ namespace AirBridge.Net
                 try
                 {
                     ClipboardInbox.PurgeOld();
-                    MarkOwnChange();
                     if (paths.Count == 1 && ClipboardMedia.IsImageFile(paths[0]) && ClipboardManager.TrySetImageFile(paths[0])) return;
                     var sc = new StringCollection();
                     foreach (var p in paths) sc.Add(p);
@@ -187,7 +183,6 @@ namespace AirBridge.Net
         /// <summary>Puts received files on the clipboard (any thread).</summary>
         public void SetFileDropList(IReadOnlyList<string> paths)
         {
-            MarkOwnChange(); // a normal received file must not be sent straight back as a clipboard copy
             Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
             {
                 var sc = new StringCollection();

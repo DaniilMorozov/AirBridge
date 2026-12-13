@@ -14,12 +14,13 @@ namespace AirBridge.Input
 
         private readonly object _lock = new();
         private string? _controlling, _controlledBy;
+        private bool _acked;
 
         /// <summary>Peer this PC's own mouse/keyboard currently drives (set by the controller), or null.</summary>
         public string? Controlling
         {
             get { lock (_lock) return _controlling; }
-            set { lock (_lock) _controlling = value; }
+            set { lock (_lock) { _controlling = value; _acked = false; } }
         }
 
         /// <summary>Peer holding this PC's control lease (set by the target), or null.</summary>
@@ -35,14 +36,83 @@ namespace AirBridge.Input
             lock (_lock) { if (_controlling == peer) _controlling = null; }
         }
 
-        /// <summary>Target: a ctl_enter from <paramref name="peer"/> must be answered with ctl_leave reason "loop".</summary>
-        public bool RefusesEnterFrom(string peer) => Controlling == peer;
+        /// <summary>The target we drive answered: its cursor is up.</summary>
+        public void Acked() { lock (_lock) _acked = true; }
+
+        /// <summary>
+        /// Target: a ctl_enter from the peer this PC is driving. Someone took the mouse over there and pushed back, so it is let
+        /// in (and this PC stops driving it). Only when both crossed at the same moment does one have to give way: the one
+        /// with the higher id keeps its own crossing and answers ctl_leave reason "loop".
+        /// </summary>
+        public bool RefusesEnterFrom(string peer, string self)
+        {
+            lock (_lock) return _controlling == peer && !_acked && string.CompareOrdinal(self, peer) > 0;
+        }
 
         /// <summary>Target: ptr_*/key/action from <paramref name="peer"/> are dropped and answered with ctl_busy (holder = this PC).</summary>
         public bool RefusesInputFrom(string peer) => Controlling == peer;
 
-        /// <summary>Controller: no capture of anyone while this PC is under a lease (no chaining).</summary>
+        /// <summary>Controller: false while another device's pointer is on this PC; this PC's own mouse takes it back first.</summary>
         public bool MayCapture => ControlledBy == null;
+    }
+
+    /// <summary>
+    /// Target side (§8.6 "Passing on"): which way each edge of this PC leads while another device's pointer is on it. The
+    /// edge it came in by leads back where it came from; every other edge leads where this PC's own arrangement says.
+    /// </summary>
+    public sealed class Doors
+    {
+        public enum Way { None, Home, Pass }
+        /// <param name="AtOnce">The edge it just came in by: no deliberate push needed to go back.</param>
+        public readonly record struct Exit(Way Way, string? To, bool AtOnce);
+
+        private string? _controller;
+        private readonly Dictionary<Edge, string> _doors = new(); // edge → device, "" = the controller's own screen
+        public Edge Entry { get; private set; }
+
+        /// <param name="from">The device the pointer came from, when that isn't the controller itself.</param>
+        /// <param name="again">Back on the same edge because the device beyond it couldn't be reached.</param>
+        public void Entered(string controller, Edge edge, string? from, bool again)
+        {
+            if (controller != _controller || (string.IsNullOrEmpty(from) && !again)) _doors.Clear();
+            _controller = controller;
+            Entry = edge;
+            if (!again) _doors[edge] = from ?? "";
+        }
+
+        /// <param name="placed">The device this PC's arrangement has on that edge (connected ones only), or null.</param>
+        public Exit At(Edge edge, string? placed)
+        {
+            if (_controller == null) return default;
+            if (_doors.TryGetValue(edge, out var d)) return d.Length == 0 ? new(Way.Home, null, edge == Entry) : new(Way.Pass, d, edge == Entry);
+            if (placed == null) return default;
+            return placed == _controller ? new(Way.Home, null, false) : new(Way.Pass, placed, false);
+        }
+    }
+
+    /// <summary>Putting a device on an edge (§8.1: one device per edge). Whatever was there changes places with it; it never disappears.</summary>
+    public static class Arrange
+    {
+        /// <returns>The ids whose place changed, the moved one first.</returns>
+        public static List<string> Place(IDictionary<string, PeerPlacement> map, string id, Edge? edge, double offset, double size)
+        {
+            if (!map.TryGetValue(id, out var p)) map[id] = p = new PeerPlacement();
+            string? was = p.Edge, now = edge?.ToWire();
+            p.Edge = now;
+            p.Offset = offset;
+            p.Size = size;
+            var moved = new List<string> { id };
+            if (edge is not Edge e) return moved;
+            foreach (var (other, o) in map)
+            {
+                if (other == id || o.Edge != now) continue;
+                var taken = new HashSet<string?>(map.Where(kv => kv.Key != other).Select(kv => kv.Value.Edge));
+                string? free = new[] { was, e.Opposite().ToWire(), "right", "left", "top", "bottom" }.FirstOrDefault(x => x != null && !taken.Contains(x));
+                o.Edge = free;
+                moved.Add(other);
+            }
+            return moved;
+        }
     }
 
     /// <summary>"At most once per interval per peer" limiter (ctl_busy every 2 s, §8.6). Not thread-safe.</summary>

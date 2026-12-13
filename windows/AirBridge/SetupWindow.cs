@@ -19,7 +19,7 @@ namespace AirBridge
     public sealed class SetupWindow : Window
     {
         private sealed record Step(string Glyph, string Title, string Why, string Without, string Action,
-            Func<Task<StepState>> State, Func<Task> Run);
+            Func<Task<StepState>> State, Func<Task> Run, string[]? How = null);
         private enum StepState { Done, Todo, Optional }
 
         private static readonly (string Glyph, string Title, string Text)[] Slides =
@@ -38,6 +38,7 @@ namespace AirBridge
         private int _asked;          // the newest ShowPage: an older one that is still waiting for an answer gives up
         private string _shown = "";  // what the page shows, so that it is only drawn again when that changed
         private bool _checking;
+        private int _drawn = -1;
 
         private static Brush Res(string key) => (Brush)Application.Current.FindResource(key);
 
@@ -107,14 +108,25 @@ namespace AirBridge
                     "Turn On",
                     () => Task.FromResult(Startup.Enabled ? StepState.Done : StepState.Todo),
                     () => { Startup.Enabled = true; return Task.CompletedTask; }));
-            steps.Add(new("", "Share this PC's notifications",
-                Phone.PcNotifSource.Supported
-                    ? "Shows this PC's notifications on your Mac and other devices, where you can clear them."
-                    : "Shows this PC's notifications on your Mac and other devices. Windows lets only signed, packaged apps read them, and this download isn't one yet.",
-                "Your other devices don't see this PC's notifications.",
-                Phone.PcNotifSource.Supported ? "Allow" : "",
-                async () => Phone.PcNotifSource.Supported ? (await Phone.PcNotifSource.AccessAllowed() ? StepState.Done : StepState.Todo) : StepState.Optional,
-                async () => { await Phone.PcNotifSource.RequestAccess(); }));
+            steps.Add(new("\uEA8F", "Notifications and calls",
+                "Your phone's calls and notifications show up here, and so do your Mac's and Linux computer's. Answer, reply or clear them from this PC.",
+                "You only see them on the device they arrived on.",
+                "Show Them Here",
+                () => Task.FromResult(Phone.PhoneSettings.ShowNotifs && Phone.PhoneSettings.ShowCalls ? StepState.Done : StepState.Todo),
+                () => { Phone.PhoneSettings.ShowNotifs = true; Phone.PhoneSettings.ShowCalls = true; return Task.CompletedTask; },
+                new[]
+                {
+                    "On your phone: AirBridge, Settings, Notifications. Allow notification access when it asks.",
+                    "On a Mac or Linux computer: AirBridge, Settings, and switch on sharing its notifications.",
+                    Phone.PcNotifSource.Supported ? "This PC's own notifications can go to your other devices too: press the button below."
+                                                  : "This PC's own notifications can't go to your other devices yet. Windows allows that only for signed apps.",
+                }));
+            if (Phone.PcNotifSource.Supported)
+                steps.Add(new("\uE8BD", "Share this PC's notifications",
+                    "Shows this PC's notifications on your Mac and other devices, where you can clear them.",
+                    "Your other devices don't see this PC's notifications.", "Allow",
+                    async () => await Phone.PcNotifSource.AccessAllowed() ? StepState.Done : StepState.Todo,
+                    async () => { await Phone.PcNotifSource.RequestAccess(); }));
             // AirBridge's widgets on the Widgets board: only the signed installer build can show them (WidgetFeed).
             if (Phone.WidgetFeed.Supported)
                 steps.Add(new("\uF0E2", "Widgets",
@@ -123,12 +135,13 @@ namespace AirBridge
                     "",
                     () => { Phone.WidgetFeed.Start(); return Task.FromResult(StepState.Done); },
                     () => Task.CompletedTask));
-            steps.Add(new("", "Network check",
-                "Checks that this network lets devices see each other, and explains what to change if it doesn't.",
-                "Nothing; it only helps when a device can't connect.",
-                "Run the check",
-                () => Task.FromResult((App.Peers?.Peers().Count ?? 0) > 0 ? StepState.Done : StepState.Optional),
-                () => { new NetworkCheckWindow().Show(); return Task.CompletedTask; }));
+            steps.Add(new("\uE7F4", "Arrange your devices",
+                "Tell AirBridge where your phone and other computers sit. Push the pointer through that side of the screen and it lands on them.",
+                "New devices are put on the right or the left by themselves.",
+                "Open Displays",
+                () => Task.FromResult(StepState.Optional),
+                () => { (Application.Current.Windows.OfType<DisplayArrangementWindow>().FirstOrDefault() ?? new DisplayArrangementWindow()).Show(); return Task.CompletedTask; },
+                new[] { "To come back: push through the same side, or press Esc three times." }));
             return steps;
         }
 
@@ -147,36 +160,74 @@ namespace AirBridge
             _shown = now;
             _page.Content = index < Slides.Length ? SlidePage(index) : step ? StepPage(_steps[index - Slides.Length], index - Slides.Length + 1, state) : PairPage();
             _footer.Content = Footer(total, state);
+            if (index != _drawn && _drawn >= 0 && SystemParameters.ClientAreaAnimation)
+            {
+                var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+                var move = new TranslateTransform();
+                _page.RenderTransform = move;
+                move.BeginAnimation(TranslateTransform.XProperty, new System.Windows.Media.Animation.DoubleAnimation(index > _drawn ? 28 : -28, 0, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease });
+                _page.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)));
+            }
+            _drawn = index;
         }
+
+        private static readonly FontFamily Glyphs = new("Segoe Fluent Icons, Segoe MDL2 Assets"), Display = new("Segoe UI Variable Display, Segoe UI");
+
+        private UIElement Tile(string glyph, double size) => new Border
+        {
+            Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.26), Background = Res("AB.Fill"), BorderBrush = Res("AB.Hairline"), BorderThickness = new Thickness(1),
+            Child = new TextBlock { Text = glyph, FontFamily = Glyphs, FontSize = size * 0.42, Foreground = Res("AB.Foreground"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+        };
 
         private UIElement SlidePage(int i)
         {
             var (glyph, title, text) = Slides[i];
             var p = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
-            p.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 52, Foreground = Res("AB.MutedForeground"), HorizontalAlignment = HorizontalAlignment.Center });
-            p.Children.Add(new TextBlock { Text = title, FontSize = 28, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 18, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
-            p.Children.Add(new TextBlock { Text = text, FontSize = 15, Foreground = Res("AB.MutedForeground"), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 460, Margin = new Thickness(0, 10, 0, 0) });
+            p.Children.Add(Tile(glyph, 96));
+            p.Children.Add(new TextBlock { Text = title, FontFamily = Display, FontSize = 30, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 26, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
+            p.Children.Add(new TextBlock { Text = text, FontSize = 15, LineHeight = 23, Foreground = Res("AB.MutedForeground"), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxWidth = 460, Margin = new Thickness(0, 10, 0, 0) });
             return p;
         }
 
         private UIElement StepPage(Step s, int n, StepState state)
         {
-            var p = new StackPanel();
-            p.Children.Add(new TextBlock { Text = $"STEP {n} OF {_steps.Count}", FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Res("AB.MutedForeground") });
-            var head = new DockPanel { Margin = new Thickness(0, 14, 0, 0), LastChildFill = true };
+            var p = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            var head = new DockPanel { LastChildFill = true };
             var chip = Chip(state);
             DockPanel.SetDock(chip, Dock.Right);
             head.Children.Add(chip);
-            head.Children.Add(new TextBlock { Text = s.Glyph + "  " + s.Title, FontSize = 26, FontWeight = FontWeights.SemiBold,
-                FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI, Segoe Fluent Icons, Segoe MDL2 Assets") });
+            var tile = Tile(s.Glyph, 56);
+            DockPanel.SetDock(tile, Dock.Left);
+            head.Children.Add(tile);
+            var titles = new StackPanel { Margin = new Thickness(18, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+            titles.Children.Add(new TextBlock { Text = $"STEP {n} OF {_steps.Count}", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Res("AB.MutedForeground") });
+            titles.Children.Add(new TextBlock { Text = s.Title, FontFamily = Display, FontSize = 26, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            head.Children.Add(titles);
             p.Children.Add(head);
-            p.Children.Add(new TextBlock { Text = s.Why, FontSize = 15, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 14, 0, 0) });
-            p.Children.Add(new TextBlock { Text = "Without it: " + s.Without, FontSize = 13.5, Foreground = Res("AB.MutedForeground"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+
+            var body = new StackPanel();
+            body.Children.Add(new TextBlock { Text = s.Why, FontSize = 15, LineHeight = 23, TextWrapping = TextWrapping.Wrap });
+            if (s.How != null)
+            {
+                foreach (var line in s.How)
+                {
+                    var row = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
+                    var dot = new System.Windows.Shapes.Ellipse { Width = 5, Height = 5, Fill = Res("AB.MutedForeground"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(2, 7, 12, 0) };
+                    DockPanel.SetDock(dot, Dock.Left);
+                    row.Children.Add(dot);
+                    row.Children.Add(new TextBlock { Text = line, FontSize = 13.5, Foreground = Res("AB.MutedForeground"), TextWrapping = TextWrapping.Wrap });
+                    body.Children.Add(row);
+                }
+            }
+            else body.Children.Add(new TextBlock { Text = "Without it: " + s.Without, FontSize = 13.5, Foreground = Res("AB.MutedForeground"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) });
+            p.Children.Add(new Border { Background = Res("AB.Fill"), BorderBrush = Res("AB.Hairline"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(20, 18, 20, 20), Margin = new Thickness(0, 24, 0, 0), Child = body });
+
             if (state != StepState.Done && s.Action.Length > 0)
             {
                 var b = PrimaryButton(s.Action);
                 b.HorizontalAlignment = HorizontalAlignment.Left;
-                b.Margin = new Thickness(0, 18, 0, 0);
+                b.Margin = new Thickness(0, 20, 0, 0);
+                b.MinHeight = 38;
                 b.Click += async (_, _) => { try { await s.Run(); } catch (Exception ex) { Log.Warn($"setup: {s.Title}: {ex.Message}"); } await ShowPage(); };
                 p.Children.Add(b);
             }
@@ -185,16 +236,17 @@ namespace AirBridge
 
         private UIElement PairPage()
         {
-            var p = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            var p = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var phones = App.Peers?.Peers().Where(x => x.Platform == "android").ToList() ?? new();
             p.Children.Add(new TextBlock { Text = "LAST STEP", FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Res("AB.MutedForeground"), HorizontalAlignment = HorizontalAlignment.Center });
             p.Children.Add(new TextBlock { Text = phones.Count == 0 ? "Pair your phone" : "Paired with " + string.Join(", ", phones.Select(x => x.Name)),
-                FontSize = 26, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
+                FontFamily = Display, FontSize = 26, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
             if (phones.Count == 0)
             {
                 if (App.Peers?.PairingUri is string uri)
                 {
-                    var qr = new Image { Source = UiKit.RenderQr(uri, 6), Width = 180, Height = 180 };
+                    var qr = new Image { Source = UiKit.RenderQr(uri, 6), Width = 196, Height = 196 };
+                    RenderOptions.SetBitmapScalingMode(qr, BitmapScalingMode.HighQuality);
                     p.Children.Add(new Border { Background = Brushes.White, CornerRadius = new CornerRadius(12), Padding = new Thickness(10), Margin = new Thickness(0, 16, 0, 0), HorizontalAlignment = HorizontalAlignment.Center, Child = qr });
                 }
                 p.Children.Add(new TextBlock { Text = "Open AirBridge on your phone, tap Add device and scan this code. Both screens then show the same 6 digits to confirm.",
@@ -244,6 +296,13 @@ namespace AirBridge
                 right.Children.Add(done);
             }
             grid.Children.Add(right);
+
+            // Where you are: one dot a page.
+            var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            for (int i = 0; i < total; i++)
+                dots.Children.Add(new Border { Width = i == _index ? 18 : 6, Height = 6, CornerRadius = new CornerRadius(3), Margin = new Thickness(3, 0, 3, 0), Background = i == _index ? Res("AB.Foreground") : Res("AB.Border") });
+            Grid.SetColumnSpan(dots, 3);
+            grid.Children.Insert(0, dots);
             return grid;
         }
 
