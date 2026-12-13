@@ -87,6 +87,9 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
         }
     }
 
+    /// The device offers its screen again while its window is open and stopped.
+    func offered() { queue.async { [self] in if !active { start() } } }
+
     func stop() {
         queue.async { [self] in
             guard active else { return }
@@ -277,7 +280,15 @@ nonisolated final class PhoneMirrorHub: @unchecked Sendable {
     }
 
     /// Phones that can show their screen here.
-    static func canMirror(_ p: PeerInfo) -> Bool { p.platform == "android" && p.caps.contains("mirror_source") }
+    static func canMirror(_ p: PeerInfo) -> Bool { isPhone(p) && p.caps.contains("mirror_source") }
+    static func isPhone(_ p: PeerInfo) -> Bool { p.platform == "android" || p.platform == "ios" }
+
+    /// A device offers its screen (`mirror_offer`): show it, or start over in the window that is still open.
+    @MainActor static func offered(by id: String) {
+        guard let p = PeerBus.shared.peers().first(where: { $0.id == id }), canMirror(p) else { return }
+        PhoneMirrorWindows.shared.show(p)
+        shared.session(id)?.offered()
+    }
 
     /// Another Mac or a PC that shares its screen (#18): shown and controlled in the same window, without the phone's
     /// Back / Home / Recents.

@@ -65,6 +65,8 @@ nonisolated final class MirrorRenderer: @unchecked Sendable {
     @Published var name: String
     /// The phone's peer id (Touch ID unlock, §16).
     var peerId: String = ""
+    /// An iPhone: its screen can be seen here, never controlled.
+    var viewOnly = false
     /// Short-lived hint at the bottom of the phone ("Turn on … to type here").
     @Published var hint: String?
     private var hintToken = 0
@@ -176,7 +178,8 @@ final class MirrorWindow: NSWindow {
         window.minSize = NSSize(width: 200, height: 260) // the bar's seven buttons fit down to here
         window.center()
 
-        root.bar.showPhoneButtons = !computer
+        root.bar.showPhoneButtons = !computer && peer.platform != "ios"
+        model.viewOnly = peer.platform == "ios"
         root.screen.peer = peer.id
         if computer {
             root.screen.computerPlatform = peer.platform
@@ -915,7 +918,8 @@ struct MirrorOverlay: View {
     private var currentHint: String? {
         if let h = model.hint { return h }
         if model.state.phase == .streaming, model.state.hasPicture, !model.state.control, !model.state.locked {
-            return "Turn on AirBridge Universal Control on the phone to control it"
+            // iOS takes no input from other devices, so there is nothing to turn on.
+            return model.viewOnly ? nil : "Turn on AirBridge Universal Control on the phone to control it"
         }
         return nil
     }

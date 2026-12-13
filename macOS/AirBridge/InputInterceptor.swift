@@ -70,6 +70,9 @@ nonisolated final class InputInterceptor: @unchecked Sendable {
             // Either side may stop: the phone stopping its stream (mirror window) or a phone sink leaving ours.
             if PhoneMirrorHub.shared.isMirroring(peer) { PhoneMirrorHub.shared.handle(peer, msg) }
             MirrorSource.shared.handle(peer, msg)
+        case "mirror_offer":
+            // §8.7: an iPhone's user started a screen broadcast for this Mac; its window opens by itself.
+            DispatchQueue.main.async { PhoneMirrorHub.offered(by: peer) }
         case "mirror_info", "mirror_wait", "mirror_state", "mirror_cursor", "error":
             PhoneMirrorHub.shared.handle(peer, msg)
         case "adb_wifi_state":

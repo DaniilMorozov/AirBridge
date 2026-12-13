@@ -58,6 +58,18 @@ import CryptoKit
         onMain { ClipboardSync.shared.apply(text) }
     }
 
+    /// §5 `clip_request`: the text on this Mac's clipboard now, under the same rules as a copy (never a password
+    /// manager's, never filtered text). Nothing is sent when there is none.
+    nonisolated static func answer(_ peerId: String) {
+        onMain {
+            let pb = NSPasteboard.general
+            let types = pb.types ?? []
+            guard !types.contains(where: skipTypes.contains), !types.contains(.fileURL), let text = pb.string(forType: .string), !text.isEmpty,
+                  passesFilters(text), text.utf8.count <= Proto.clipMaxBytes else { return }
+            PeerManager.shared.send(to: peerId, ["t": "clip", "kind": "text", "text": text, "ts": Proto.nowMs()])
+        }
+    }
+
     private func apply(_ text: String) {
         lastReceivedHash = ClipboardSync.hash(text)
         lastSentHash = nil // something newer arrived: copying the old text again here is a real change
