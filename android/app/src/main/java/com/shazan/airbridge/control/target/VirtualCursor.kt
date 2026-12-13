@@ -26,7 +26,8 @@ import kotlin.math.max
 class VirtualCursor(private val ctx: Context) {
 
     private companion object {
-        const val SMOOTHING = 0.45f // owner-tuned feel
+        /** How fast the dot catches up with the pointer (ms); the same on every screen, whatever its refresh rate. */
+        const val FOLLOW_MS = 14f
         const val FADE_MS = 120L // §8.6 smooth hand-off
         const val GHOST_IN_MS = 260L
         const val GHOST_OUT_MS = 140L
@@ -62,13 +63,19 @@ class VirtualCursor(private val ctx: Context) {
 
     private val choreographer: Choreographer = Choreographer.getInstance()
 
-    private val frame = Choreographer.FrameCallback {
+    private var frameAt = 0L
+
+    private val frame = Choreographer.FrameCallback { nanos ->
         framePending = false
         if (!visible) return@FrameCallback
-        curX += (targetX - curX) * SMOOTHING
-        curY += (targetY - curY) * SMOOTHING
+        val dt = if (frameAt == 0L) 8f else ((nanos - frameAt) / 1e6f).coerceIn(2f, 34f)
+        frameAt = nanos
+        val k = 1f - kotlin.math.exp(-dt / FOLLOW_MS)
+        curX += (targetX - curX) * k
+        curY += (targetY - curY) * k
         if (abs(targetX - curX) < 0.3f && abs(targetY - curY) < 0.3f) {
             curX = targetX; curY = targetY
+            frameAt = 0L
             apply()
         } else {
             apply()
