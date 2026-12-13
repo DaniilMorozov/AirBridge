@@ -370,6 +370,10 @@ nonisolated final class Injector: @unchecked Sendable {
         postPointer(peer, to: p, from: from)
     }
 
+    /// The push (points within half a second) that takes the pointer back where it came from: light, but reaching for something
+    /// at that edge stays here.
+    private static let backThreshold = 60.0
+
     private func resetPush() {
         guard pushEdge != nil else { return }
         pushEdge = nil
@@ -383,7 +387,7 @@ nonisolated final class Injector: @unchecked Sendable {
         return id == controller || ready.contains { $0.id == id && $0.caps.contains("ctl_target") } ? id : nil
     }
 
-    /// The holder's pointer pushes out through `edge` (§8.6 "Passing on"). Back where it came from at once; towards any other
+    /// The holder's pointer pushes out through `edge` (§8.6 "Passing on"). Back where it came from after a light push; towards any other
     /// device after the same deliberate push as from this Mac's own trackpad. True = it is gone.
     private func exits(_ peer: String, _ edge: ScreenEdge, _ p: CGPoint, _ c: CGPoint, _ g: DisplayGeometry) -> Bool {
         let cfg = CaptureSettings.load(), ready = PeerBus.shared.peers()
@@ -394,9 +398,13 @@ nonisolated final class Injector: @unchecked Sendable {
         case .home(let a): atOnce = a; to = nil
         case .pass(let t, let a): atOnce = a; to = t
         }
+        // Dragging something (a selection, a window, a screenshot) to the edge is never a way out.
+        guard states[peer]?.buttons.isEmpty ?? true, let r = g.display(at: c) else { return false }
         if !atOnce {
             if to != nil, !ready.contains(where: { $0.id == peer && $0.caps.contains("ctl_pass") }) { return false }
-            guard states[peer]?.buttons.isEmpty ?? true, ghost.shown == nil, let r = g.display(at: c) else { return false }
+            if ghost.shown != nil { return false }
+        }
+        do {
             if pushEdge != edge { resetPush(); pushEdge = edge }
             let t = EdgeIndicator.thickness, over: CGFloat, bar: CGRect
             switch edge {
@@ -405,7 +413,7 @@ nonisolated final class Injector: @unchecked Sendable {
             case .top: over = c.y - p.y; bar = CGRect(x: r.minX, y: r.minY, width: r.width, height: t)
             case .bottom: over = p.y - c.y; bar = CGRect(x: r.minX, y: r.maxY - t, width: r.width, height: t)
             }
-            switch push.feed(t: CFAbsoluteTimeGetCurrent(), push: max(0, Double(over)), threshold: cfg.threshold) {
+            switch push.feed(t: CFAbsoluteTimeGetCurrent(), push: max(0, Double(over)), threshold: atOnce ? Self.backThreshold : cfg.threshold) {
             case .charging(let level): DispatchQueue.main.async { EdgeIndicator.shared.update(rect: bar, level: level) }; return false
             case .reset: return false
             case .cross: pushEdge = nil; DispatchQueue.main.async { EdgeIndicator.shared.flash(rect: bar) }
