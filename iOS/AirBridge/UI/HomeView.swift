@@ -89,7 +89,7 @@ struct HomeView: View {
     private var header: some View {
         Card {
             HStack(spacing: 14) {
-                Image(systemName: "iphone").font(.system(size: 26, weight: .light)).foregroundStyle(Ink.text)
+                Image(systemName: UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone").font(.system(size: 26, weight: .light)).foregroundStyle(Ink.text)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(model.deviceName).font(.system(size: 17, weight: .semibold)).foregroundStyle(Ink.text)
                     Text(statusLine).font(.system(size: 13)).foregroundStyle(Ink.secondary)
