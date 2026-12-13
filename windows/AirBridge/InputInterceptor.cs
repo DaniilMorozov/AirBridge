@@ -105,6 +105,15 @@ namespace AirBridge
             {
                 string? t = Msg.Str(msg, "t");
                 // Phone-as-source mirroring (§8.7): the phone's side of the stream belongs to its mirror window.
+                if (t == "mirror_offer")
+                {
+                    // 8.7: an iPhone's user started a screen broadcast for this PC; its window opens by itself.
+                    System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (PeerDirectory.Find(peerId) is { } p && PhoneMirrorHub.CanMirror(p)) PhoneMirrorWindows.Offered(p);
+                    }));
+                    return;
+                }
                 if (t is "mirror_info" or "mirror_wait" or "mirror_state" or "error"
                     || (t == "mirror_stop" && PhoneMirrorHub.IsMirroring(peerId)))
                 {
