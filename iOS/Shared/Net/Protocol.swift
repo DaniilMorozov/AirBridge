@@ -120,8 +120,8 @@ nonisolated enum Proto {
 
     /// `T = cNonce | "|" | hNonce | "|" | clientId | "|" | hostId | "|" | cPk | "|" | hPk` (§3.2).
     static func transcript(cNonce: Data, hNonce: Data, clientId: String, hostId: String, cPk: Data, hPk: Data) -> Data {
-        let bar = Data("|".utf8)
-        return cNonce + bar + hNonce + bar + Data(clientId.utf8) + bar + Data(hostId.utf8) + bar + cPk + bar + hPk
+        let parts: [Data] = [cNonce, hNonce, Data(clientId.utf8), Data(hostId.utf8), cPk, hPk]
+        return Data(parts.joined(separator: Data("|".utf8)))
     }
 
     /// Mode `qr` long-term key: HMAC(S, "airbridge/v2/pair|" | clientId | "|" | hostId).
