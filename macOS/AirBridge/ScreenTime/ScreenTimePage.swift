@@ -34,12 +34,12 @@ import SwiftUI
             window = nil
         }
         if window == nil {
-            let host = NSHostingController(rootView: ScreenTimePage(model: model))
+            let host = NSHostingController(rootView: LanguageRoot { [model] in ScreenTimePage(model: model) })
             host.sizingOptions = [.minSize]
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1120, height: 880),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
-            w.title = "Screen Time"
+            w.title = tr("Screen Time")
             w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false
             w.contentViewController = host
@@ -225,7 +225,7 @@ struct ScreenTimeContent: View {
                     }
                     .frame(width: 340)
                 }
-                Text("Counted on your own devices. Nothing leaves them.")
+                Text(tr("Counted on your own devices. Nothing leaves them."))
                     .font(.system(size: 11)).foregroundStyle(Ink.tertiary)
                     .frame(maxWidth: .infinity).padding(.top, 8)
             }
@@ -247,12 +247,12 @@ private struct Masthead: View {
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("Screen Time").font(.system(size: 26, weight: .semibold)).tracking(-0.3)
+                Text(tr("Screen Time")).font(.system(size: 26, weight: .semibold)).tracking(-0.3)
                 Text(subtitle).font(.system(size: 13)).foregroundStyle(Ink.secondary)
             }
             Spacer(minLength: 16)
             Segmented(items: STFilter.allCases, selection: $model.filter, title: \.title)
-            Segmented(items: STRange.allCases, selection: $model.range, title: { $0 == .day ? "Day" : "Week" })
+            Segmented(items: STRange.allCases, selection: $model.range, title: { $0 == .day ? tr("Day") : tr("Week") })
             DateStepper(model: model)
         }
     }
@@ -272,13 +272,13 @@ private struct DateStepper: View {
     var body: some View {
         let r = model.report
         HStack(spacing: 0) {
-            StepButton(symbol: "chevron.left", enabled: r.hasEarlier, help: "Earlier") { model.step(-1) }
+            StepButton(symbol: "chevron.left", enabled: r.hasEarlier, help: tr("Earlier")) { model.step(-1) }
             Button { model.goToday() } label: {
                 Text(label(r)).font(.system(size: 12.5, weight: .semibold)).monospacedDigit().frame(minWidth: 84)
             }
             .buttonStyle(.plain)
-            .help(model.isCurrent ? "" : "Back to today")
-            StepButton(symbol: "chevron.right", enabled: r.hasLater, help: "Later") { model.step(1) }
+            .help(model.isCurrent ? "" : tr("Back to today"))
+            StepButton(symbol: "chevron.right", enabled: r.hasLater, help: tr("Later")) { model.step(1) }
         }
         .padding(3)
         .background(Capsule().fill(Ink.raised))
@@ -288,12 +288,12 @@ private struct DateStepper: View {
     private func label(_ r: STReport) -> String {
         let cal = model.calendar
         if r.range == .day {
-            if cal.isDateInToday(r.start) { return "Today" }
-            if cal.isDateInYesterday(r.start) { return "Yesterday" }
+            if cal.isDateInToday(r.start) { return tr("Today") }
+            if cal.isDateInYesterday(r.start) { return tr("Yesterday") }
             return r.start.formatted(.dateTime.weekday(.abbreviated).day())
         }
-        if cal.isDate(r.start, equalTo: model.now, toGranularity: .weekOfYear) { return "This week" }
-        if let last = cal.date(byAdding: .weekOfYear, value: -1, to: model.now), cal.isDate(r.start, equalTo: last, toGranularity: .weekOfYear) { return "Last week" }
+        if cal.isDate(r.start, equalTo: model.now, toGranularity: .weekOfYear) { return tr("This week") }
+        if let last = cal.date(byAdding: .weekOfYear, value: -1, to: model.now), cal.isDate(r.start, equalTo: last, toGranularity: .weekOfYear) { return tr("Last week") }
         return r.start.formatted(.dateTime.day().month(.abbreviated))
     }
 }
@@ -340,7 +340,7 @@ private struct Summary: View {
             VStack(alignment: .leading, spacing: 26) {
                 HStack(alignment: .bottom, spacing: 40) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Eyebrow(text: r.range == .day ? "Screen time" : "Daily average")
+                        Eyebrow(text: r.range == .day ? tr("Screen time") : tr("Daily average"))
                         Text(STFormat.duration(r.range == .day ? r.total : (r.dailyAverage ?? 0)))
                             .font(.system(size: 64, weight: .medium))
                             .tracking(-1.6)
@@ -362,16 +362,16 @@ private struct Summary: View {
                 }
                 Rectangle().fill(Ink.hairline).frame(height: 1)
                 HStack(alignment: .top, spacing: 0) {
-                    Stat(label: "Pickups", value: r.unlocks.map { r.range == .day ? "\($0)" : "\($0 / elapsedDays)" } ?? "–",
+                    Stat(label: tr("Pickups"), value: r.unlocks.map { r.range == .day ? "\($0)" : "\($0 / elapsedDays)" } ?? "–",
                          detail: pickupsDetail)
                     Divider().overlay(Ink.hairline).padding(.horizontal, 24)
-                    Stat(label: "Notifications", value: r.notifs.map { r.range == .day ? "\($0)" : "\($0 / elapsedDays)" } ?? "–",
-                         detail: r.notifs == nil ? "Counted on Android phones" : (r.range == .day ? topNotifier : "A day, on average"))
+                    Stat(label: tr("Notifications"), value: r.notifs.map { r.range == .day ? "\($0)" : "\($0 / elapsedDays)" } ?? "–",
+                         detail: r.notifs == nil ? tr("Counted on Android phones") : (r.range == .day ? topNotifier : tr("A day, on average")))
                     Divider().overlay(Ink.hairline).padding(.horizontal, 24)
-                    Stat(label: r.range == .day ? "Peak hour" : "Peak day", value: peak.value, detail: peak.detail)
+                    Stat(label: r.range == .day ? tr("Peak hour") : tr("Peak day"), value: peak.value, detail: peak.detail)
                     Divider().overlay(Ink.hairline).padding(.horizontal, 24)
-                    Stat(label: "Apps used", value: "\(r.apps.filter { $0.seconds >= 60 }.count)",
-                         detail: r.apps.first(where: { $0.seconds > 0 }).map { "Most: \(Fmt.name($0))" } ?? "None yet")
+                    Stat(label: tr("Apps used"), value: "\(r.apps.filter { $0.seconds >= 60 }.count)",
+                         detail: r.apps.first(where: { $0.seconds > 0 }).map { tr("Most: {0}", Fmt.name($0)) } ?? tr("None yet"))
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -381,28 +381,28 @@ private struct Summary: View {
     private var changeLine: (text: String, up: Bool?)? {
         guard let change = r.change, let pct = r.changePercent, let base = r.baseline else { return nil }
         let vs = r.range == .day ? "your usual \(STFormat.duration(base))" : "last week's \(STFormat.duration(base)) a day"
-        if abs(pct) < 10 || abs(change) < 300 { return ("In line with \(vs)", nil) }
-        return change > 0 ? ("\(STFormat.duration(change)) above \(vs)", true) : ("\(STFormat.duration(-change)) below \(vs)", false)
+        if abs(pct) < 10 || abs(change) < 300 { return (tr("In line with {0}", vs), nil) }
+        return change > 0 ? (tr("{0} above {1}", STFormat.duration(change), vs), true) : (tr("{0} below {1}", STFormat.duration(-change), vs), false)
     }
 
     private var pickupsDetail: String {
-        guard r.unlocks != nil else { return "Counted on phones and Macs" }
-        if r.range == .week { return "A day, on average" }
-        if let f = r.firstUse { return "First at \(STText.clock(f, on: r.start, calendar: model.calendar))" }
-        return "Unlocks"
+        guard r.unlocks != nil else { return tr("Counted on phones and Macs") }
+        if r.range == .week { return tr("A day, on average") }
+        if let f = r.firstUse { return tr("First at {0}", STText.clock(f, on: r.start, calendar: model.calendar)) }
+        return tr("Unlocks")
     }
 
     private var topNotifier: String {
-        guard let a = r.apps.filter({ ($0.notifs ?? 0) > 0 }).max(by: { ($0.notifs ?? 0) < ($1.notifs ?? 0) }) else { return "None" }
-        return "Most from \(Fmt.name(a))"
+        guard let a = r.apps.filter({ ($0.notifs ?? 0) > 0 }).max(by: { ($0.notifs ?? 0) < ($1.notifs ?? 0) }) else { return tr("None") }
+        return tr("Most from {0}", Fmt.name(a))
     }
 
     private var peak: (value: String, detail: String) {
         var by: [Int: Int] = [:]
         for b in r.bars { by[b.bucket, default: 0] += b.seconds }
-        guard let top = by.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }), top.value > 0 else { return ("–", "Nothing yet") }
+        guard let top = by.max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }), top.value > 0 else { return ("–", tr("Nothing yet")) }
         if r.range == .day {
-            return (STText.hour(top.key, h24: STText.uses24Hour(), calendar: model.calendar), "\(STFormat.duration(top.value)) in that hour")
+            return (STText.hour(top.key, h24: STText.uses24Hour(), calendar: model.calendar), tr("{0} in that hour", STFormat.duration(top.value)))
         }
         let name = top.key < r.weekDays.count ? r.weekDays[top.key].formatted(.dateTime.weekday(.wide)) : "–"
         return (name, STFormat.duration(top.value))
@@ -431,7 +431,7 @@ private struct SplitBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Eyebrow(text: "By device")
+            Eyebrow(text: tr("By device"))
             GeometryReader { g in
                 HStack(spacing: 3) {
                     ForEach(groups, id: \.group) { item in
@@ -481,7 +481,7 @@ private struct UsageChart: View {
         Panel {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(alignment: .firstTextBaseline) {
-                    PanelTitle(title: day ? "Through the day" : "Day by day", detail: day ? "Minutes in each hour" : "Click a day to open it")
+                    PanelTitle(title: day ? tr("Through the day") : tr("Day by day"), detail: day ? tr("Minutes in each hour") : tr("Click a day to open it"))
                     Spacer()
                     HStack(spacing: 16) {
                         ForEach(groups, id: \.self) { g in
@@ -495,13 +495,13 @@ private struct UsageChart: View {
                                 Path { p in p.move(to: CGPoint(x: 0, y: 0.5)); p.addLine(to: CGPoint(x: 14, y: 0.5)) }
                                     .stroke(Ink.tertiary, style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
                                     .frame(width: 14, height: 1)
-                                Text("Avg \(STFormat.duration(avg))").font(.system(size: 12)).foregroundStyle(Ink.secondary).monospacedDigit()
+                                Text(tr("Avg {0}", STFormat.duration(avg))).font(.system(size: 12)).foregroundStyle(Ink.secondary).monospacedDigit()
                             }
                         }
                     }
                 }
                 if r.bars.isEmpty {
-                    Text(day && r.total > 0 ? "These devices don't send hour-by-hour numbers yet." : "Nothing used in this \(day ? "day" : "week").")
+                    Text(day && r.total > 0 ? tr("These devices don't send hour-by-hour numbers yet.") : tr("Nothing used in this {0}.", day ? "day" : "week"))
                         .font(.system(size: 13)).foregroundStyle(Ink.tertiary)
                         .frame(maxWidth: .infinity, minHeight: 200)
                 } else {
@@ -552,7 +552,7 @@ private struct UsageChart: View {
         let x0: Double = Double(s.bucket) - half
         let x1: Double = Double(s.bucket) + half
         let dim: Bool = model.hoverBucket != nil && model.hoverBucket != s.bucket
-        return RectangleMark(xStart: .value("From", x0), xEnd: .value("To", x1), yStart: .value("Bottom", s.lo), yEnd: .value("Top", s.hi))
+        return RectangleMark(xStart: .value("From", x0), xEnd: .value("To", x1), yStart: .value(tr("Bottom"), s.lo), yEnd: .value(tr("Top"), s.hi))
             .foregroundStyle(Ink.series(s.group))
             .cornerRadius(day ? 2.5 : 4)
             .opacity(dim ? 0.3 : 1)
@@ -705,16 +705,16 @@ private struct AppsCard: View {
         Panel {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
-                    PanelTitle(title: "Most used", detail: "\(all.count) \(all.count == 1 ? "app" : "apps")")
+                    PanelTitle(title: tr("Most used"), detail: "\(all.count) \(all.count == 1 ? "app" : "apps")")
                     Spacer()
                     if sorts.count > 1 {
                         Segmented(items: sorts, selection: $model.sort, title: { s in
-                            switch s { case .time: "Time"; case .opens: "Opens"; case .notifs: "Notifications" }
+                            switch s { case .time: tr("Time"); case .opens: tr("Opens"); case .notifs: tr("Notifications") }
                         }, small: true)
                     }
                 }
                 if all.isEmpty {
-                    Text(sort == .time ? "No apps used in this \(r.range == .day ? "day" : "week")." : "Nothing to count here.")
+                    Text(sort == .time ? tr("No apps used in this {0}.", r.range == .day ? "day" : "week") : tr("Nothing to count here."))
                         .font(.system(size: 13)).foregroundStyle(Ink.tertiary).padding(.vertical, 8)
                 }
                 VStack(spacing: 0) {
@@ -725,7 +725,7 @@ private struct AppsCard: View {
                 }
                 if all.count > 8 {
                     Button { withAnimation(.easeOut(duration: 0.2)) { model.showAllApps.toggle() } } label: {
-                        Text(model.showAllApps ? "Show fewer" : "Show all \(all.count)")
+                        Text(model.showAllApps ? tr("Show fewer") : tr("Show all {0}", all.count))
                             .font(.system(size: 12, weight: .medium)).foregroundStyle(Ink.secondary)
                             .padding(.horizontal, 12).padding(.vertical, 6)
                             .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: 1))
@@ -814,9 +814,9 @@ private struct AppDetail: View {
             }
             .chartYAxis(.hidden)
             .frame(width: 180, height: 64)
-            Fact(label: "Daily average", value: STFormat.duration(weekTotal / elapsed))
-            if let o = app.opens { Fact(label: r.range == .day ? "Opened" : "Opened, week", value: "\(o)×") }
-            if let n = app.notifs { Fact(label: "Notifications", value: "\(n)") }
+            Fact(label: tr("Daily average"), value: STFormat.duration(weekTotal / elapsed))
+            if let o = app.opens { Fact(label: r.range == .day ? tr("Opened") : tr("Opened, week"), value: "\(o)×") }
+            if let n = app.notifs { Fact(label: tr("Notifications"), value: "\(n)") }
             Spacer(minLength: 0)
         }
     }
@@ -826,7 +826,7 @@ private struct AppDetail: View {
         let x1: Double = Double(i) + 0.28
         let h: Double = Double(seconds) / 3600
         let selected: Bool = r.range == .week || (i < r.weekDays.count && model.calendar.isDate(r.weekDays[i], inSameDayAs: r.start))
-        return RectangleMark(xStart: .value("From", x0), xEnd: .value("To", x1), yStart: .value("Bottom", 0.0), yEnd: .value("Hours", h))
+        return RectangleMark(xStart: .value("From", x0), xEnd: .value("To", x1), yStart: .value(tr("Bottom"), 0.0), yEnd: .value(tr("Hours"), h))
             .foregroundStyle(selected ? Ink.text : Ink.other)
             .cornerRadius(2)
     }
@@ -869,9 +869,9 @@ private struct CategoriesCard: View {
         let total = max(1, r.categories.map(\.seconds).reduce(0, +))
         Panel {
             VStack(alignment: .leading, spacing: 16) {
-                PanelTitle(title: "Categories")
+                PanelTitle(title: tr("Categories"))
                 if cats.isEmpty {
-                    Text("Nothing used yet.").font(.system(size: 13)).foregroundStyle(Ink.tertiary)
+                    Text(tr("Nothing used yet.")).font(.system(size: 13)).foregroundStyle(Ink.tertiary)
                 } else {
                     GeometryReader { g in
                         HStack(spacing: 2) {
@@ -907,8 +907,8 @@ private struct DevicesCard: View {
     var body: some View {
         Panel {
             VStack(alignment: .leading, spacing: 10) {
-                PanelTitle(title: "Devices", detail: "Click one to show only it")
-                if r.devices.isEmpty { Text("No device has time here.").font(.system(size: 13)).foregroundStyle(Ink.tertiary) }
+                PanelTitle(title: tr("Devices"), detail: tr("Click one to show only it"))
+                if r.devices.isEmpty { Text(tr("No device has time here.")).font(.system(size: 13)).foregroundStyle(Ink.tertiary) }
                 ForEach(r.devices) { d in DeviceLine(model: model, d: d, total: r.total) }
             }
         }
@@ -938,7 +938,7 @@ private struct DeviceLine: View {
                         Text(STFormat.duration(d.seconds)).font(.system(size: 13, weight: .medium)).monospacedDigit()
                     }
                     HStack {
-                        Text("Updated \(STText.ago(d.updated, now: model.now))").font(.system(size: 11.5)).foregroundStyle(Ink.tertiary)
+                        Text(tr("Updated {0}", STText.ago(d.updated, now: model.now))).font(.system(size: 11.5)).foregroundStyle(Ink.tertiary)
                         Spacer()
                         Text(Fmt.percent(d.seconds, of: total)).font(.system(size: 11.5)).foregroundStyle(Ink.tertiary).monospacedDigit()
                     }
@@ -966,7 +966,7 @@ private struct AccessCard: View {
                     .frame(width: 38, height: 38)
                     .background(Circle().fill(Ink.raised))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Fill in this Mac's whole day").font(.system(size: 13.5, weight: .semibold))
+                    Text(tr("Fill in this Mac's whole day")).font(.system(size: 13.5, weight: .semibold))
                     Text("Right now this Mac only counts from when AirBridge started. With Full Disk Access, AirBridge reads the records macOS keeps for its own Screen Time: today from midnight, and the weeks before.")
                         .font(.system(size: 12)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -980,7 +980,7 @@ private struct AccessCard: View {
                             .background(Capsule().fill(Color.white))
                     }
                     .buttonStyle(.plain)
-                    Button("Check again") { model.recheckAccess() }.buttonStyle(.plain).font(.system(size: 11.5)).foregroundStyle(Ink.tertiary)
+                    Button(tr("Check again")) { model.recheckAccess() }.buttonStyle(.plain).font(.system(size: 11.5)).foregroundStyle(Ink.tertiary)
                 }
             }
         }
@@ -992,7 +992,7 @@ private struct EmptyPage: View {
         Panel(padding: 40) {
             VStack(spacing: 12) {
                 Image(systemName: "hourglass").font(.system(size: 26, weight: .light)).foregroundStyle(Ink.secondary)
-                Text("No screen time yet").font(.system(size: 18, weight: .semibold))
+                Text(tr("No screen time yet")).font(.system(size: 18, weight: .semibold))
                 Text("Your phone sends its screen time once AirBridge on it has Usage access. This Mac counts its own when \"This Mac's screen time\" is on in Settings.")
                     .font(.system(size: 13)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center).frame(maxWidth: 440)
             }

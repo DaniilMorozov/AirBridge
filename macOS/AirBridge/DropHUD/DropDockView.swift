@@ -30,7 +30,7 @@ struct DropDockView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(reduceMotion ? nil : DropMotion.dock, value: layout)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Send with AirBridge")
+        .accessibilityLabel(tr("Send with AirBridge"))
     }
 
     private func peer(_ slot: DockSlot) -> PeerInfo? {
@@ -39,15 +39,15 @@ struct DropDockView: View {
     }
 
     private var headerText: String {
-        if model.held { return layout.mode == .none ? "Send \(model.itemTitle) with AirWeb" : "Choose where to send \(model.itemTitle)" }
+        if model.held { return layout.mode == .none ? tr("Send {0} with AirWeb", model.itemTitle) : tr("Choose where to send {0}", model.itemTitle) }
         if let hot = model.hot {
             switch hot {
-            case .airWeb: return "Share \(model.itemTitle) with AirWeb"
-            case .device(let id): return "Send \(model.itemTitle) to \(model.peer(id)?.name ?? "device")"
+            case .airWeb: return tr("Share {0} with AirWeb", model.itemTitle)
+            case .device(let id): return tr("Send {0} to {1}", model.itemTitle, model.peer(id)?.name ?? "device")
             }
         }
-        if layout.mode == .single, let p = model.targets.first { return "Drop to send to \(p.name)" }
-        return model.itemTitle.isEmpty ? "Drop to send" : "Send \(model.itemTitle)"
+        if layout.mode == .single, let p = model.targets.first { return tr("Drop to send to {0}", p.name) }
+        return model.itemTitle.isEmpty ? tr("Drop to send") : tr("Send {0}", model.itemTitle)
     }
 
     private var header: some View {
@@ -66,7 +66,7 @@ struct DropDockView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .accessibilityLabel("Cancel")
+                .accessibilityLabel(tr("Cancel"))
             }
         }
         .frame(width: layout.size.width - 2 * DockLayout.padding, height: DockLayout.header)
@@ -75,8 +75,8 @@ struct DropDockView: View {
 
     private var emptyHint: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text("No devices connected").font(.callout.weight(.semibold))
-            Text("Pair one from the AirBridge menu, or share with AirWeb.")
+            Text(tr("No devices connected")).font(.callout.weight(.semibold))
+            Text(tr("Pair one from the AirBridge menu, or share with AirWeb."))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -132,7 +132,7 @@ struct DockBubble: View {
         // Centre the bubble (not the whole column) on the slot's centre.
         .position(x: slot.center.x, y: slot.center.y + (DockLayout.gap + DockLayout.nameHeight) / 2)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(slot.kind == .airWeb ? "AirWeb" : "Send to \(name)")
+        .accessibilityLabel(slot.kind == .airWeb ? "AirWeb" : tr("Send to {0}", name))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { if clickable { onPick() } }
     }
@@ -144,6 +144,6 @@ struct DockBubble: View {
 
     private var name: String {
         if slot.kind == .airWeb { return "AirWeb" }
-        return peer?.name ?? "Device"
+        return peer?.name ?? tr("Device")
     }
 }

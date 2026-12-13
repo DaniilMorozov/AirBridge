@@ -12,7 +12,7 @@ final class CaptureHUD {
     /// `anchor` is in global CoreGraphics coordinates (top-left origin); the pill goes on that display.
     func show(deviceName: String, anchor: CGPoint) {
         let p = ensurePanel()
-        label.stringValue = "Controlling \(deviceName)  ·  move back through the edge, or press Esc 3×"
+        label.stringValue = tr("Controlling {0}  ·  move back through the edge, or press Esc 3×", deviceName)
         label.sizeToFit()
         let size = NSSize(width: label.frame.width + 32, height: label.frame.height + 16)
         let screen = NSScreen.screens.first { s in

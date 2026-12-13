@@ -153,7 +153,7 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
                 switch code {
                 case "mirror_permission": text = reason == "timeout" ? "Nobody allowed it on the phone" : "Not allowed on the phone"
                 case "mirror_codec": text = "The phone can't encode video for this Mac"
-                default: text = "The phone stopped sharing its screen"
+                default: text = tr("The phone stopped sharing its screen")
                 }
                 update { $0.phase = .stopped(text) }
             default:
@@ -168,7 +168,7 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
         case "locked": return "Phone is locked"
         case "replaced": return "Another computer is showing this phone"
         case "no ack": return "The connection was too slow"
-        default: return "Stopped"
+        default: return tr("Stopped")
         }
     }
 

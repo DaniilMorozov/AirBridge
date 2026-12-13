@@ -116,25 +116,25 @@ struct TransferCardView: View {
     private var outgoing: Bool { card.direction == .outgoing }
 
     private var title: String {
-        if case .countdown = card.stage { return "Sending \(card.title)" }
+        if case .countdown = card.stage { return tr("Sending {0}", card.title) }
         return card.title
     }
 
-    private var peerLine: String { outgoing ? "To \(card.peerName)" : "From \(card.peerName)" }
+    private var peerLine: String { outgoing ? tr("To {0}", card.peerName) : tr("From {0}", card.peerName) }
 
     @ViewBuilder private var detailLine: some View {
         switch card.stage {
         case .countdown(_, let deadline):
             TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
                 let left = max(1, Int(ceil(deadline.timeIntervalSince(ctx.date))))
-                Text("Starts in \(left) s").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                Text(tr("Starts in {0} s", left)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
             }
         case .launching:
-            Text("Starting…").font(.caption).foregroundStyle(.secondary)
+            Text(tr("Starting…")).font(.caption).foregroundStyle(.secondary)
         case .transfer(let s):
             switch s.phase {
             case .waiting:
-                Text(outgoing ? "Waiting for \(s.peerName) to accept…" : "Getting ready…")
+                Text(outgoing ? tr("Waiting for {0} to accept…", s.peerName) : tr("Getting ready…"))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             case .active:
                 Text(progressText(s)).font(.caption).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
@@ -174,18 +174,18 @@ struct TransferCardView: View {
             HStack(spacing: 6) {
                 switch card.stage {
                 case .countdown:
-                    Button("Undo") { hud.undo(card.id) }.buttonStyle(HUDButtonStyle(prominent: true))
+                    Button(tr("Undo")) { hud.undo(card.id) }.buttonStyle(HUDButtonStyle(prominent: true))
                 case .launching:
                     EmptyView()
                 case .transfer(let s):
                     switch s.phase {
                     case .waiting, .active:
-                        Button("Cancel") { hud.cancel(card) }.buttonStyle(HUDButtonStyle())
+                        Button(tr("Cancel")) { hud.cancel(card) }.buttonStyle(HUDButtonStyle())
                     case .done:
-                        Button("Show in Finder") { hud.showInFinder(card) }.buttonStyle(HUDButtonStyle())
-                        Button("Open") { hud.open(card) }.buttonStyle(HUDButtonStyle())
+                        Button(tr("Show in Finder")) { hud.showInFinder(card) }.buttonStyle(HUDButtonStyle())
+                        Button(tr("Open")) { hud.open(card) }.buttonStyle(HUDButtonStyle())
                     case .failed:
-                        Button("Retry") { hud.retry(card) }.buttonStyle(HUDButtonStyle())
+                        Button(tr("Retry")) { hud.retry(card) }.buttonStyle(HUDButtonStyle())
                     }
                 }
             }
@@ -203,8 +203,8 @@ struct TransferCardView: View {
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
         .opacity(hovering || card.isFinished ? 1 : 0.0)
-        .help(card.isFinished ? "Close" : "Hide this card (the transfer keeps going, and stays in the menu bar)")
-        .accessibilityLabel("Close")
+        .help(card.isFinished ? tr("Close") : tr("Hide this card (the transfer keeps going, and stays in the menu bar)"))
+        .accessibilityLabel(tr("Close"))
     }
 
     // MARK: Progress
@@ -366,26 +366,26 @@ struct TransferListRow: View {
                 if card.background {
                     Image(systemName: "rectangle.portrait.and.arrow.forward")
                         .font(.system(size: 11)).foregroundStyle(.tertiary)
-                        .help("Hidden from the screen")
+                        .help(tr("Hidden from the screen"))
                 }
             }
             .contentShape(Rectangle())
         }
-        .help("Show this transfer's card")
+        .help(tr("Show this transfer's card"))
         .accessibilityLabel("\(title), \(detail)")
     }
 
     private var title: String {
-        card.direction == .outgoing ? "\(card.title) to \(card.peerName)" : "\(card.title) from \(card.peerName)"
+        card.direction == .outgoing ? tr("{0} to {1}", card.title, card.peerName) : tr("{0} from {1}", card.title, card.peerName)
     }
 
     private var detail: String {
         switch card.stage {
-        case .countdown: return "Starting…"
-        case .launching: return "Starting…"
+        case .countdown: return tr("Starting…")
+        case .launching: return tr("Starting…")
         case .transfer(let s):
             switch s.phase {
-            case .waiting: return card.direction == .outgoing ? "Waiting for \(s.peerName)…" : "Getting ready…"
+            case .waiting: return card.direction == .outgoing ? tr("Waiting for {0}…", s.peerName) : tr("Getting ready…")
             case .active:
                 var parts = ["\(TransferText.bytes(s.done)) of \(TransferText.bytes(s.total))"]
                 if s.bytesPerSec > 0 { parts.append(TransferText.speed(s.bytesPerSec)) }

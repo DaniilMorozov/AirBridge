@@ -268,9 +268,9 @@ struct ProSetupView: View {
                  text: "On \(model.name), open Settings › About phone, then tap Build number seven times. On some phones it sits under Software information.") {
                 if model.phoneStatus?.developerOptions == true { done("Developer options are on") }
             } actions: {
-                secondary("Back") { model.send(.back) }
+                secondary(tr("Back")) { model.send(.back) }
                 Spacer()
-                primary("Next") { model.send(.next) }
+                primary(tr("Next")) { model.send(.next) }
             }
         case .wirelessDebugging:
             page(icon: "wifi", step: 2, title: "Turn on Wireless debugging",
@@ -280,9 +280,9 @@ struct ProSetupView: View {
                 }
                 if model.phoneStatus?.wirelessDebugging == true { done("Wireless debugging is on") }
             } actions: {
-                secondary("Back") { model.send(.back) }
+                secondary(tr("Back")) { model.send(.back) }
                 Spacer()
-                primary("Next") { model.send(.next) }
+                primary(tr("Next")) { model.send(.next) }
             }
         case .waitingForPairing:
             page(icon: "qrcode", step: 3, title: "Pair with a code",
@@ -296,7 +296,7 @@ struct ProSetupView: View {
                     linkButton("Open Developer options on the phone") { model.openOnPhone() }
                 }
             } actions: {
-                secondary("Back") { model.send(.back) }
+                secondary(tr("Back")) { model.send(.back) }
                 Spacer()
             }
         case let .enterCode(svc, error):
@@ -307,17 +307,17 @@ struct ProSetupView: View {
                 if let error { Text(error.message(phone: model.name)).font(.system(size: 12)).foregroundStyle(.secondary) }
                 if let h = svc.host { Text("Found at \(h)").font(.system(size: 11)).foregroundStyle(.tertiary) }
             } actions: {
-                secondary("Back") { model.send(.back) }
+                secondary(tr("Back")) { model.send(.back) }
                 Spacer()
-                primary("Pair") { model.submit() }
+                primary(tr("Pair")) { model.submit() }
                     .disabled(ProSetup.normalizeCode(model.code) == nil)
             }
         case .pairing:
-            page(icon: "link", step: 3, title: "Pairing…", text: "Keep the pairing code open on the phone for a moment.") {
+            page(icon: "link", step: 3, title: tr("Pairing…"), text: "Keep the pairing code open on the phone for a moment.") {
                 ProgressView().controlSize(.small)
             } actions: { EmptyView() }
         case .connecting:
-            page(icon: "link", step: 3, title: "Connecting…", text: "Paired. Connecting to \(model.name).") {
+            page(icon: "link", step: 3, title: tr("Connecting…"), text: "Paired. Connecting to \(model.name).") {
                 ProgressView().controlSize(.small)
             } actions: { EmptyView() }
         case .done:
@@ -326,7 +326,7 @@ struct ProSetupView: View {
                 screenOffToggle
                 restartNote
             } actions: {
-                secondary("Close") { model.close?() }
+                secondary(tr("Close")) { model.close?() }
                 Spacer()
                 primary("Mirror Now") { model.mirrorNow() }
             }
@@ -335,9 +335,9 @@ struct ProSetupView: View {
                  text: error.message(phone: model.name)) {
                 EmptyView()
             } actions: {
-                secondary("Close") { model.close?() }
+                secondary(tr("Close")) { model.close?() }
                 Spacer()
-                primary("Try Again") { model.send(.retry) }
+                primary(tr("Try Again")) { model.send(.retry) }
             }
         }
     }
@@ -358,7 +358,7 @@ struct ProSetupView: View {
             }
             restartNote
         } actions: {
-            Button("Forget", role: .destructive) { model.forget() }
+            Button(tr("Forget"), role: .destructive) { model.forget() }
                 .buttonStyle(.plain).foregroundStyle(.secondary).font(.system(size: 12.5))
             Button("Pair Again") { model.restart() }
                 .buttonStyle(.plain).foregroundStyle(.secondary).font(.system(size: 12.5))

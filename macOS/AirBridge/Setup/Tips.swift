@@ -25,11 +25,11 @@ import SwiftUI
         AppWindows.closeMenuPanel()
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
         if window == nil {
-            let host = NSHostingView(rootView: TipsView())
+            let host = NSHostingView(rootView: LanguageRoot { TipsView() })
             host.sizingOptions = []
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 560),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-            w.title = "Tips and Shortcuts"
+            w.title = tr("Tips and Shortcuts")
             w.titleVisibility = .hidden
             w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false
@@ -65,56 +65,56 @@ private struct Topic: Identifiable {
     let icon: String, title: String, intro: String, tips: [Tip]
     var id: String { title }
 
-    static let all: [Topic] = [
-        Topic(icon: "cursorarrow.motionlines", title: "One mouse, all devices",
-              intro: "Push the pointer firmly through the side of the screen where the other device sits. It carries on there, and from there on to the next one.", tips: [
-            Tip("Come back", nil, "Push back through the side you came in by."),
-            Tip("Come back from anywhere", "esc esc esc", "Quickly, one after the other."),
-            Tip("Any keyboard works", nil, "Went through the PC to the phone? Both keyboards type on the phone. Move the PC's own mouse and its keyboard is back there."),
-            Tip("Choose the sides", nil, "Displays in AirBridge's menu. Two devices can share a side; pull the end of a tile to divide it."),
-            Tip("Hold on to things", nil, "With the button held the pointer stays, so a selection or a screenshot can go right up to the edge."),
+    static var all: [Topic] { [
+        Topic(icon: "cursorarrow.motionlines", title: tr("One mouse, all devices"),
+              intro: tr("Push the pointer firmly through the side of the screen where the other device sits. It carries on there, and from there on to the next one."), tips: [
+            Tip(tr("Come back"), nil, tr("Push back through the side you came in by.")),
+            Tip(tr("Come back from anywhere"), "esc esc esc", tr("Quickly, one after the other.")),
+            Tip(tr("Any keyboard works"), nil, "Went through the PC to the phone? Both keyboards type on the phone. Move the PC's own mouse and its keyboard is back there."),
+            Tip(tr("Choose the sides"), nil, "Displays in AirBridge's menu. Two devices can share a side; pull the end of a tile to divide it."),
+            Tip(tr("Hold on to things"), nil, "With the button held the pointer stays, so a selection or a screenshot can go right up to the edge."),
         ]),
-        Topic(icon: "iphone", title: "Your phone from this keyboard",
+        Topic(icon: "iphone", title: tr("Your phone from this keyboard"),
               intro: "With the pointer on your Android phone, the keyboard is the phone's too. Click a text field and just type.", tips: [
-            Tip("Home", "⌘", "Tap the left one on its own.", pc: "Win", pcMore: "Tap it on its own."),
-            Tip("Back", "esc", pc: "Esc|Alt ←"),
-            Tip("Open apps", "⌫", "While you aren't typing. F3 works too.", pc: "Win Tab"),
-            Tip("The app before this one", "⌘ tab", pc: "Alt Tab"),
-            Tip("All apps", "⌘ space", pc: "Win S"),
-            Tip("Notifications", "right⌘", "Again for quick settings, again to close.", pc: "Win N", pcMore: "Again for quick settings, again to close."),
-            Tip("Volume", "F11/F12", pc: "Vol−/Vol+", pcMore: "The keyboard's own keys."),
-            Tip("Brightness", "F1/F2", pc: "Win F5/Win F6"),
-            Tip("Music: back, play, next", "F7/F8/F9", pc: "Win F7/Win F8/Win F9"),
-            Tip("Do Not Disturb", "F6", pc: "Win F10"),
-            Tip("Scroll, swipe pages", nil, "Two fingers. Flick and lift, and the phone glides on."),
-            Tip("Long press", "H", "While you aren't typing. Or click with two fingers.", pc: "H", pcMore: "While you aren't typing. Or right-click."),
-            Tip("Drag", "D", "While you aren't typing. Or click and hold.", pc: "D", pcMore: "While you aren't typing. Or hold the left button."),
-            Tip("Delete a word", "⌥ ⌫", pc: "Ctrl ⌫"),
-            Tip("Delete the line", "⌘ ⌫", pc: "Shift Home ⌫"),
+            Tip(tr("Home"), "⌘", tr("Tap the left one on its own."), pc: "Win", pcMore: tr("Tap it on its own.")),
+            Tip(tr("Back"), "esc", pc: "Esc|Alt ←"),
+            Tip(tr("Open apps"), "⌫", tr("While you aren't typing. F3 works too."), pc: "Win Tab"),
+            Tip(tr("The app before this one"), "⌘ tab", pc: "Alt Tab"),
+            Tip(tr("All apps"), "⌘ space", pc: "Win S"),
+            Tip(tr("Notifications"), "right⌘", tr("Again for quick settings, again to close."), pc: "Win N", pcMore: tr("Again for quick settings, again to close.")),
+            Tip(tr("Volume"), "F11/F12", pc: "Vol−/Vol+", pcMore: tr("The keyboard's own keys.")),
+            Tip(tr("Brightness"), "F1/F2", pc: "Win F5/Win F6"),
+            Tip(tr("Music: back, play, next"), "F7/F8/F9", pc: "Win F7/Win F8/Win F9"),
+            Tip(tr("Do Not Disturb"), "F6", pc: "Win F10"),
+            Tip(tr("Scroll, swipe pages"), nil, tr("Two fingers. Flick and lift, and the phone glides on.")),
+            Tip(tr("Long press"), "H", tr("While you aren't typing. Or click with two fingers."), pc: "H", pcMore: tr("While you aren't typing. Or right-click.")),
+            Tip(tr("Drag"), "D", tr("While you aren't typing. Or click and hold."), pc: "D", pcMore: tr("While you aren't typing. Or hold the left button.")),
+            Tip(tr("Delete a word"), "⌥ ⌫", pc: "Ctrl ⌫"),
+            Tip(tr("Delete the line"), "⌘ ⌫", pc: "Shift Home ⌫"),
         ]),
-        Topic(icon: "doc.on.clipboard", title: "Copy here, paste there",
-              intro: "What you copy on one device is ready to paste on the others. It stays between your devices.", tips: [
-            Tip("Text, pictures, files", "⌘ C|⌘ V", "Up to 25 MB for a picture, 100 MB for files."),
-            Tip("A part of the screen", "⌃ ⇧ ⌘ 4", "Straight to the clipboard, so you can paste it on the phone."),
-            Tip("From an Android phone by itself", nil, "Switch on Typing & Clipboard in AirBridge on the phone."),
-            Tip("From an iPhone", nil, "Open AirBridge on it, or use its keyboard or Back Tap."),
-            Tip("Keep something back", nil, "Clipboard filters: text that fits a rule is never sent. Passwords from password managers never are."),
+        Topic(icon: "doc.on.clipboard", title: tr("Copy here, paste there"),
+              intro: tr("What you copy on one device is ready to paste on the others. It stays between your devices."), tips: [
+            Tip(tr("Text, pictures, files"), "⌘ C|⌘ V", tr("Up to 25 MB for a picture, 100 MB for files.")),
+            Tip(tr("A part of the screen"), "⌃ ⇧ ⌘ 4", tr("Straight to the clipboard, so you can paste it on the phone.")),
+            Tip(tr("From an Android phone by itself"), nil, tr("Switch on Typing & Clipboard in AirBridge on the phone.")),
+            Tip(tr("From an iPhone"), nil, tr("Open AirBridge on it, or use its keyboard or Back Tap.")),
+            Tip(tr("Keep something back"), nil, "Clipboard filters: text that fits a rule is never sent. Passwords from password managers never are."),
         ]),
-        Topic(icon: "paperplane", title: "Send files",
-              intro: "Straight over your own Wi-Fi, at full speed, no size limit.", tips: [
-            Tip("Drag them over", nil, "Drag files through the side of the screen and let go on the other device."),
-            Tip("Drop dock", nil, "Drag files up to AirBridge in the menu bar."),
-            Tip("From Finder", nil, "Right-click › Services › Send with AirBridge."),
-            Tip("To a device without AirBridge", nil, "AirWeb shows a code. Any phone or computer opens it in its browser."),
+        Topic(icon: "paperplane", title: tr("Send files"),
+              intro: tr("Straight over your own Wi-Fi, at full speed, no size limit."), tips: [
+            Tip(tr("Drag them over"), nil, tr("Drag files through the side of the screen and let go on the other device.")),
+            Tip(tr("Drop dock"), nil, tr("Drag files up to AirBridge in the menu bar.")),
+            Tip(tr("From Finder"), nil, tr("Right-click › Services › Send with AirBridge.")),
+            Tip(tr("To a device without AirBridge"), nil, tr("AirWeb shows a code. Any phone or computer opens it in its browser.")),
         ]),
-        Topic(icon: "rectangle.on.rectangle", title: "See a screen, take a call",
+        Topic(icon: "rectangle.on.rectangle", title: tr("See a screen, take a call"),
               intro: "Other devices in a window on this Mac.", tips: [
-            Tip("The phone's screen", nil, "The … next to it › Mirror Screen. Click, type and scroll in it."),
-            Tip("Another computer's screen", nil, "The … next to it › Show Screen."),
-            Tip("Notifications", nil, "Answer, reply or clear them here; they go from the phone too."),
-            Tip("Calls", nil, "They ring here. Answer, decline or mute from the call window."),
+            Tip(tr("The phone's screen"), nil, tr("The … next to it › Mirror Screen. Click, type and scroll in it.")),
+            Tip(tr("Another computer's screen"), nil, tr("The … next to it › Show Screen.")),
+            Tip(tr("Notifications"), nil, tr("Answer, reply or clear them here; they go from the phone too.")),
+            Tip(tr("Calls"), nil, tr("They ring here. Answer, decline or mute from the call window.")),
         ]),
-    ]
+    ] }
 }
 
 struct TipsView: View {
@@ -162,7 +162,7 @@ struct TipsView: View {
                 .padding(.top, 6).padding(.bottom, 16)
             if t.tips.contains(where: { $0.pc != nil }) {
                 // The phone takes either, whichever computer the pointer comes from.
-                Picker("", selection: $pc) { Text("Mac keyboard").tag(false); Text("Windows keyboard").tag(true) }
+                Picker("", selection: $pc) { Text(tr("Mac keyboard")).tag(false); Text(tr("Windows keyboard")).tag(true) }
                     .pickerStyle(.segmented).labelsHidden().frame(width: 300).padding(.bottom, 12)
             }
             ForEach(t.tips.map { pc && $0.pc != nil ? Tip($0.what, $0.pc, $0.pcMore) : $0 }) { tip in

@@ -36,7 +36,7 @@ import SwiftUI
     /// needed (sent, failed or undone).
     func queueSend(_ files: [URL], to peer: PeerInfo, cleanup: (() -> Void)? = nil) {
         guard !files.isEmpty else { cleanup?(); return }
-        let title = files.count == 1 ? files[0].lastPathComponent : "\(files.count) files"
+        let title = files.count == 1 ? files[0].lastPathComponent : tr("{0} files", files.count)
         let id = state.queueSend(files: files, peerId: peer.id, peerName: peer.name, title: title, now: Date())
         if let cleanup { cleanups[id] = cleanup }
         changed()
@@ -45,7 +45,7 @@ import SwiftUI
     /// Sends right away, with a card that is waiting for the transfer's first report.
     func sendNow(_ files: [URL], to peer: PeerInfo, cleanup: (() -> Void)? = nil) {
         guard !files.isEmpty else { cleanup?(); return }
-        let title = files.count == 1 ? files[0].lastPathComponent : "\(files.count) files"
+        let title = files.count == 1 ? files[0].lastPathComponent : tr("{0} files", files.count)
         let id = state.queueSend(files: files, peerId: peer.id, peerName: peer.name, title: title, now: Date(), delay: 0)
         if let cleanup { cleanups[id] = cleanup }
         changed()
@@ -126,25 +126,25 @@ import SwiftUI
         m.autoenablesItems = false
         switch card.stage {
         case .countdown:
-            m.addItem(ClosureMenuItem("Undo Send") { [weak self] in self?.undo(card.id) })
+            m.addItem(ClosureMenuItem(tr("Undo Send")) { [weak self] in self?.undo(card.id) })
         case .launching:
             break
         case .transfer(let s):
             switch s.phase {
             case .waiting, .active:
-                m.addItem(ClosureMenuItem("Cancel Transfer") { [weak self] in self?.cancel(card) })
+                m.addItem(ClosureMenuItem(tr("Cancel Transfer")) { [weak self] in self?.cancel(card) })
             case .done:
                 if card.direction == .incoming && !(card.status?.savedPaths.isEmpty ?? true) {
-                    m.addItem(ClosureMenuItem("Open") { [weak self] in self?.open(card) })
-                    m.addItem(ClosureMenuItem("Show in Finder") { [weak self] in self?.showInFinder(card) })
+                    m.addItem(ClosureMenuItem(tr("Open")) { [weak self] in self?.open(card) })
+                    m.addItem(ClosureMenuItem(tr("Show in Finder")) { [weak self] in self?.showInFinder(card) })
                 }
             case .failed:
-                if card.canRetry { m.addItem(ClosureMenuItem("Retry") { [weak self] in self?.retry(card) }) }
+                if card.canRetry { m.addItem(ClosureMenuItem(tr("Retry")) { [weak self] in self?.retry(card) }) }
             }
         }
         if !m.items.isEmpty { m.addItem(.separator()) }
-        m.addItem(ClosureMenuItem("Hide (Keep in Menu Bar)") { [weak self] in self?.sendToBackground(card.id) })
-        let move = NSMenuItem(title: "Move Cards To", action: nil, keyEquivalent: "")
+        m.addItem(ClosureMenuItem(tr("Hide (Keep in Menu Bar)")) { [weak self] in self?.sendToBackground(card.id) })
+        let move = NSMenuItem(title: tr("Move Cards To"), action: nil, keyEquivalent: "")
         let corners = NSMenu()
         for c in HUDCorner.allCases {
             corners.addItem(ClosureMenuItem(c.title, checked: DropSettings.corner == c) { [weak self] in self?.move(to: c) })
@@ -153,7 +153,7 @@ import SwiftUI
         m.addItem(move)
         if card.isFinished {
             m.addItem(.separator())
-            m.addItem(ClosureMenuItem("Close") { [weak self] in self?.dismiss(card.id) })
+            m.addItem(ClosureMenuItem(tr("Close")) { [weak self] in self?.dismiss(card.id) })
         }
         return m
     }
@@ -168,12 +168,12 @@ import SwiftUI
         guard card.canRetry else { return }
         let files = card.files.filter { FileManager.default.fileExists(atPath: $0.path) }
         guard !files.isEmpty else {
-            state.fail(card.id, reason: "The files are no longer there", now: Date(), filesGone: true)
+            state.fail(card.id, reason: tr("The files are no longer there"), now: Date(), filesGone: true)
             changed()
             return
         }
         guard AppModel.shared.readyPeers.contains(where: { $0.id == card.peerId }) else {
-            state.fail(card.id, reason: "\(card.peerName) is not connected", now: Date())
+            state.fail(card.id, reason: tr("{0} is not connected", card.peerName), now: Date())
             changed()
             return
         }
@@ -209,7 +209,7 @@ import SwiftUI
     private func launch(_ card: HUDCard) {
         let cleanup = cleanups.removeValue(forKey: card.id)
         guard AppModel.shared.readyPeers.contains(where: { $0.id == card.peerId }) else {
-            state.fail(card.id, reason: "\(card.peerName) is not connected", now: Date())
+            state.fail(card.id, reason: tr("{0} is not connected", card.peerName), now: Date())
             if let cleanup { DispatchQueue.global(qos: .utility).async { cleanup() } }
             return
         }
@@ -273,7 +273,7 @@ import SwiftUI
     private func make() -> NSPanel {
         let root = TransferHUDView(hud: hud, onHeight: { [weak self] h in self?.contentHeight(h) },
                                    onCardFrames: { [weak self] f in self?.cardFrames = f })
-        let host = NSHostingView(rootView: root)
+        let host = NSHostingView(rootView: LanguageRoot { root })
         self.host = host
         host.sizingOptions = []
         let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 100),
@@ -289,7 +289,7 @@ import SwiftUI
         p.isReleasedWhenClosed = false
         p.isMovable = false
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        p.setAccessibilityLabel("AirBridge transfers")
+        p.setAccessibilityLabel(tr("AirBridge transfers"))
         panel = p
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .rightMouseDown, .leftMouseDown]) { [weak self] e in
             self?.handle(e) ?? e

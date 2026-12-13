@@ -70,7 +70,7 @@ enum PhoneNotifSettings {
     /// Notification categories for the app delegate's `setNotificationCategories`.
     nonisolated static var categories: [UNNotificationCategory] {
         let reply = UNTextInputNotificationAction(identifier: actionReply, title: "Reply", options: [],
-                                                  textInputButtonTitle: "Send", textInputPlaceholder: "Message")
+                                                  textInputButtonTitle: tr("Send"), textInputPlaceholder: tr("Message"))
         let open = UNNotificationAction(identifier: actionOpenOnPhone, title: "Open on Phone", options: [])
         return [
             UNNotificationCategory(identifier: categoryReply, actions: [reply, open], intentIdentifiers: [],
@@ -132,7 +132,7 @@ enum PhoneNotifSettings {
             if let n = cleared, why != "gone" {
                 withAnimation(.easeOut(duration: 0.2)) { store.restore(n) }
                 if why == "ongoing" {
-                    lastError = "\(phoneName(phone)) doesn't let “\(n.headline)” be cleared while \(n.app) is running."
+                    lastError = tr("{0} doesn't let “{1}” be cleared while {2} is running.", phoneName(phone), n.headline, n.app)
                     return
                 }
             }
@@ -167,7 +167,7 @@ enum PhoneNotifSettings {
             case "no_permission": text = "Allow the Phone permission for AirBridge on \(phoneName(phone)) to answer or end calls from here"
             case "off": text = "Calls are turned off in AirBridge on \(phoneName(phone))"
             case "no_call": text = "That call has already ended"
-            default: text = "\(phoneName(phone)) couldn't do that. Use the phone instead."
+            default: text = tr("{0} couldn't do that. Use the phone instead.", phoneName(phone))
             }
             AppModel.shared.notice(text)
             CallPanels.shared.flash(phone: phone, text)
@@ -202,7 +202,7 @@ enum PhoneNotifSettings {
             switch op {
             case "reply": return "Couldn't send the reply. Open it on \(p) instead."
             case "open": return "\(p) didn't open it. Unlock the phone and try again."
-            default: return "\(p) couldn't do that"
+            default: return tr("{0} couldn't do that", p)
             }
         }
     }
@@ -259,7 +259,7 @@ enum PhoneNotifSettings {
 
     func phoneName(_ phone: String) -> String {
         AppModel.shared.readyPeers.first { $0.id == phone }?.name
-            ?? AppModel.shared.devices.first { $0.id == phone }?.name ?? "your phone"
+            ?? AppModel.shared.devices.first { $0.id == phone }?.name ?? tr("your phone")
     }
 
     /// Phones that can send notifications and are connected (for the menu tile and the list's hints).
@@ -274,7 +274,7 @@ enum PhoneNotifSettings {
         // Android lets no app clear an ongoing notification (measured: USB debugging, running services): say so instead of
         // taking it out and putting it back.
         guard n.canClear else {
-            lastError = "\(phoneName(n.phoneId)) doesn't let “\(n.headline)” be cleared while \(n.app) is running."
+            lastError = tr("{0} doesn't let “{1}” be cleared while {2} is running.", phoneName(n.phoneId), n.headline, n.app)
             return
         }
         clearing[n.id] = n
@@ -425,7 +425,7 @@ enum PhoneNotifSettings {
             switch s.authorizationStatus {
             case .denied: problem = "Notifications for AirBridge are turned off on this Mac, so phone notifications can't pop up."
             case .notDetermined: problem = "AirBridge hasn't been allowed to show notifications on this Mac yet."
-            default: problem = s.alertStyle == .none ? "AirBridge's notifications are set to show no banners on this Mac." : nil
+            default: problem = s.alertStyle == .none ? tr("AirBridge's notifications are set to show no banners on this Mac.") : nil
             }
             let line = "auth=\(s.authorizationStatus.rawValue) alertStyle=\(s.alertStyle.rawValue) alert=\(s.alertSetting.rawValue) " +
                 "center=\(s.notificationCenterSetting.rawValue) sound=\(s.soundSetting.rawValue)"

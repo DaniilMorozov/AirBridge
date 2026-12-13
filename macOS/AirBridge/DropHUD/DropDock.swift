@@ -155,7 +155,7 @@ import SwiftUI
         let urls = DropItems.fileURLs(pb)
         if !urls.isEmpty { return DropItems.title(names: urls.map(\.lastPathComponent)) }
         let n = DropItems.count(pb)
-        return n == 1 ? "1 item" : "\(n) items"
+        return n == 1 ? "1 item" : tr("{0} items", n)
     }
 
     // MARK: Open / close
@@ -378,7 +378,7 @@ import SwiftUI
         Self.removeTemp(heldTemp)
         heldFiles = files
         heldTemp = temp
-        model.itemTitle = files.count == 1 ? files[0].lastPathComponent : "\(files.count) files"
+        model.itemTitle = files.count == 1 ? files[0].lastPathComponent : tr("{0} files", files.count)
         model.held = true
         model.cursor = nil
         open()
@@ -410,7 +410,7 @@ import SwiftUI
         case .device(let id):
             guard let peer = model.peer(id) ?? targetsNow().first(where: { $0.id == id }) else {
                 cleanup?()
-                AppModel.shared.notice("That device is no longer connected")
+                AppModel.shared.notice(tr("That device is no longer connected"))
                 return
             }
             if targetsNow().count == 1 {

@@ -12,17 +12,17 @@ import SwiftUI
 
     func make() -> NSMenu {
         handlers = []
-        let menu = NSMenu(title: "Audio")
+        let menu = NSMenu(title: tr("Audio"))
         menu.autoenablesItems = false
         let onMac = false
-        menu.addItem(.sectionHeader(title: "Phone"))
+        menu.addItem(.sectionHeader(title: tr("Phone")))
         let routes = RouteText.menuRoutes(ui.call.routes)
         if routes.isEmpty {
             // An older AirBridge on the phone: only earpiece / speaker.
             let speaker = ui.call.speaker
             menu.addItem(item(ui.phoneName, symbol: "iphone", checked: !onMac && !speaker, enabled: true) { [ui] in ui.perform(.audioPhone) })
             if ui.call.can.contains("speaker") {
-                menu.addItem(item("Speaker", symbol: "speaker.wave.2", checked: !onMac && speaker, enabled: true) { [ui] in ui.perform(.audioSpeaker) })
+                menu.addItem(item(tr("Speaker"), symbol: "speaker.wave.2", checked: !onMac && speaker, enabled: true) { [ui] in ui.perform(.audioSpeaker) })
             }
         } else {
             for r in routes {

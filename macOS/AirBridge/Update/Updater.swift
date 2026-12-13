@@ -46,7 +46,7 @@ final class Updater: ObservableObject {
             release = r
             state = .ready
             let c = UNMutableNotificationContent()
-            c.title = "AirBridge \(r.version) is ready"
+            c.title = tr("AirBridge {0} is ready", r.version)
             c.body = "Open AirBridge in the menu bar to update. It takes a moment."
             try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "airbridge-update", content: c, trigger: nil))
         }
@@ -87,7 +87,7 @@ final class Updater: ObservableObject {
                 NSApp.terminate(nil)
             } catch is CancellationError { state = .none
             } catch let e as URLError where e.code == .cancelled { state = .none
-            } catch Trouble.wrong { state = .failed("The download was not complete or not genuine, so it was thrown away.")
+            } catch Trouble.wrong { state = .failed(tr("The download was not complete or not genuine, so it was thrown away."))
             } catch Trouble.place(let why) { state = .failed(why)
             } catch let e as CocoaError where e.code == .fileWriteOutOfSpace { state = .failed("There isn't enough room on this Mac.")
             } catch { NSLog("[AirBridge] update: %@", "\(error)"); state = .failed(error is URLError ? "No connection to the download. Try again in a moment." : "It couldn't be put in place. Your current version keeps working.") }
@@ -172,17 +172,17 @@ struct UpdateCard: View {
                     Text(title(r)).font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
                     if u.state != .installing {
-                        Button { u.later() } label: { Image(systemName: "xmark").font(.caption) }.buttonStyle(.borderless).help("Not now").accessibilityLabel("Not now")
+                        Button { u.later() } label: { Image(systemName: "xmark").font(.caption) }.buttonStyle(.borderless).help(tr("Not now")).accessibilityLabel(tr("Not now"))
                     }
                 }
                 switch u.state {
                 case .ready:
                     if !r.notes.isEmpty { Text(r.notes).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-                    Button("Update (\(ByteCountFormatter.string(fromByteCount: r.size, countStyle: .file)))") { u.update() }.controlSize(.regular).buttonStyle(.borderedProminent).tint(.primary.opacity(0.85))
+                    Button(tr("Update ({0})", ByteCountFormatter.string(fromByteCount: r.size, countStyle: .file))) { u.update() }.controlSize(.regular).buttonStyle(.borderedProminent).tint(.primary.opacity(0.85))
                 case .loading(let p): ProgressView(value: p).tint(.primary)
                 case .failed(let why):
                     Text(why).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    Button("Try again") { u.update() }
+                    Button(tr("Try again")) { u.update() }
                 default: EmptyView()
                 }
             }
@@ -194,10 +194,10 @@ struct UpdateCard: View {
 
     private func title(_ r: UpdateRelease) -> String {
         switch u.state {
-        case .loading: "Getting AirBridge \(r.version)"
-        case .installing: "Installing AirBridge \(r.version). It opens again by itself."
-        case .failed: "The update didn't work"
-        default: "AirBridge \(r.version) is ready"
+        case .loading: tr("Getting AirBridge {0}", r.version)
+        case .installing: tr("Installing AirBridge {0}. It opens again by itself.", r.version)
+        case .failed: tr("The update didn't work")
+        default: tr("AirBridge {0} is ready", r.version)
         }
     }
 }

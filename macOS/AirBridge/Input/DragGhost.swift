@@ -277,9 +277,9 @@ final class DragGhost {
 
         func bind(_ info: DragGhostState.Info) {
             let many = info.count > 1
-            title.stringValue = many ? "\(info.count) items" : info.firstName
+            title.stringValue = many ? tr("{0} items", info.count) : info.firstName
             let size = info.totalBytes > 0 ? ByteCountFormatter.string(fromByteCount: info.totalBytes, countStyle: .file) : ""
-            subtitle.stringValue = !size.isEmpty ? size : (many ? "\(info.firstName) and more" : "")
+            subtitle.stringValue = !size.isEmpty ? size : (many ? tr("{0} and more", info.firstName) : "")
             if subtitle.stringValue.isEmpty {
                 title.frame.origin.y = (frame.height - 18) / 2
             } else {

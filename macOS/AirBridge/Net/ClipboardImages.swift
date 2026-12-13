@@ -57,7 +57,7 @@ enum ClipboardImages {
 enum ClipboardInbox {
     static var root: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("AirBridge", isDirectory: true).appendingPathComponent("Clipboard", isDirectory: true)
+            .appendingPathComponent("AirBridge", isDirectory: true).appendingPathComponent(tr("Clipboard"), isDirectory: true)
     }
     /// Clipboard data that came in from another device.
     static var directory: URL { root.appendingPathComponent("in", isDirectory: true) }

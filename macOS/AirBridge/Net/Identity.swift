@@ -31,7 +31,7 @@ nonisolated enum Identity {
     /// User override, otherwise the computer name.
     static var name: String {
         if let s = UserDefaults.standard.string(forKey: nameKey), !s.isEmpty { return s }
-        return (SCDynamicStoreCopyComputerName(nil, nil) as String?) ?? "Mac"
+        return (SCDynamicStoreCopyComputerName(nil, nil) as String?) ?? tr("Mac")
     }
 
     static func setName(_ new: String) {
