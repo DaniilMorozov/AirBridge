@@ -34,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -65,6 +66,7 @@ import com.shazan.airbridge.ui.settings.SetupScreen
 import com.shazan.airbridge.ui.theme.AbTheme
 import com.shazan.airbridge.ui.theme.Dimens
 import com.shazan.airbridge.ui.theme.LocalBarRoom
+import com.shazan.airbridge.ui.theme.LocalPageShown
 import com.shazan.airbridge.ui.theme.behindGlass
 import com.shazan.airbridge.ui.theme.rememberGlassPage
 import kotlinx.coroutines.launch
@@ -119,6 +121,10 @@ internal fun AirBridgeRoot() {
         if (prefs.getBoolean("NOTIF_ASKED", false)) return
         prefs.edit().putBoolean("NOTIF_ASKED", true).apply()
         notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(600) // after the first picture of the app
+        com.shazan.airbridge.transfer.ReceivedList.watch(ctx)
     }
     LaunchedEffect(Unit) {
         if (AirBridgeService.shouldRun(ctx)) AirBridgeService.start(ctx)
@@ -226,7 +232,7 @@ internal fun AirBridgeRoot() {
         )
     }
 
-    @Composable fun Current() = when (screen) {
+    @Composable fun Page(which: Screen) = when (which) {
         Screen.DEVICES -> DevicesScreen(
             paired = paired,
             onForget = { peer ->
@@ -268,14 +274,23 @@ internal fun AirBridgeRoot() {
     }
 
     // Nothing paired yet = there is one thing to do, and no tabs to get lost in.
-    if (!hasTabs(screen) || paired.isEmpty()) { Current(); return }
+    if (!hasTabs(screen) || paired.isEmpty()) { Page(screen); return }
     val kept = rememberSaveableStateHolder()
+    // A tab that was opened stays there, only not shown: going back to it costs nothing.
+    val opened = remember { androidx.compose.runtime.mutableStateListOf<Screen>() }
+    if (screen !in opened) opened += screen
     val page = rememberGlassPage()
     Box(Modifier.fillMaxSize()) {
         // The pages run on under the glass; LocalBarRoom lets their last line be scrolled clear of it.
         val room = TAB_BAR_ROOM + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Box(Modifier.fillMaxSize().behindGlass(page, MaterialTheme.colorScheme.background).consumeWindowInsets(WindowInsets.navigationBars)) {
-            CompositionLocalProvider(LocalBarRoom provides room) { kept.SaveableStateProvider(screen.name) { Current() } }
+            for (tab in opened) androidx.compose.runtime.key(tab) {
+                CompositionLocalProvider(LocalBarRoom provides room, LocalPageShown provides (tab == screen)) {
+                    Box(Modifier.fillMaxSize().layout { m, c -> val p = m.measure(c); layout(p.width, p.height) { if (tab == screen) p.place(0, 0) } }) {
+                        kept.SaveableStateProvider(tab.name) { Page(tab) }
+                    }
+                }
+            }
         }
         TabBar(page, screen, Modifier.align(Alignment.BottomCenter), onPick = { screen = it }, onAdd = { screen = Screen.ADD })
     }

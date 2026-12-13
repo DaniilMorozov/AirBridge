@@ -78,6 +78,8 @@ fun fitOneLine(style: TextStyle, min: Float = 11f): TextAutoSize =
 
 /** How much of a page's end lies under the floating tab bar: scrolling pages end with this much room. 0 where there is no bar. */
 val LocalBarRoom = androidx.compose.runtime.compositionLocalOf { 0.dp }
+/** False for a tab that is kept but not on screen: it must not take the Back key. */
+val LocalPageShown = androidx.compose.runtime.compositionLocalOf { true }
 
 fun platformIcon(plat: String): ImageVector = when (plat) {
     "macos" -> Icons.Outlined.LaptopMac

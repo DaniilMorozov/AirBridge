@@ -8,10 +8,52 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import java.io.File
+import kotlinx.coroutines.launch
 
 /** Everything other devices sent to this phone (Downloads/AirBridge Transfers), newest first, for the Files tab. */
 object ReceivedList {
     data class Entry(val uri: Uri, val name: String, val mime: String, val size: Long, val at: Long, val from: String?, val file: File? = null)
+
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    private val _files = kotlinx.coroutines.flow.MutableStateFlow<List<Entry>?>(null)
+    /** Kept for as long as the app runs, so the Files tab opens with its list in place. null = not read yet. */
+    val files: kotlinx.coroutines.flow.StateFlow<List<Entry>?> = _files
+    private var watching = false
+    private var reading: kotlinx.coroutines.Job? = null
+
+    /** Reads the list once and from then on only when something in Downloads changed. */
+    fun watch(ctx: Context) {
+        if (watching) return
+        watching = true
+        val app = ctx.applicationContext
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) app.contentResolver.registerContentObserver(MediaStore.Downloads.EXTERNAL_CONTENT_URI, true,
+            object : android.database.ContentObserver(null) { override fun onChange(selfChange: Boolean) = refresh(app) })
+        refresh(app)
+    }
+
+    /** Many files arriving at once report one by one: read when they have. */
+    fun refresh(ctx: Context) {
+        val app = ctx.applicationContext
+        reading?.cancel()
+        reading = scope.launch {
+            if (_files.value != null) kotlinx.coroutines.delay(200)
+            _files.value = load(app)
+            _files.value?.take(12)?.forEach { thumbnail(app, it) } // what the tab shows first
+        }
+    }
+
+    private val thumbs = object : android.util.LruCache<Uri, android.graphics.Bitmap>(8 * 1024 * 1024) {
+        override fun sizeOf(key: Uri, value: android.graphics.Bitmap) = value.allocationByteCount
+    }
+
+    fun readyThumbnail(e: Entry): android.graphics.Bitmap? = thumbs.get(e.uri)
+
+    /** Off the main thread. */
+    fun thumbnail(ctx: Context, e: Entry): android.graphics.Bitmap? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !(e.mime.startsWith("image/") || e.mime.startsWith("video/"))) return null
+        thumbs.get(e.uri)?.let { return it }
+        return try { ctx.contentResolver.loadThumbnail(e.uri, android.util.Size(160, 160), null).also { it.prepareToDraw(); thumbs.put(e.uri, it) } } catch (_: Exception) { null }
+    }
 
     private const val PREFS = "received_from"
     private const val KEPT = 500
@@ -68,7 +110,7 @@ object ReceivedList {
     /** Off the main thread. False = it is still there. */
     fun delete(ctx: Context, e: Entry): Boolean {
         val gone = try { e.file?.delete() ?: (ctx.contentResolver.delete(e.uri, null, null) > 0) } catch (x: Exception) { Log.w("AirBridge.Files", "delete", x); false }
-        if (gone) senders(ctx).edit().remove(e.uri.toString()).apply()
+        if (gone) { senders(ctx).edit().remove(e.uri.toString()).apply(); _files.value = _files.value?.filter { it.uri != e.uri } }
         return gone
     }
 }

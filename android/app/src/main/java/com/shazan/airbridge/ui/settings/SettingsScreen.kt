@@ -73,7 +73,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun SettingsScreen(tab: Boolean, onBack: () -> Unit, onOpenLinkDebug: () -> Unit, onOpenSetup: () -> Unit, onOpenGuide: () -> Unit) {
-    BackHandler(onBack = onBack)
+    BackHandler(enabled = com.shazan.airbridge.ui.theme.LocalPageShown.current, onBack = onBack)
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("AirBridgePrefs", Context.MODE_PRIVATE) }
     val resumeTick = rememberResumeTick()

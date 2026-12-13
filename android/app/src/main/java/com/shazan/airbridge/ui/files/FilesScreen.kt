@@ -4,15 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
-import android.database.ContentObserver
-import android.graphics.Bitmap
-import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.provider.MediaStore
 import android.text.format.DateUtils
 import android.text.format.Formatter
-import android.util.Size
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -53,11 +46,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -77,7 +68,6 @@ import com.shazan.airbridge.R
 import com.shazan.airbridge.connection.ConnectionHub
 import com.shazan.airbridge.transfer.ReceivedFiles
 import com.shazan.airbridge.transfer.ReceivedList
-import com.shazan.airbridge.ui.common.rememberResumeTick
 import com.shazan.airbridge.ui.common.toast
 import com.shazan.airbridge.ui.devices.TransferCard
 import com.shazan.airbridge.ui.theme.AbCard
@@ -95,26 +85,14 @@ import kotlinx.coroutines.withContext
 /** Transfers going on now and the files this phone received: the same tab as on the iPhone. */
 @Composable
 internal fun FilesScreen(onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
+    BackHandler(enabled = com.shazan.airbridge.ui.theme.LocalPageShown.current, onBack = onBack)
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val transfers by ConnectionHub.transfers.collectAsState()
-    val resumeTick = rememberResumeTick()
-    var changed by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { ReceivedList.watch(ctx) }
     // null = not read yet, so "nothing here" never flashes up first.
-    var files by remember { mutableStateOf<List<ReceivedList.Entry>?>(null) }
+    val files by ReceivedList.files.collectAsState()
     var deleting by remember { mutableStateOf<ReceivedList.Entry?>(null) }
-
-    DisposableEffect(Unit) {
-        val o = object : ContentObserver(Handler(Looper.getMainLooper())) { override fun onChange(selfChange: Boolean) { changed++ } }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ctx.contentResolver.registerContentObserver(MediaStore.Downloads.EXTERNAL_CONTENT_URI, true, o)
-        onDispose { ctx.contentResolver.unregisterContentObserver(o) }
-    }
-    val finished = transfers.values.count { it.received != null }
-    LaunchedEffect(changed, finished, resumeTick) {
-        if (files != null) kotlinx.coroutines.delay(150) // a transfer of many files reports each one
-        files = withContext(Dispatchers.IO) { ReceivedList.load(ctx) }
-    }
 
     deleting?.let { f ->
         AlertDialog(
@@ -125,8 +103,7 @@ internal fun FilesScreen(onBack: () -> Unit) {
                 TextButton(onClick = {
                     deleting = null
                     scope.launch {
-                        if (withContext(Dispatchers.IO) { ReceivedList.delete(ctx, f) }) files = files?.filter { it.uri != f.uri }
-                        else toast(ctx, ctx.getString(R.string.files_delete_failed))
+                        if (!withContext(Dispatchers.IO) { ReceivedList.delete(ctx, f) }) toast(ctx, ctx.getString(R.string.files_delete_failed))
                     }
                 }) { Text(stringResource(R.string.files_delete), color = AbTheme.status.danger) }
             },
@@ -147,7 +124,7 @@ internal fun FilesScreen(onBack: () -> Unit) {
             if (list != null && list.isEmpty()) item {
                 AbCard { EmptyState(Icons.Outlined.Folder, stringResource(R.string.files_empty), stringResource(R.string.files_empty_sub)) }
             }
-            items(list.orEmpty(), key = { it.uri.toString() }) { f ->
+            items(list.orEmpty(), key = { it.uri.toString() }, contentType = { "file" }) { f ->
                 FileRow(f, Modifier.animateItem(), onOpen = { ReceivedFiles(listOf(ReceivedFiles.Item(f.uri, f.mime))).open(ctx) }, onShare = { share(ctx, f) }, onDelete = { deleting = f })
             }
             if (list != null) item {
@@ -191,10 +168,7 @@ private fun FileRow(f: ReceivedList.Entry, modifier: Modifier, onOpen: () -> Uni
 @Composable
 private fun Preview(f: ReceivedList.Entry) {
     val ctx = LocalContext.current
-    val picture by produceState<Bitmap?>(null, f.uri, f.size) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && (f.mime.startsWith("image/") || f.mime.startsWith("video/")))
-            value = withContext(Dispatchers.IO) { try { ctx.contentResolver.loadThumbnail(f.uri, Size(192, 192), null) } catch (_: Exception) { null } }
-    }
+    val picture by produceState(ReceivedList.readyThumbnail(f), f.uri) { if (value == null) value = withContext(Dispatchers.IO) { ReceivedList.thumbnail(ctx, f) } }
     Box(Modifier.size(Dimens.avatar).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
         val p = picture
         if (p != null) Image(p.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
