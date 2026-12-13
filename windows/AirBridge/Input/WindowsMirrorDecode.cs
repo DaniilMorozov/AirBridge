@@ -199,7 +199,9 @@ namespace AirBridge.Input
                     if (res.Failure) throw new InvalidOperationException($"decoder error 0x{res.Code:X8}");
                     var sample = odb.Sample ?? made!;
                     Emit(sample);
-                    if (odb.Sample != null && !ReferenceEquals(odb.Sample, made)) odb.Sample.Dispose();
+                    // Only a sample Media Foundation made is ours to let go of here. Ours comes back in another wrapper around the
+                    // same memory: letting go of both freed it twice, and a minute of mirroring ended in a crash.
+                    if (_providesSamples) odb.Sample?.Dispose();
                 }
                 finally { made?.Dispose(); }
             }
@@ -266,7 +268,9 @@ namespace AirBridge.Input
     /// </summary>
     public static class WindowsDecodeSelfTest
     {
-        public static int Run()
+        /// <param name="lots">1,500 pictures through one decoder instead of one (about a minute of a phone's screen), for finding
+        /// what only goes wrong after a while.</param>
+        public static int Run(bool lots = false)
         {
             try
             {
@@ -298,6 +302,22 @@ namespace AirBridge.Input
                 for (int i = 0; i < 4 && gotW == 0; i++) dec.Decode(key.AnnexB, (ulong)(key.PtsUs + 33_333 * (i + 1)), true);
                 if (gotW == 0) return Fail("the decoder produced no picture");
                 if (Math.Abs(gotW - w) > 16 || Math.Abs(gotH - h) > 16) return Fail($"the decoded picture is {gotW}x{gotH}, expected {w}x{h}");
+                if (lots)
+                {
+                    int shown = 0;
+                    dec.FrameReady += (_, _, _, _) => shown++;
+                    for (int i = 0; i < 1500; i++)
+                    {
+                        int from = frames.Count;
+                        var f = grab.Grab(force: true);
+                        if (f == null) continue;
+                        try { enc.Encode(f, 33_333L * (i + 100)); } finally { f.Release(); }
+                        for (int k = from; k < frames.Count; k++) if (frames[k].AnnexB.Length > 0) dec.Decode(frames[k].AnnexB, (ulong)frames[k].PtsUs, frames[k].Keyframe);
+                        frames.RemoveRange(0, frames.Count);
+                        if (i % 100 == 99) { GC.Collect(); GC.WaitForPendingFinalizers(); Console.WriteLine($"{i + 1} in, {shown} shown"); }
+                    }
+                    if (shown < 1000) return Fail($"only {shown} pictures of 1500");
+                }
                 Console.WriteLine($"ok {gotW}x{gotH}");
                 return 0;
             }

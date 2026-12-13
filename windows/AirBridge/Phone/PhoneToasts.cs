@@ -44,6 +44,25 @@ namespace AirBridge.Phone
             catch { } // not known before the first one
         }
 
+        [System.Runtime.InteropServices.DllImport("ntdll.dll")]
+        private static extern int NtQueryWnfStateData(ref ulong name, IntPtr type, IntPtr scope, out uint stamp, out uint value, ref uint size);
+
+        /// <summary>Do Not Disturb is on in Windows: notifications arrive, but without a banner. (Windows has no official way to ask;
+        /// this is the state its own bell shows. Not known = no.)</summary>
+        public static bool DoNotDisturb
+        {
+            get
+            {
+                try
+                {
+                    ulong name = 0xD83063EA3BF1C75UL; // WNF_SHEL_QUIETHOURS_ACTIVE_PROFILE_CHANGED
+                    uint size = 4;
+                    return NtQueryWnfStateData(ref name, IntPtr.Zero, IntPtr.Zero, out _, out uint on, ref size) == 0 && (on == 1 || on == 2);
+                }
+                catch { return false; }
+            }
+        }
+
         private const string AppId = "ShazanZaidii.AirBridge";
 
         /// <summary>For the uninstaller.</summary>
