@@ -1,11 +1,12 @@
 <Window x:Class="AirBridge.NetworkCheckWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:w="clr-namespace:AirBridge"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Can't find a device?" MinWidth="640" MinHeight="380"
+        Title="{w:T 'Can\'t find a device?'}" MinWidth="640" MinHeight="380"
         Background="{StaticResource AB.Background}" WindowStartupLocation="CenterScreen">
     <ScrollViewer Style="{StaticResource AB.ScrollViewer}">
         <StackPanel Margin="24,18,24,20">
-            <TextBlock Style="{StaticResource AB.Text.Title}" Text="Can't find a device?"/>
+            <TextBlock Style="{StaticResource AB.Text.Title}" Text="{w:T 'Can\'t find a device?'}"/>
             <TextBlock Style="{StaticResource AB.Text.Caption}" Margin="0,2,0,14"
                        Text="What this PC can do for other devices to find it, and a way to find them without mDNS."/>
 

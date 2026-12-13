@@ -226,8 +226,8 @@ namespace AirBridge.Input
         /// <summary>ctl_busy from a target: stop forwarding, give the cursor back, tell the user (§8.6).</summary>
         public void OnCtlBusy(string peerId, JsonObject msg)
         {
-            string holder = Msg.Str(msg, "holder") is { Length: > 0 } h ? h : "another device";
-            ControlState.Notice($"{ControlState.NameOf(peerId)} is being controlled by {holder}");
+            string holder = Msg.Str(msg, "holder") is { Length: > 0 } h ? h : Words.T("another device");
+            ControlState.Notice(Words.T("{0} is being controlled by {1}", ControlState.NameOf(peerId), holder));
             Post(() =>
             {
                 if (!_remote || _portal?.PeerId != peerId) return;
@@ -263,7 +263,7 @@ namespace AirBridge.Input
                     else
                     {
                         // The device beyond that edge isn't connected to this PC: stay where we were.
-                        ControlState.Notice("The device on that side isn't connected to this PC");
+                        ControlState.Notice(Words.T("The device on that side isn't connected to this PC"));
                         Hop(peerId, e.Opposite(), rel ?? 0.5, sendLeave: false, again: true);
                     }
                 }
@@ -1091,7 +1091,7 @@ namespace AirBridge.Input
                 if (!up && !_lendTold)
                 {
                     _lendTold = true;
-                    CaptureHud.ShowNotice($"Typing on {ControlState.NameOf(_lend!.To)}. Move this PC's mouse to type here.", null, 3500);
+                    CaptureHud.ShowNotice(Words.T("Typing on {0}. Move this PC's mouse to type here.", ControlState.NameOf(_lend!.To)), null, 3500);
                 }
             }
 

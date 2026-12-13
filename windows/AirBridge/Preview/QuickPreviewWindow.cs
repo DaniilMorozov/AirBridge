@@ -39,7 +39,7 @@ namespace AirBridge.Preview
 
         public QuickPreviewWindow()
         {
-            Title = "Preview";
+            Title = Words.T("Preview");
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false;
@@ -58,9 +58,9 @@ namespace AirBridge.Preview
             _what.VerticalAlignment = _name.VerticalAlignment = VerticalAlignment.Center;
 
             var close = new Button { Style = Res<Style>("AB.Button.Icon"), Content = Res<string>("AB.G.Close"), Focusable = false, ToolTip = "Close (Space)", Margin = new Thickness(0, 0, 8, 0) };
-            System.Windows.Automation.AutomationProperties.SetName(close, "Close");
+            System.Windows.Automation.AutomationProperties.SetName(close, Words.T("Close"));
             close.Click += (_, _) => Close();
-            var open = new Button { Style = Res<Style>("AB.Button"), Content = "Open", Focusable = false, VerticalAlignment = VerticalAlignment.Center, MinHeight = 28, Height = 28, Padding = new Thickness(14, 0, 14, 0) };
+            var open = new Button { Style = Res<Style>("AB.Button"), Content = Words.T("Open"), Focusable = false, VerticalAlignment = VerticalAlignment.Center, MinHeight = 28, Height = 28, Padding = new Thickness(14, 0, 14, 0) };
             open.Click += (_, _) =>
             {
                 try { Process.Start(new ProcessStartInfo(_path) { UseShellExecute = true }); } catch (Exception ex) { Log.Warn("preview: " + ex.Message); }
@@ -148,7 +148,7 @@ namespace AirBridge.Preview
                 if (Pictures.Contains(ext)) return await Picture(path, info);
                 if (Videos.Contains(ext) || Sounds.Contains(ext)) return Media(path, info, Videos.Contains(ext));
                 if (ext.Equals("pdf", StringComparison.OrdinalIgnoreCase)) return await Pdf(path, info);
-                if (!Never.Contains(ext) && await Words(path) is { } text) return Text(text, info);
+                if (!Never.Contains(ext) && await ReadWords(path) is { } text) return Text(text, info);
             }
             catch (Exception ex) { Log.Info($"preview: .{ext} as a thumbnail: {ex.Message}"); }
             return await Other(path);
@@ -324,7 +324,7 @@ namespace AirBridge.Preview
         // ---------------------------------------------------------------- text and code
 
         /// <summary>The beginning of the file as text, or null when it isn't text.</summary>
-        private static Task<string?> Words(string path) => Task.Run(() =>
+        private static Task<string?> ReadWords(string path) => Task.Run(() =>
         {
             using var s = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             var buf = new byte[(int)Math.Min(TextBytes, s.Length)];
@@ -370,7 +370,7 @@ namespace AirBridge.Preview
                 {
                     int n = 0;
                     try { n = Directory.EnumerateFileSystemEntries(path).Take(10_000).Count(); } catch { }
-                    size = n == 1 ? "1 item" : n == 10_000 ? "10,000 items or more" : $"{n:N0} items";
+                    size = n == 1 ? "1 item" : n == 10_000 ? "10,000 items or more" : Words.T("{0} items", $"{n:N0}");
                 }
                 else size = Bytes(new FileInfo(path).Length);
                 return (Thumbnail(path, 256), Kind(path), size, File.GetLastWriteTime(path));
@@ -385,7 +385,7 @@ namespace AirBridge.Preview
             return new Page(row, new Size(580, 250), "");
         }
 
-        private static string Bytes(long n) => n < 1000 ? $"{n} bytes" : n < 1_000_000 ? $"{n / 1000.0:0} KB" : n < 1_000_000_000 ? $"{n / 1e6:0.0} MB" : $"{n / 1e9:0.00} GB";
+        private static string Bytes(long n) => n < 1000 ? Words.T("{0} bytes", n) : n < 1_000_000 ? $"{n / 1000.0:0} KB" : n < 1_000_000_000 ? $"{n / 1e6:0.0} MB" : $"{n / 1e9:0.00} GB";
 
         private static string Kind(string path)
         {

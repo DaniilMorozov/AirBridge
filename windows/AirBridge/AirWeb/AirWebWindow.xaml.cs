@@ -67,9 +67,9 @@ namespace AirBridge.AirWeb
             var peers = s.Peers;
             bool live = s.Port != 0;
             StatusDot.Fill = s.Failed ? Res("AB.Warning") : live && net ? Res("AB.Success") : Res("AB.Border");
-            StatusText.Text = s.Failed ? "Couldn't start" : !live ? "Starting" : !net ? "No network"
-                : peers.Count == 0 ? "Live" : peers.Count == 1 ? "1 device" : $"{peers.Count} devices";
-            PeersText.Text = peers.Count == 0 ? "No one yet. Everyone who joins sees the same files and can add or download."
+            StatusText.Text = s.Failed ? Words.T("Couldn't start") : !live ? "Starting" : !net ? Words.T("No network")
+                : peers.Count == 0 ? Words.T("Live") : peers.Count == 1 ? "1 device" : Words.T("{0} devices", peers.Count);
+            PeersText.Text = peers.Count == 0 ? Words.T("No one yet. Everyone who joins sees the same files and can add or download.")
                 : string.Join(" · ", peers.Take(6).Select(p => p.Label)) + (peers.Count > 6 ? $" · +{peers.Count - 6}" : "");
 
             // shared by this PC
@@ -80,7 +80,7 @@ namespace AirBridge.AirWeb
             {
                 string sub = UiKit.Size(f.Size) + (f.Downloads > 0 ? $" · downloaded {f.Downloads}×" : "");
                 var id = f.Id;
-                OfferedList.Children.Add(Row(f.Name, sub, null, "", $"Stop sharing {f.Name}", () => s.Remove(id)));
+                OfferedList.Children.Add(Row(f.Name, sub, null, "", Words.T("Stop sharing {0}", f.Name), () => s.Remove(id)));
             }
 
             // from browsers
@@ -91,17 +91,17 @@ namespace AirBridge.AirWeb
             foreach (var r in received)
             {
                 string sub = r.Saved
-                    ? string.Join(" · ", new[] { UiKit.Size(r.Size), r.By is { } b ? "from " + b : null, UiKit.Ago(r.At), r.Shared ? "shared" : "not shared" }.Where(x => !string.IsNullOrEmpty(x)))
+                    ? string.Join(" · ", new[] { UiKit.Size(r.Size), r.By is { } b ? "from " + b : null, UiKit.Ago(r.At), r.Shared ? "shared" : Words.T("not shared") }.Where(x => !string.IsNullOrEmpty(x)))
                     : r.Failed ? "Didn't finish · " + UiKit.Ago(r.At)
                     : $"Receiving {(r.Size > 0 ? (int)(r.Done * 100 / r.Size) : 0)}%";
                 var rid = r.Id;
                 string? path = r.Saved ? r.Path : null;
                 var row = Row(r.Name, sub, !r.Saved && !r.Failed && r.Size > 0 ? (double)r.Done / r.Size : null,
-                    r.Saved && r.Shared ? "" : null, $"Stop sharing {r.Name}", () => s.StopSharing(rid));
+                    r.Saved && r.Shared ? "" : null, Words.T("Stop sharing {0}", r.Name), () => s.StopSharing(rid));
                 if (path != null)
                 {
                     row.Cursor = System.Windows.Input.Cursors.Hand;
-                    row.ToolTip = "Open";
+                    row.ToolTip = Words.T("Open");
                     row.MouseLeftButtonUp += (_, e) => { if (e.OriginalSource is not System.Windows.Controls.Primitives.ButtonBase) Open(path); };
                 }
                 ReceivedList.Children.Add(row);
@@ -168,22 +168,22 @@ namespace AirBridge.AirWeb
             bool expired = left <= 0;
             ShortUrl.Text = _shortUrl;
             ShortUrl.Foreground = expired ? Res("AB.MutedForeground") : Res("AB.Foreground");
-            ShortLeft.Text = expired ? "This short link has expired." : $"Works for {left / 60}:{left % 60:00} more. Same Wi-Fi needed.";
+            ShortLeft.Text = expired ? Words.T("This short link has expired.") : Words.T("Works for {0}:{1} more. Same Wi-Fi needed.", left / 60, $"{left % 60:00}");
             ShortCopy.Visibility = expired ? Visibility.Collapsed : Visibility.Visible;
             ShortNew.Visibility = expired ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        private void ShortCopy_Click(object sender, RoutedEventArgs e) { if (_shortUrl != null) CopyText("http://" + _shortUrl, ShortCopy, "Copy short link"); }
+        private void ShortCopy_Click(object sender, RoutedEventArgs e) { if (_shortUrl != null) CopyText("http://" + _shortUrl, ShortCopy, Words.T("Copy short link")); }
         private void ShortNew_Click(object sender, RoutedEventArgs e) { AskShort(); PaintShort(); }
 
         // ---------------------------------------------------------------- actions
 
-        private void Copy_Click(object sender, RoutedEventArgs e) { if (AirWebHost.Session?.Link is { } l) CopyText(l, CopyButton, "Copy"); }
+        private void Copy_Click(object sender, RoutedEventArgs e) { if (AirWebHost.Session?.Link is { } l) CopyText(l, CopyButton, Words.T("Copy")); }
 
         private static void CopyText(string text, Button b, string back)
         {
-            try { Clipboard.SetText(text); b.Content = "Copied"; }
-            catch { b.Content = "Couldn't copy"; }
+            try { Clipboard.SetText(text); b.Content = Words.T("Copied"); }
+            catch { b.Content = Words.T("Couldn't copy"); }
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
             t.Tick += (_, _) => { b.Content = back; t.Stop(); };
             t.Start();
@@ -193,8 +193,8 @@ namespace AirBridge.AirWeb
 
         private void NewLink_Click(object sender, RoutedEventArgs e)
         {
-            if (MessageBox.Show(this, "The old link and QR code stop working for anyone new. Pages that are already open will show a message with the new link.",
-                    "Make a new link?", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK)
+            if (MessageBox.Show(this, Words.T("The old link and QR code stop working for anyone new. Pages that are already open will show a message with the new link."),
+                    Words.T("Make a new link?"), MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK)
             {
                 AirWebHost.Session?.NewLink();
                 _shortUrl = null;
@@ -204,7 +204,7 @@ namespace AirBridge.AirWeb
 
         private void AddFiles_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new OpenFileDialog { Multiselect = true, Title = "Add files to AirWeb" };
+            var dlg = new OpenFileDialog { Multiselect = true, Title = Words.T("Add files to AirWeb") };
             if (dlg.ShowDialog(this) == true) AirWebHost.Session?.Add(dlg.FileNames);
         }
 

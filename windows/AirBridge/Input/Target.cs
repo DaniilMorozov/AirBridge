@@ -399,7 +399,7 @@ namespace AirBridge.Input
                 case DragGhostState.Kind.Dropped when e.Info != null:
                     var i = e.Info;
                     string from = ControlState.NameOf(i.From);
-                    string note = i.Count == 1 && i.FirstName.Length > 0 ? $"Receiving {i.FirstName} from {from}" : $"Receiving {i.Count} items from {from}";
+                    string note = i.Count == 1 && i.FirstName.Length > 0 ? Words.T("Receiving {0} from {1}", i.FirstName, from) : Words.T("Receiving {0} items from {1}", i.Count, from);
                     DragGhost.Dropped(note, p.x, p.y);
                     break;
             }

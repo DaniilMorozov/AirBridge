@@ -38,7 +38,7 @@ namespace AirBridge.Phone
         {
             var d = DateTimeOffset.Now - t;
             if (d.TotalMinutes < 1) return "now";
-            if (d.TotalHours < 1) return $"{(int)d.TotalMinutes} min";
+            if (d.TotalHours < 1) return Words.T("{0} min", (int)d.TotalMinutes);
             if (d.TotalDays < 1) return $"{(int)d.TotalHours} h";
             return t.LocalDateTime.ToString("d MMM");
         }
@@ -100,7 +100,7 @@ namespace AirBridge.Phone
 
         private PhoneNotifsWindow()
         {
-            Title = "Notifications";
+            Title = Words.T("Notifications");
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false;
@@ -113,11 +113,11 @@ namespace AirBridge.Phone
             Left = wa.Right - Width - 10;
             Top = wa.Bottom - Height - 10;
 
-            _clearAll = Ui.Button("Clear all", "AB.Button.Ghost", ClearAll);
+            _clearAll = Ui.Button(Words.T("Clear all"), "AB.Button.Ghost", ClearAll);
             _clearAll.Margin = new Thickness(0);
-            _clearAll.ToolTip = "Clear every notification here and on the phone";
+            _clearAll.ToolTip = Words.T("Clear every notification here and on the phone");
             var title = new StackPanel();
-            title.Children.Add(Ui.Text("Notifications", "AB.Text", 22, FontWeights.SemiBold));
+            title.Children.Add(Ui.Text(Words.T("Notifications"), "AB.Text", 22, FontWeights.SemiBold));
             _subtitle.Margin = new Thickness(0, 2, 0, 0);
             title.Children.Add(_subtitle);
             var header = new DockPanel { Margin = new Thickness(16, 18, 16, 10), LastChildFill = true };
@@ -216,10 +216,10 @@ namespace AirBridge.Phone
 
             int news = main.Concat(silent).SelectMany(g => g.Items).Count(n => !n.IsStatus);
             _subtitle.Text = device != null
-                ? (news == 0 ? PhoneNotifHub.PhoneName(device) : $"{news} from {PhoneNotifHub.PhoneName(device)}")
+                ? (news == 0 ? PhoneNotifHub.PhoneName(device) : Words.T("{0} from {1}", news, PhoneNotifHub.PhoneName(device)))
                 : news == 0
-                    ? (PhoneNotifHub.SourcePhones().Count == 0 ? "No phone connected" : "From " + string.Join(", ", PhoneNotifHub.SourcePhones().Select(p => p.Name)))
-                    : $"{news} from {string.Join(", ", devices.Select(PhoneNotifHub.PhoneName).OrderBy(x => x))}";
+                    ? (PhoneNotifHub.SourcePhones().Count == 0 ? Words.T("No phone connected") : "From " + string.Join(", ", PhoneNotifHub.SourcePhones().Select(p => p.Name)))
+                    : Words.T("{0} from {1}", news, string.Join(", ", devices.Select(PhoneNotifHub.PhoneName).OrderBy(x => x)));
             _clearAll.Visibility = main.Concat(silent).Any(g => PhoneNotifHub.IsConnected(g.PhoneId) && g.Items.Any(n => n.CanClear)) ? Visibility.Visible : Visibility.Collapsed;
 
             if (devices.Count > 1 || PhoneNotifHub.SourcePhones().Count > 1) _body.Children.Add(DevicePicker(devices, device));
@@ -231,7 +231,7 @@ namespace AirBridge.Phone
             foreach (var g in main) _body.Children.Add(GroupCard(g, several));
             if (silent.Count > 0)
             {
-                var eyebrow = Ui.Text("SILENT", "AB.Text.Caption", 11, FontWeights.SemiBold);
+                var eyebrow = Ui.Text(Words.T("SILENT"), "AB.Text.Caption", 11, FontWeights.SemiBold);
                 eyebrow.Margin = new Thickness(4, main.Count > 0 ? 8 : 0, 0, 8);
                 _body.Children.Add(eyebrow);
                 foreach (var g in silent) _body.Children.Add(GroupCard(g, several));
@@ -270,7 +270,7 @@ namespace AirBridge.Phone
                 Child = text, CornerRadius = new CornerRadius(14), Padding = new Thickness(11, 5, 11, 6), Margin = new Thickness(0, 0, 6, 6),
                 Background = on ? Ui.Res("AB.Foreground", Brushes.White) : Ui.Res("AB.Muted", Brushes.DimGray),
                 BorderBrush = Ui.Res("AB.Secondary", Brushes.Gray), BorderThickness = new Thickness(on ? 0 : 1), Cursor = Cursors.Hand,
-                ToolTip = id == null ? "Every device together" : connected ? $"Only {title}" : $"{title} (not connected)",
+                ToolTip = id == null ? Words.T("Every device together") : connected ? Words.T("Only {0}", title) : Words.T("{0} (not connected)", title),
             };
             System.Windows.Automation.AutomationProperties.SetName(chip, title);
             chip.MouseLeftButtonUp += (_, e) => { PhoneSettings.FocusDevice = id; e.Handled = true; Rebuild(); };
@@ -297,15 +297,15 @@ namespace AirBridge.Phone
             foreach (var p in PhoneNotifHub.SourcePhones())
                 if (PhoneNotifHub.States.TryGetValue(p.Id, out var st) && !st.Notifs)
                     Add(st.Why == "no_access"
-                        ? $"Allow notification access for AirBridge on {p.Name} to see its notifications here."
-                        : $"Turn on “Show phone notifications on your computers” in AirBridge on {p.Name}.");
+                        ? Words.T("Allow notification access for AirBridge on {0} to see its notifications here.", p.Name)
+                        : Words.T("Turn on “Show phone notifications on your computers” in AirBridge on {0}.", p.Name));
             if (!PhoneSettings.ShowNotifs) Add("Phone notifications are turned off on this PC (tray menu).");
             else if (PhoneToasts.DoNotDisturb)
                 Add("Do Not Disturb is on in Windows, so new notifications arrive without a banner.", "Change", () =>
                 {
                     try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:notifications") { UseShellExecute = true }); } catch { }
                 });
-            if (PhoneNotifHub.LastError is string err) Add(err, "Dismiss", () => { PhoneNotifHub.ClearError(); Rebuild(); });
+            if (PhoneNotifHub.LastError is string err) Add(err, Words.T("Dismiss"), () => { PhoneNotifHub.ClearError(); Rebuild(); });
         }
 
         /// <summary>
@@ -318,7 +318,7 @@ namespace AirBridge.Phone
             _background.Children.Clear();
             if (cards.Count == 0 && calls.Count == 0) return;
             var stack = new StackPanel();
-            var eyebrow = Ui.Text("IN THE BACKGROUND", "AB.Text.Caption", 11, FontWeights.SemiBold);
+            var eyebrow = Ui.Text(Words.T("IN THE BACKGROUND"), "AB.Text.Caption", 11, FontWeights.SemiBold);
             eyebrow.Margin = new Thickness(14, 12, 14, 6);
             stack.Children.Add(eyebrow);
             foreach (var call in calls)
@@ -326,18 +326,18 @@ namespace AirBridge.Phone
                 stack.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)) });
                 string state = call.State switch
                 {
-                    PhoneCallState.Ringing => "Ringing",
-                    PhoneCallState.Held => "On hold",
+                    PhoneCallState.Ringing => Words.T("Ringing"),
+                    PhoneCallState.Held => Words.T("On hold"),
                     _ when call.Since is DateTimeOffset since => CallerText.Duration(DateTimeOffset.Now - since),
-                    _ => "On a call",
+                    _ => Words.T("On a call"),
                 };
                 var row = new StackPanel { Margin = new Thickness(14, 9, 14, 9) };
                 var title = Ui.Text(call.Caller, "AB.Text", 12.5, FontWeights.Medium);
                 title.TextWrapping = TextWrapping.NoWrap; title.TextTrimming = TextTrimming.CharacterEllipsis;
                 row.Children.Add(title);
                 row.Children.Add(Faint($"{state} · {PhoneNotifHub.PhoneName(call.PhoneId)}"));
-                var hit = new Border { Background = Brushes.Transparent, Child = row, Cursor = Cursors.Hand, ToolTip = "Show the call" };
-                System.Windows.Automation.AutomationProperties.SetName(hit, $"Call with {call.Caller}. Show the call");
+                var hit = new Border { Background = Brushes.Transparent, Child = row, Cursor = Cursors.Hand, ToolTip = Words.T("Show the call") };
+                System.Windows.Automation.AutomationProperties.SetName(hit, Words.T("Call with {0}. Show the call", call.Caller));
                 string phone = call.PhoneId;
                 hit.MouseLeftButtonDown += (_, e) => e.Handled = true;
                 hit.MouseLeftButtonUp += (_, e) => { e.Handled = true; CallWindow.ShowCall(phone); Close(); };
@@ -347,17 +347,17 @@ namespace AirBridge.Phone
             {
                 stack.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)) });
                 var s = c.Status;
-                string detail = c.Stage != AirBridge.Drop.HudStage.Transfer || s == null ? "Starting…"
+                string detail = c.Stage != AirBridge.Drop.HudStage.Transfer || s == null ? Words.T("Starting…")
                     : s.State == TransferState.Done ? AirBridge.Drop.TransferText.Finished(s)
-                    : s.State == TransferState.Failed ? c.Failure ?? "Failed"
-                    : s.Waiting ? $"Waiting for {c.PeerName} to accept…"
-                    : $"{(int)Math.Round(s.Fraction * 100)}% · {AirBridge.Drop.TransferText.Bytes(s.Done)} of {AirBridge.Drop.TransferText.Bytes(s.Total)}";
+                    : s.State == TransferState.Failed ? c.Failure ?? Words.T("Failed")
+                    : s.Waiting ? Words.T("Waiting for {0} to accept…", c.PeerName)
+                    : Words.T("{0}% · {1} of {2}", (int)Math.Round(s.Fraction * 100), AirBridge.Drop.TransferText.Bytes(s.Done), AirBridge.Drop.TransferText.Bytes(s.Total));
                 var row = new StackPanel { Margin = new Thickness(14, 9, 14, 9) };
                 var title = Ui.Text(c.Title, "AB.Text", 12.5, FontWeights.Medium);
                 title.TextWrapping = TextWrapping.NoWrap; title.TextTrimming = TextTrimming.CharacterEllipsis;
                 row.Children.Add(title);
                 row.Children.Add(Faint($"{(c.Incoming ? "From" : "To")} {c.PeerName} · {detail}"));
-                var hit = new Border { Background = Brushes.Transparent, Child = row, Cursor = Cursors.Hand, ToolTip = "Show the card again" };
+                var hit = new Border { Background = Brushes.Transparent, Child = row, Cursor = Cursors.Hand, ToolTip = Words.T("Show the card again") };
                 System.Windows.Automation.AutomationProperties.SetName(hit, $"{c.Title}, {detail}. Show the card again");
                 var card = c;
                 hit.MouseLeftButtonDown += (_, e) => e.Handled = true;
@@ -372,12 +372,12 @@ namespace AirBridge.Phone
             var s = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(24, 70, 24, 70) };
             var bell = new TextBlock { Text = "", FontFamily = (FontFamily)Application.Current.FindResource("AB.Icons"), FontSize = 26, HorizontalAlignment = HorizontalAlignment.Center, Foreground = Ui.Res("AB.MutedForeground", Brushes.Gray) };
             s.Children.Add(bell);
-            var head = Ui.Text("You're all caught up", "AB.Text", 15, FontWeights.SemiBold);
+            var head = Ui.Text(Words.T("You're all caught up"), "AB.Text", 15, FontWeights.SemiBold);
             head.TextAlignment = TextAlignment.Center; head.Margin = new Thickness(0, 10, 0, 4);
             s.Children.Add(head);
             var sub = Ui.Text(PhoneNotifHub.SourcePhones().Count == 0
-                ? "Connect your phone and turn on notifications in AirBridge on the phone."
-                : "New notifications from your phone show up here.", "AB.Text.Caption");
+                ? Words.T("Connect your phone and turn on notifications in AirBridge on the phone.")
+                : Words.T("New notifications from your phone show up here."), "AB.Text.Caption");
             sub.TextAlignment = TextAlignment.Center; sub.MaxWidth = 280;
             s.Children.Add(sub);
             return Card(s);
@@ -391,15 +391,15 @@ namespace AirBridge.Phone
             var head = new DockPanel { Margin = new Thickness(14, 12, 10, 4) };
             if (connected && g.Items.Any(n => n.CanClear))
             {
-                var clear = Ui.Button("Clear", "AB.Button.Ghost", () => PhoneNotifHub.DismissAll(g), $"Clear {g.App} notifications");
+                var clear = Ui.Button(Words.T("Clear"), "AB.Button.Ghost", () => PhoneNotifHub.DismissAll(g), Words.T("Clear {0} notifications", g.App));
                 clear.Margin = new Thickness(0); clear.Padding = new Thickness(8, 2, 8, 2);
-                clear.ToolTip = "Clear these notifications on the phone too";
+                clear.ToolTip = Words.T("Clear these notifications on the phone too");
                 DockPanel.SetDock(clear, Dock.Right);
                 head.Children.Add(clear);
             }
             else if (!connected)
             {
-                var off = Ui.Text("Not connected", "AB.Text.Caption");
+                var off = Ui.Text(Words.T("Not connected"), "AB.Text.Caption");
                 off.VerticalAlignment = VerticalAlignment.Center;
                 DockPanel.SetDock(off, Dock.Right);
                 head.Children.Add(off);
@@ -422,7 +422,7 @@ namespace AirBridge.Phone
             }
             if (g.Items.Count > 3)
             {
-                var more = LinkText(expanded ? "Show less" : $"Show {g.Items.Count - 3} more", () =>
+                var more = LinkText(expanded ? Words.T("Show less") : Words.T("Show {0} more", g.Items.Count - 3), () =>
                 {
                     if (!_expandedGroups.Remove(g.Id)) _expandedGroups.Add(g.Id);
                     Rebuild();
@@ -497,10 +497,10 @@ namespace AirBridge.Phone
             bool expanded = _expandedRows.Contains(n.Id);
             var row = new StackPanel { Margin = new Thickness(46, 10, 14, 10) };
             var top = new DockPanel();
-            var block = RoundIcon("", "Don't show this again", () => PhoneNotifHub.Block(n));
-            block.ToolTip = "Don't show this exact notification on this PC again (it still shows on the phone)";
+            var block = RoundIcon("", Words.T("Don't show this again"), () => PhoneNotifHub.Block(n));
+            block.ToolTip = Words.T("Don't show this exact notification on this PC again (it still shows on the phone)");
             block.Visibility = Visibility.Hidden;
-            var clear = RoundIcon("", "Clear", () => PhoneNotifHub.Dismiss(n));
+            var clear = RoundIcon("", Words.T("Clear"), () => PhoneNotifHub.Dismiss(n));
             clear.Visibility = Visibility.Hidden;
             DockPanel.SetDock(clear, Dock.Right); DockPanel.SetDock(block, Dock.Right);
             top.Children.Add(clear);
@@ -536,7 +536,7 @@ namespace AirBridge.Phone
             }
             if (Expandable(n))
             {
-                var more = LinkText(expanded ? "Show less  " : "Show more  ", () =>
+                var more = LinkText(expanded ? Words.T("Show less  ") : Words.T("Show more  "), () =>
                 {
                     if (!_expandedRows.Remove(n.Id)) _expandedRows.Add(n.Id);
                     Rebuild();
@@ -544,7 +544,7 @@ namespace AirBridge.Phone
                 more.Inlines.Clear();
                 more.Inlines.Add(new System.Windows.Documents.Run(expanded ? "Show less  " : "Show more  "));
                 more.Inlines.Add(new System.Windows.Documents.Run(expanded ? "" : "") { FontFamily = (FontFamily)Application.Current.FindResource("AB.Icons"), FontSize = 9 });
-                System.Windows.Automation.AutomationProperties.SetName(more, expanded ? "Show less" : "Show the whole notification");
+                System.Windows.Automation.AutomationProperties.SetName(more, expanded ? Words.T("Show less") : Words.T("Show the whole notification"));
                 more.Margin = new Thickness(0, 6, 0, 0);
                 row.Children.Add(more);
             }
@@ -552,7 +552,7 @@ namespace AirBridge.Phone
             if (connected && _replyingId == n.Id)
             {
                 var box = new TextBox { Style = Ui.Style("AB.TextBox"), AcceptsReturn = false, MinWidth = 180, Margin = new Thickness(0, 8, 6, 0) };
-                System.Windows.Automation.AutomationProperties.SetName(box, "Message");
+                System.Windows.Automation.AutomationProperties.SetName(box, Words.T("Message"));
                 void Send() { PhoneNotifHub.Reply(n, box.Text); _replyingId = null; Rebuild(); }
                 box.KeyDown += (_, e) =>
                 {
@@ -560,7 +560,7 @@ namespace AirBridge.Phone
                     else if (e.Key == Key.Escape) { _replyingId = null; Rebuild(); e.Handled = true; }
                 };
                 var line = new DockPanel();
-                var send = Ui.Button("Send", "AB.Button.Secondary", Send);
+                var send = Ui.Button(Words.T("Send"), "AB.Button.Secondary", Send);
                 send.Margin = new Thickness(0, 8, 0, 0);
                 DockPanel.SetDock(send, Dock.Right);
                 line.Children.Add(send);
@@ -571,7 +571,7 @@ namespace AirBridge.Phone
             else if (connected && (n.CanReply || n.Actions.Count > 0))
             {
                 var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-                if (n.CanReply) buttons.Children.Add(Ui.Button(n.ReplyLabel ?? "Reply", "AB.Button.Secondary", () => { _replyingId = n.Id; Rebuild(); }));
+                if (n.CanReply) buttons.Children.Add(Ui.Button(n.ReplyLabel ?? Words.T("Reply"), "AB.Button.Secondary", () => { _replyingId = n.Id; Rebuild(); }));
                 foreach (var a in n.Actions) buttons.Children.Add(Ui.Button(a.Label, "AB.Button.Secondary", () => PhoneNotifHub.Act(n, a)));
                 row.Children.Add(buttons);
             }
@@ -580,7 +580,7 @@ namespace AirBridge.Phone
             var hit = new Border { Background = Brushes.Transparent, Child = row, Tag = n.Id, RenderTransform = new TranslateTransform() };
             hit.MouseEnter += (_, _) => { block.Visibility = Visibility.Visible; if (connected && n.CanClear) clear.Visibility = Visibility.Visible; };
             hit.MouseLeave += (_, _) => { block.Visibility = Visibility.Hidden; clear.Visibility = Visibility.Hidden; };
-            if (connected && PhoneNotifHub.CanOpen(n)) { hit.Cursor = Cursors.Hand; hit.ToolTip = "Open in the mirror window"; }
+            if (connected && PhoneNotifHub.CanOpen(n)) { hit.Cursor = Cursors.Hand; hit.ToolTip = Words.T("Open in the mirror window"); }
             hit.MouseLeftButtonDown += (_, e) =>
             {
                 if (e.OriginalSource is DependencyObject d && IsInside<ButtonBase>(d, hit)) return;
@@ -589,10 +589,10 @@ namespace AirBridge.Phone
             };
             var menu = new ContextMenu();
             void Item(string header, Action a) { var mi = new MenuItem { Header = header }; mi.Click += (_, _) => a(); menu.Items.Add(mi); }
-            if (connected && PhoneNotifHub.CanOpen(n)) { Item("Open in Mirror", () => PhoneNotifHub.OpenInMirror(n)); Item("Open on Phone", () => PhoneNotifHub.OpenOnPhone(n)); }
-            if (connected && n.CanClear) Item("Clear", () => PhoneNotifHub.Dismiss(n));
-            Item("Don't Show This Again", () => PhoneNotifHub.Block(n));
-            Item("Copy Text", () =>
+            if (connected && PhoneNotifHub.CanOpen(n)) { Item(Words.T("Open in Mirror"), () => PhoneNotifHub.OpenInMirror(n)); Item(Words.T("Open on Phone"), () => PhoneNotifHub.OpenOnPhone(n)); }
+            if (connected && n.CanClear) Item(Words.T("Clear"), () => PhoneNotifHub.Dismiss(n));
+            Item(Words.T("Don't Show This Again"), () => PhoneNotifHub.Block(n));
+            Item(Words.T("Copy Text"), () =>
             {
                 try { Clipboard.SetText(string.Join("\n", new[] { n.Title, n.Body }.Where(x => x.Length > 0))); } catch { }
             });
@@ -618,20 +618,20 @@ namespace AirBridge.Phone
             DockPanel.SetDock(chevron, Dock.Right);
             head.Children.Add(chevron);
             var label = new TextBlock { Style = Ui.Style("AB.Text"), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center };
-            label.Inlines.Add(new System.Windows.Documents.Run("Blocked on this PC") { FontWeight = FontWeights.Medium });
+            label.Inlines.Add(new System.Windows.Documents.Run(Words.T("Blocked on this PC")) { FontWeight = FontWeights.Medium });
             label.Inlines.Add(new System.Windows.Documents.Run($"  {blocks.Count}") { FontSize = 11, Foreground = Ui.Res("AB.MutedForeground", Brushes.Gray) });
             head.Children.Add(label);
             head.MouseLeftButtonUp += (_, e) => { _blockedOpen = !_blockedOpen; e.Handled = true; Rebuild(); };
             stack.Children.Add(head);
             if (_blockedOpen)
             {
-                var note = Ui.Text("Only notifications with exactly this text are blocked. Other notifications from the same app still come through, and your phone still shows these.", "AB.Text.Caption", 11.5);
+                var note = Ui.Text(Words.T("Only notifications with exactly this text are blocked. Other notifications from the same app still come through, and your phone still shows these."), "AB.Text.Caption", 11.5);
                 note.Margin = new Thickness(14, 0, 14, 8);
                 stack.Children.Add(note);
                 foreach (var b in blocks)
                 {
                     var line = new DockPanel { Margin = new Thickness(14, 10, 14, 10) };
-                    var unblock = Ui.Button("Unblock", "AB.Button.Ghost", () => PhoneNotifHub.Unblock(b));
+                    var unblock = Ui.Button(Words.T("Unblock"), "AB.Button.Ghost", () => PhoneNotifHub.Unblock(b));
                     unblock.Margin = new Thickness(8, 0, 0, 0);
                     DockPanel.SetDock(unblock, Dock.Right);
                     line.Children.Add(unblock);

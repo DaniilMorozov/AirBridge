@@ -167,7 +167,7 @@ namespace AirBridge.Net
         public static string PlatLabel(string plat) => plat switch
         {
             "android" => "Android", "macos" => "macOS", "windows" => "Windows", "linux" => "Linux", "ios" => "iOS",
-            _ => string.IsNullOrEmpty(plat) ? "unknown device" : plat,
+            _ => string.IsNullOrEmpty(plat) ? Words.T("unknown device") : plat,
         };
     }
 

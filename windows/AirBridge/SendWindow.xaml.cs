@@ -36,8 +36,8 @@ namespace AirBridge
             UiKit.Glass(this);
             _files = paths.Where(File.Exists).ToArray();
             int folders = paths.Count(Directory.Exists);
-            TitleText.Text = _files.Length == 1 ? $"Send {Path.GetFileName(_files[0])}" : $"Send {_files.Length} files";
-            if (folders > 0) StatusText.Text = $"{folders} folder(s) skipped, sending folders is not supported yet.";
+            TitleText.Text = _files.Length == 1 ? Words.T("Send {0}", Path.GetFileName(_files[0])) : Words.T("Send {0} files", _files.Length);
+            if (folders > 0) StatusText.Text = Words.T("{0} folder(s) skipped, sending folders is not supported yet.", folders);
             if (_files.Length == 0) SendButton.IsEnabled = false;
 
             if (App.Peers != null) App.Peers.StateChanged += OnStateChanged;
@@ -157,9 +157,9 @@ namespace AirBridge
                 row.Mark.Foreground = Res(on ? "AB.Foreground" : "AB.MutedForeground");
                 AutomationPropertiesHelper.SetName(row.Row, picking ? $"{row.Peer.Name}, {(on ? "selected" : "not selected")}" : $"Send to {row.Peer.Name}");
             }
-            if (!_sending) SubtitleText.Text = picking ? $"{_chosen.Count} selected" : Hint;
+            if (!_sending) SubtitleText.Text = picking ? Words.T("{0} selected", _chosen.Count) : Hint;
             SendButton.Visibility = picking ? Visibility.Visible : Visibility.Collapsed;
-            SendButton.Content = _chosen.Count > 1 ? $"Send to {_chosen.Count}" : "Send";
+            SendButton.Content = _chosen.Count > 1 ? Words.T("Send to {0}", _chosen.Count) : Words.T("Send");
             SendButton.IsEnabled = picking && _files.Length > 0;
             Grid.SetColumnSpan(CancelButton, picking ? 1 : 3);
         }
@@ -175,7 +175,7 @@ namespace AirBridge
 
             _sending = true;
             _hold.Stop();
-            SubtitleText.Text = selected.Count == 1 ? $"To {selected[0].Name}" : $"To {selected.Count} devices";
+            SubtitleText.Text = selected.Count == 1 ? Words.T("To {0}", selected[0].Name) : Words.T("To {0} devices", selected.Count);
             bool fast = FastBox.IsChecked == true;
             FastBox.IsEnabled = false;
             SendButton.Visibility = Visibility.Collapsed;
@@ -204,8 +204,8 @@ namespace AirBridge
                     void OnLink(string? fail) => Dispatcher.BeginInvoke(new Action(() =>
                     {
                         if (state.Text.EndsWith('%')) return; // progress already reported
-                        state.Text = fail == null ? "Fast link ready · waiting for the device to accept…"
-                                                  : $"{TrayPopupControl.LinkFailText(fail)} Sending over the current connection…";
+                        state.Text = fail == null ? Words.T("Fast link ready · waiting for the device to accept…")
+                                                  : Words.T("{0} Sending over the current connection…", TrayPopupControl.LinkFailText(fail));
                     }));
                     try
                     {
@@ -216,7 +216,7 @@ namespace AirBridge
                 }).ContinueWith(t =>
                 {
                     var (peer, res) = t.Result;
-                    state.Text = res.Ok ? "Sent" : $"Failed: {res.Error}";
+                    state.Text = res.Ok ? Words.T("Sent") : Words.T("Failed: {0}", res.Error);
                     state.Foreground = (Brush)FindResource(res.Ok ? "AB.Accent" : "AB.Destructive");
                     if (!res.Ok) bar.Foreground = (Brush)FindResource("AB.Destructive");
                     if (res.Ok) bar.Value = 1;
@@ -226,7 +226,7 @@ namespace AirBridge
 
             var results = await Task.WhenAll(tasks);
             if (_closed) return;
-            CancelButton.Content = "Close";
+            CancelButton.Content = Words.T("Close");
             if (results.All(r => r.Result.Ok))
             {
                 StatusText.Text = "Done.";

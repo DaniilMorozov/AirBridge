@@ -207,9 +207,9 @@ namespace AirBridge.Input
             public void ShowFor(DragGhostState.Info info, int x, int y)
             {
                 bool many = info.Count > 1;
-                _title.Text = many ? $"{info.Count} items" : info.FirstName;
+                _title.Text = many ? Words.T("{0} items", info.Count) : info.FirstName;
                 string size = info.TotalBytes > 0 ? FormatBytes(info.TotalBytes) : "";
-                _sub.Text = size.Length > 0 ? size : many ? $"{info.FirstName} and more" : "";
+                _sub.Text = size.Length > 0 ? size : many ? Words.T("{0} and more", info.FirstName) : "";
                 _sub.Visibility = _sub.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
                 _back.Visibility = many ? Visibility.Visible : Visibility.Collapsed;
                 _badge.Visibility = many ? Visibility.Visible : Visibility.Collapsed;
@@ -269,7 +269,7 @@ namespace AirBridge.Input
                 double v = b;
                 int u = 0;
                 while (v >= 1000 && u < units.Length - 1) { v /= 1000; u++; }
-                return u == 0 ? $"{b} bytes" : $"{v:0.#} {units[u]}";
+                return u == 0 ? Words.T("{0} bytes", b) : $"{v:0.#} {units[u]}";
             }
         }
 

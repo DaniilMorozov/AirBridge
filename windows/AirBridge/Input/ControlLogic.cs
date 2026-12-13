@@ -265,8 +265,8 @@ namespace AirBridge.Input
             string hint = android ? " Turn on the AirBridge accessibility service on it." : "";
             return e switch
             {
-                CaptureEnd.NoAck => $"{name} isn't ready to be controlled.{hint}",
-                CaptureEnd.Unavailable => $"{name} can't be controlled right now.{hint}",
+                CaptureEnd.NoAck => Words.T("{0} isn't ready to be controlled.{1}", name, hint),
+                CaptureEnd.Unavailable => Words.T("{0} can't be controlled right now.{1}", name, hint),
                 CaptureEnd.Loop => $"{name} is controlling this PC, so it can't be controlled from here.",
                 _ => null,
             };

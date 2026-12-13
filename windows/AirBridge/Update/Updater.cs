@@ -55,7 +55,7 @@ namespace AirBridge.Update
                 if (UpdateList.Newer(list, System, Protocol.AppVersion) is not { } r) return;
                 Log.Info($"update: {r.Version} is there");
                 Set(new(Phase.Ready, r));
-                App.Notify($"AirBridge {r.Version} is ready", "Open AirBridge to update. It takes a moment.");
+                App.Notify(Words.T("AirBridge {0} is ready", r.Version), Words.T("Open AirBridge to update. It takes a moment."));
             }
             catch (Exception ex) { Log.Info("update: no answer: " + ex.GetType().Name); }
         }
@@ -110,9 +110,9 @@ namespace AirBridge.Update
                 TryDelete(part);
                 Set(new(Phase.Failed, r, 0, ex switch
                 {
-                    InvalidDataException => "The download was not complete or not genuine, so it was thrown away.",
-                    IOException when ex.HResult == unchecked((int)0x80070070) => "There isn't enough room on this PC.",
-                    _ => "No connection to the download. Try again in a moment.",
+                    InvalidDataException => Words.T("The download was not complete or not genuine, so it was thrown away."),
+                    IOException when ex.HResult == unchecked((int)0x80070070) => Words.T("There isn't enough room on this PC."),
+                    _ => Words.T("No connection to the download. Try again in a moment."),
                 }));
             }
         }

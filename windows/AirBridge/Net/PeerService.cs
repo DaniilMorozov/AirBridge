@@ -123,7 +123,7 @@ namespace AirBridge.Net
             if (!_server.Start())
             {
                 Log.Error("All ports 47632-47641 are busy; retrying every 30 s");
-                App.Notify("AirBridge", "Could not open a network port (47632-47641 busy). Retrying…");
+                App.Notify("AirBridge", Words.T("Could not open a network port (47632-47641 busy). Retrying…"));
                 _serverRetry = new Timer(_ => RetryServer(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
             }
             Discovery.Start(_server.IsListening ? _server.Port : 0);
@@ -309,7 +309,7 @@ namespace AirBridge.Net
                 RemovePairing(e.Id);
                 Log.Info($"Paired entry {e.Id} is an earlier install of {s.PeerName}: removed");
             }
-            if (gone.Count > 0) App.Notify("AirBridge", $"{s.PeerName} was reinstalled: its old entry was replaced.");
+            if (gone.Count > 0) App.Notify("AirBridge", Words.T("{0} was reinstalled: its old entry was replaced.", s.PeerName));
             var me = new StaleDevices.Entry(id, s.PeerName, s.PeerPlat, hw);
             var maybe = StaleDevices.Candidates(me, StoredEntries(), connected, LoadDismissed());
             _staleOffer = maybe.Count == 0 ? null : new StaleOffer(s.PeerName, maybe.Select(e => e.Id).ToList());
@@ -400,7 +400,7 @@ namespace AirBridge.Net
             if (s.PeerId == null) return;
             _client.StopLoop(s.PeerId);
             RemovePairing(s.PeerId);
-            App.Notify("AirBridge", $"{s.PeerName} removed this PC from its paired devices.");
+            App.Notify("AirBridge", Words.T("{0} removed this PC from its paired devices.", s.PeerName));
         }
 
         internal void OnPeerRenamed(Session s)
@@ -426,7 +426,7 @@ namespace AirBridge.Net
                 a.Decide(true);
                 return;
             }
-            App.Notify("Pairing request", $"{who} wants to pair. Code {a.Digits[..3]} {a.Digits[3..]}");
+            App.Notify(Words.T("Pairing request"), Words.T("{0} wants to pair. Code {1} {2}", who, a.Digits[..3], a.Digits[3..]));
             App.ShowPairPrompt(a);
         }
 
@@ -440,9 +440,9 @@ namespace AirBridge.Net
             {
                 try { System.Media.SystemSounds.Exclamation.Play(); } catch { }
             }));
-            App.Notify("Files received",
-                paths.Count == 1 ? $"{System.IO.Path.GetFileName(paths[0])} from {peerName} (copied to clipboard)"
-                                 : $"{paths.Count} files from {peerName} (copied to clipboard)");
+            App.Notify(Words.T("Files received"),
+                paths.Count == 1 ? Words.T("{0} from {1} (copied to clipboard)", System.IO.Path.GetFileName(paths[0]), peerName)
+                                 : Words.T("{0} files from {1} (copied to clipboard)", paths.Count, peerName));
         }
 
         public IReadOnlyList<Session> ReadySessions()
@@ -591,7 +591,7 @@ namespace AirBridge.Net
                     if (await _client.DialOnceAsync(peerId, ResolveEndpoints(peerId, rec)).ConfigureAwait(false)) return;
                     await System.Threading.Tasks.Task.Delay(700).ConfigureAwait(false);
                 }
-                if (!HasReadySession(peerId)) App.Notify("AirBridge", $"Couldn't reach {rec.Name}. Open AirBridge on it and tap Connect there.");
+                if (!HasReadySession(peerId)) App.Notify("AirBridge", Words.T("Couldn't reach {0}. Open AirBridge on it and tap Connect there.", rec.Name));
             });
         }
 
@@ -630,14 +630,14 @@ namespace AirBridge.Net
         {
             null => null,
             "bad_proof" or "host_bad_proof" => "The pairing check failed. Make sure the codes match and try again.",
-            "rejected" => "The other device declined the pairing.",
-            "cancelled" => "Pairing cancelled.",
-            "locked" => "Too many attempts. Wait a minute and try again.",
-            "not_pairing" => "The other device is not accepting pairings right now.",
-            "unreachable" => "Could not reach that device.",
+            "rejected" => Words.T("The other device declined the pairing."),
+            "cancelled" => Words.T("Pairing cancelled."),
+            "locked" => Words.T("Too many attempts. Wait a minute and try again."),
+            "not_pairing" => Words.T("The other device is not accepting pairings right now."),
+            "unreachable" => Words.T("Could not reach that device."),
             "version" => "The other device runs an incompatible AirBridge version.",
-            "wrong_peer" => "A different device answered at that address.",
-            "timeout" => "The other device did not answer in time.",
+            "wrong_peer" => Words.T("A different device answered at that address."),
+            "timeout" => Words.T("The other device did not answer in time."),
             "bad_hello" => "The other device sent an invalid handshake (is it up to date?).",
             _ => $"Pairing failed ({reason}).",
         };
@@ -662,7 +662,7 @@ namespace AirBridge.Net
         public Task<TransferResult> SendFilesAsync(string peerId, IReadOnlyList<string> paths, IProgress<double>? progress, CancellationToken ct)
         {
             var s = ReadySession(peerId);
-            if (s == null) return Task.FromResult(new TransferResult(false, "Not connected", Array.Empty<string>()));
+            if (s == null) return Task.FromResult(new TransferResult(false, Words.T("Not connected"), Array.Empty<string>()));
             return s.Files.SendAsync(paths, progress, ct);
         }
     }

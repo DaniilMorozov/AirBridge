@@ -139,7 +139,7 @@ namespace AirBridge.Drop
 
         /// <summary>"Report.pdf" or "3 files".</summary>
         public static string Title(IReadOnlyList<string> files) =>
-            files.Count == 1 ? Path.GetFileName(files[0]) : $"{files.Count} files";
+            files.Count == 1 ? Path.GetFileName(files[0]) : Words.T("{0} files", files.Count);
     }
 
     /// <summary>Where the transfer cards sit on the screen.</summary>
@@ -149,10 +149,10 @@ namespace AirBridge.Drop
     {
         public static string Title(this HudCorner c) => c switch
         {
-            HudCorner.TopRight => "Top right",
-            HudCorner.TopLeft => "Top left",
-            HudCorner.BottomLeft => "Bottom left",
-            _ => "Bottom right",
+            HudCorner.TopRight => Words.T("Top right"),
+            HudCorner.TopLeft => Words.T("Top left"),
+            HudCorner.BottomLeft => Words.T("Bottom left"),
+            _ => Words.T("Bottom right"),
         };
         public static bool IsTop(this HudCorner c) => c is HudCorner.TopRight or HudCorner.TopLeft;
         public static bool IsLeft(this HudCorner c) => c is HudCorner.TopLeft or HudCorner.BottomLeft;
@@ -179,14 +179,14 @@ namespace AirBridge.Drop
             if (secs < 10) return $"{secs:0.0} s";
             int s = (int)Math.Round(secs);
             if (s < 60) return $"{s} s";
-            if (s < 3600) return s % 60 == 0 ? $"{s / 60} min" : $"{s / 60} min {s % 60} s";
-            return $"{s / 3600} h {s % 3600 / 60} min";
+            if (s < 3600) return s % 60 == 0 ? Words.T("{0} min", s / 60) : Words.T("{0} min {1} s", s / 60, s % 60);
+            return Words.T("{0} h {1} min", s / 3600, s % 3600 / 60);
         }
 
         /// <summary>"Sent · 1 GB · 22 s" for a finished card.</summary>
         public static string Finished(TransferView v)
         {
-            var parts = new List<string> { v.Incoming ? "Received" : "Sent", Bytes(v.Total) };
+            var parts = new List<string> { v.Incoming ? Words.T("Received") : Words.T("Sent"), Bytes(v.Total) };
             if (Took(v.Elapsed) is string t) parts.Add(t);
             return string.Join(" · ", parts);
         }
@@ -198,10 +198,10 @@ namespace AirBridge.Drop
             double s = (total - done) / bytesPerSec;
             if (double.IsNaN(s) || double.IsInfinity(s) || s < 1) return null;
             int secs = (int)Math.Ceiling(s);
-            if (secs < 60) return $"{secs} s left";
+            if (secs < 60) return Words.T("{0} s left", secs);
             int mins = (int)Math.Round(secs / 60.0);
-            if (mins < 60) return $"{mins} min left";
-            return $"{mins / 60} h {mins % 60} min left";
+            if (mins < 60) return Words.T("{0} min left", mins);
+            return Words.T("{0} h {1} min left", mins / 60, mins % 60);
         }
     }
 }

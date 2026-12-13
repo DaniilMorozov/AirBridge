@@ -10,6 +10,7 @@
 		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 	</PropertyGroup>
 	<ItemGroup>
+		<Compile Include="../TestShared/Words.cs" Link="Shared/Words.cs" />
 		<Compile Include="../AirBridge/Phone/PhoneNotifCore.cs" Link="Shared/PhoneNotifCore.cs" />
 		<Compile Include="../AirBridge/Phone/Ancs.cs" Link="Shared/Ancs.cs" />
 		<Compile Include="../AirBridge/Phone/CallLogic.cs" Link="Shared/CallLogic.cs" />
