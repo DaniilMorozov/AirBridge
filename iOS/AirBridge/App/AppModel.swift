@@ -15,6 +15,12 @@ import Observation
     // Pairing: the 6 digits to compare (§3.3, mode `confirm`).
     var prompt: PairPrompt?
 
+    /// A widget or control asked for the trackpad of a device (or the first computer that connects).
+    enum RemoteRequest: Equatable { case first, device(String) }
+    var openRemote: RemoteRequest?
+    /// The computer this iPhone's screen is showing on.
+    var sharingScreenTo: String?
+
     // Transfers
     var transfers: [TransferStatus] = []
     var received: [ReceivedFile] = []
@@ -61,6 +67,7 @@ import Observation
         self.hosts = hosts
         let connected = Set(devices.filter(\.connected).map(\.id))
         batteries = batteries.filter { connected.contains($0.key) }
+        Surfaces.update()
         #if DEBUG
         // Test hook: launch with `-AirBridgeDebugPair "<device name>"` to start pairing with it as soon as it is seen.
         if let target = UserDefaults.standard.string(forKey: "AirBridgeDebugPair"), !debugPairStarted,

@@ -94,7 +94,7 @@ enum Platform {
         case "macos": "laptopcomputer"
         case "windows": "pc"
         case "linux": "desktopcomputer"
-        case "android": "candybarphone"
+        case "android": "smartphone"
         case "ios": "iphone"
         default: "display"
         }
