@@ -124,6 +124,66 @@ pub fn unique_name(name: &str, exists: impl Fn(&str) -> bool) -> String {
     (2..).map(|n| format!("{stem} ({n}){ext}")).find(|c| !exists(c)).unwrap()
 }
 
+/// How much of a file may be on its way at once (§6.1 "Files give way"). Everything between two devices goes through one
+/// connection, so a pointer move waits behind all file data sent before it. While a hand is controlling something only a few
+/// milliseconds' worth is let out, worked out from the speed and the delay the acks show; otherwise enough for full speed,
+/// but never seconds' worth. The same on the Mac, Windows and Android.
+#[derive(Debug, Clone, Default)]
+pub struct Pacer {
+    /// The receiver acks as often as asked; older ones only every MiB.
+    pub fine: bool,
+    marks: std::collections::VecDeque<(u64, f64)>,
+    base: Option<f64>,
+    rates: Vec<(f64, f64)>,
+    from: Option<(u64, f64)>,
+}
+
+impl Pacer {
+    /// Acks this often are asked for in `xfer_offer`.
+    pub const ACK_EVERY: u64 = 128 * 1024;
+    /// Smaller pieces while a hand is controlling: one piece is the least a pointer move can wait.
+    pub const SMALL_CHUNK: usize = 64 * 1024;
+
+    pub fn sent(&mut self, total: u64, now: f64) {
+        self.marks.push_back((total, now));
+    }
+
+    pub fn acked(&mut self, total: u64, now: f64) {
+        let mut last = None;
+        while self.marks.front().is_some_and(|m| m.0 <= total) {
+            last = self.marks.pop_front().map(|m| m.1);
+        }
+        if let Some(l) = last {
+            let trip = (now - l).max(0.001); // the way there and back with nothing waiting
+            self.base = Some(self.base.map_or(trip, |b| b.min(trip)));
+        }
+        let Some((bytes, at)) = self.from else {
+            self.from = Some((total, now));
+            return;
+        };
+        if now - at < 0.25 {
+            return;
+        }
+        self.rates.push((now, total.saturating_sub(bytes) as f64 / (now - at)));
+        self.rates.retain(|r| now - r.0 <= 2.0);
+        self.from = Some((total, now));
+    }
+
+    /// The most that may be unacknowledged.
+    pub fn limit(&self, busy: bool) -> u64 {
+        let least = if self.fine { 2 * Self::ACK_EVERY } else { 5 << 19 };
+        let (Some(base), false) = (self.base, self.rates.is_empty()) else { return if busy { least.max(1 << 20) } else { 4 << 20 } };
+        if busy {
+            // A hand there: the usual speed, not the best moment's, and next to nothing waiting.
+            let usual = self.rates.iter().map(|r| r.1).sum::<f64>() / self.rates.len() as f64;
+            least.max((usual * (base + 0.008)) as u64)
+        } else {
+            let best = self.rates.iter().map(|r| r.1).fold(0.0, f64::max);
+            (4 << 20).max((best * (base + 0.15)) as u64)
+        }
+    }
+}
+
 /// The sender's side of one transfer: how much may be in flight.
 #[derive(Debug, Clone)]
 pub struct Outgoing {
@@ -156,12 +216,19 @@ pub struct Incoming {
     pub received: u64,
     pub acked: u64,
     pub per_file: Vec<u64>,
+    /// How often it acks: what the sender asked for, every MiB when it did not.
+    pub ack_every: u64,
 }
 
 impl Incoming {
     pub fn new(files: Vec<FileInfo>) -> Incoming {
         let n = files.len();
-        Incoming { files, received: 0, acked: 0, per_file: vec![0; n] }
+        Incoming { files, received: 0, acked: 0, per_file: vec![0; n], ack_every: ACK_EVERY }
+    }
+    /// The offer asked for acks this often.
+    pub fn asked(mut self, every: Option<u64>) -> Incoming {
+        self.ack_every = every.unwrap_or(ACK_EVERY).clamp(64 * 1024, ACK_EVERY);
+        self
     }
     pub fn total(&self) -> u64 {
         self.files.iter().map(|f| f.size).sum()
@@ -175,7 +242,7 @@ impl Incoming {
         self.per_file[f] += len;
         self.received += len;
         let file_done = self.per_file[f] >= self.files[f].size;
-        if self.received - self.acked >= ACK_EVERY || file_done {
+        if self.received - self.acked >= self.ack_every || file_done {
             self.acked = self.received;
             return Some(self.received);
         }
@@ -190,6 +257,22 @@ impl Incoming {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn files_give_way_to_a_hand() {
+        let mut p = Pacer { fine: true, ..Default::default() };
+        assert_eq!((p.limit(false), p.limit(true)), (4 << 20, 1 << 20), "nothing known yet");
+        // 40 MB/s, 5 ms there and back.
+        let mut t = 0.0;
+        for i in 1..=600u64 {
+            p.sent(i * 131_072, t);
+            p.acked(i * 131_072, t + 0.005);
+            t += 131_072.0 / 40e6;
+        }
+        assert!(p.limit(false) >= 4 << 20);
+        let busy = p.limit(true);
+        assert!((400_000..700_000).contains(&busy), "about 13 ms of it: {busy}");
+    }
 
     #[test]
     fn names_are_made_safe() {

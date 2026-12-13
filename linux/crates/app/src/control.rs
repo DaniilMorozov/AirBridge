@@ -27,9 +27,28 @@ pub enum ToControl {
     Settings,
 }
 
+/// When a hand was last at a pointer or keyboard between this device and another one, either way (milliseconds since the start).
+static HAND: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn uptime() -> u64 {
+    static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    START.get_or_init(Instant::now).elapsed().as_millis() as u64 + 10_000
+}
+
+fn note(msg: &Value) {
+    if msg.get("t").and_then(|t| t.as_str()).is_some_and(|t| t.starts_with("ptr_") || t == "key" || t == "ctl_enter") {
+        HAND.store(uptime(), std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// Files give way to it (§6.1): within the last second and a half.
+pub fn busy() -> bool {
+    uptime().saturating_sub(HAND.load(std::sync::atomic::Ordering::Relaxed)) < 1500
+}
+
 /// Message types that belong to remote control.
 pub fn is_control(t: &str) -> bool {
-    matches!(t, "ctl_enter" | "ctl_leave" | "ctl_ack" | "ctl_busy" | "ctl_side" | "ptr_move" | "ptr_abs" | "ptr_scroll" | "ptr_btn" | "ptr_click" | "key" | "action" | "drag_carry" | "drag_drop" | "drag_cancel")
+    matches!(t, "ctl_enter" | "ctl_leave" | "ctl_ack" | "ctl_busy" | "ctl_side" | "kb_here" | "ptr_move" | "ptr_abs" | "ptr_scroll" | "ptr_btn" | "ptr_click" | "key" | "action" | "drag_carry" | "drag_drop" | "drag_cancel")
 }
 
 /// This computer's mouse can cross an edge to another device: X11, or the InputCapture portal on Wayland.
@@ -64,6 +83,7 @@ fn look_around(target: &mut Target, lead: &Controller, caps: &HashMap<String, Ve
     target.around.layout = lead.layout.clone();
     target.around.online = with(protocol::consts::caps::CTL_TARGET);
     target.around.passes = with("ctl_pass");
+    target.around.guests = with("kb_guest");
     target.around.push = lead.threshold;
 }
 
@@ -112,6 +132,7 @@ fn carry_out(outs: Vec<Out>, watch: Option<&EdgeWatch>, glow: Option<&Glow>, ses
     for o in outs {
         match o {
             Out::Send { peer, msg } => {
+                note(&msg);
                 sessions.send(&peer, msg);
             }
             Out::Grab => {
@@ -139,6 +160,14 @@ fn carry_out(outs: Vec<Out>, watch: Option<&EdgeWatch>, glow: Option<&Glow>, ses
             Out::Status(to) => {
                 eprintln!("airbridge: {}", to.as_deref().map(|n| format!("controlling {n}")).unwrap_or_else(|| "back on this computer".into()));
                 notify(Notice::Controlling { to })
+            }
+            Out::Keyboard { to } => {
+                if let Some(w) = watch {
+                    w.keyboard(to.is_some());
+                }
+                if let Some(name) = to {
+                    crate::xfer::desktop_notice("AirBridge", &tr!("Typing on {0}. Move this PC's mouse to type here.", name));
+                }
             }
             Out::Notice(text) => crate::xfer::desktop_notice("AirBridge", &text),
             Out::Glow { edge, from, to, level } => {
@@ -195,6 +224,7 @@ pub async fn run(
                         Ev::Button { b, down } => lead.button(b, down),
                         Ev::Scroll { dx, dy, px } => lead.scroll(dx, dy, px),
                         Ev::Key { code, down } => lead.key(code, down, t),
+                        Ev::Click => lead.clicked(),
                         Ev::Lost => lead.recall(),
                         Ev::DragFiles(f) => {
                             lead.drag_files(f.into_iter().map(|x| features::edge::CarryFile { path: x.path, name: x.name, kind: x.kind, size: x.size }).collect());
@@ -249,6 +279,12 @@ pub async fn run(
                     tell_phones(&lead, &caps_of, &sessions);
                     continue;
                 }
+                // §8.6: the pointer that went through here is on that device now: this keyboard types there.
+                Some(ToControl::Message { peer, msg, .. }) if msg.get("t").and_then(|t| t.as_str()) == Some("kb_here") => {
+                    let outs = lead.keyboard_here(&peer, msg.get("on").and_then(|v| v.as_bool()) == Some(true), msg.get("for").and_then(|v| v.as_str()).unwrap_or(""));
+                    carry_out(outs, watch.as_ref(), glow.as_ref(), &sessions, &notify, &files);
+                    continue;
+                }
                 // The device this mouse is controlling answers (ack, busy, sends the cursor back).
                 Some(ToControl::Message { peer, msg, .. })
                     if lead.capturing() == Some(peer.as_str()) && matches!(msg.get("t").and_then(|t| t.as_str()), Some("ctl_ack" | "ctl_leave" | "ctl_busy")) =>
@@ -268,6 +304,7 @@ pub async fn run(
                         }
                         continue;
                     }
+                    note(&msg);
                     target.on_message(&peer, &name, &msg, now())
                 }
                 Some(ToControl::Gone { peer }) => {

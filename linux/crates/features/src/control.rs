@@ -131,6 +131,8 @@ pub struct Around {
     pub online: HashSet<String>,
     /// Those that can follow a pointer on to the next device (`ctl_pass`).
     pub passes: HashSet<String>,
+    /// Computers whose keyboard can type along here (`kb_guest`).
+    pub guests: HashSet<String>,
     /// How hard to push, from the settings.
     pub push: f64,
 }
@@ -161,11 +163,14 @@ pub struct Target {
     push_edge: Option<Edge>,
     /// The last controller and the ways its pointer came, for when it comes round again.
     way_back: Option<(String, Vec<(Edge, String)>)>,
+    /// §8.6 "Any keyboard": the computer the pointer came through, whose keyboard types here too; whose pointer it is, and
+    /// when that last moved.
+    guest: Option<(String, String, u64)>,
 }
 
 impl Target {
     pub fn new(screen: Option<(f64, f64)>) -> Target {
-        Target { screen, lease: None, pos: (0.0, 0.0), keys: vec![], buttons: vec![], last_click: None, ghost: None, placed: false, around: Around::default(), push: EdgePush::default(), push_edge: None, way_back: None }
+        Target { screen, lease: None, pos: (0.0, 0.0), keys: vec![], buttons: vec![], last_click: None, ghost: None, placed: false, around: Around::default(), push: EdgePush::default(), push_edge: None, way_back: None, guest: None }
     }
 
     pub fn holder(&self) -> Option<&str> {
@@ -178,8 +183,29 @@ impl Target {
         out
     }
 
+    fn tell_guest(to: &str, holder: Option<&str>) -> Do {
+        let m = msg("kb_here").bool("on", holder.is_some());
+        Do::Send { peer: to.into(), msg: match holder { Some(h) => m.str("for", h), None => m }.build() }
+    }
+
+    /// `holder`'s pointer came through `through`: the keyboard there types here too ("" = it came straight).
+    fn welcome_keyboard(&mut self, through: &str, holder: &str, now: u64) -> Vec<Do> {
+        let mut out = Vec::new();
+        if let Some((old, _, _)) = self.guest.take().filter(|(g, _, _)| g != through) {
+            out.push(Self::tell_guest(&old, None));
+        }
+        if through != holder && self.around.guests.contains(through) {
+            self.guest = Some((through.into(), holder.into(), now));
+            out.push(Self::tell_guest(through, Some(holder)));
+        }
+        out
+    }
+
     fn end_lease(&mut self) -> Vec<Do> {
         let mut out = self.release_all();
+        if let Some((g, _, _)) = self.guest.take() {
+            out.push(Self::tell_guest(&g, None));
+        }
         out.extend(self.push_off());
         if self.ghost.take().is_some() {
             out.push(Do::Ghost(None));
@@ -284,7 +310,7 @@ impl Target {
                 let edge = m.s("edge").and_then(Edge::parse);
                 let rel = m.get("rel").and_then(|v| v.as_f64()).unwrap_or(0.5);
                 // A new pointer starts over; one that only went round keeps knowing the ways it came.
-                let (from, again) = (m.s("from").unwrap_or(""), m.b("again").unwrap_or(false));
+                let (from, again) = (m.s("from").unwrap_or("").to_string(), m.b("again").unwrap_or(false));
                 let mut doors = match self.lease.take() {
                     Some(l) if l.peer == peer && (!from.is_empty() || again) => l.doors,
                     _ => std::mem::take(&mut self.way_back).filter(|(p, _)| p == peer && (!from.is_empty() || again)).map(|(_, d)| d).unwrap_or_default(),
@@ -300,6 +326,7 @@ impl Target {
                     out.push(Do::Inject(Input::Warp { x: self.pos.0, y: self.pos.1 }));
                 }
                 out.push(Do::Send { peer: peer.into(), msg: msg("ctl_ack").build() });
+                out.extend(self.welcome_keyboard(&from, peer, now));
                 out.push(Do::Status(Some(name.into())));
                 out
             }
@@ -322,8 +349,25 @@ impl Target {
                     _ => self.ghost.take().map(|_| vec![Do::Ghost(None)]).unwrap_or_default(),
                 }
             }
+            // The keyboard of the computer the pointer came through: only that one, only while that pointer is here.
+            "key" | "action" if m.s("for").is_some() => {
+                if self.guest.as_ref().is_some_and(|(g, h, _)| g == peer && m.s("for") == Some(h) && self.holder() == Some(h)) {
+                    self.input(peer, t, m, now)
+                } else {
+                    vec![Self::tell_guest(peer, None)]
+                }
+            }
             "ptr_move" | "ptr_abs" | "ptr_scroll" | "ptr_btn" | "ptr_click" | "key" | "action" => {
                 let mut out = Vec::new();
+                if t.starts_with("ptr_") {
+                    if let Some((g, h, at)) = self.guest.as_mut().filter(|(_, h, _)| h == peer) {
+                        // The hand is back at this pointer after a pause: so is the keyboard next to it.
+                        if now.saturating_sub(*at) > 1500 {
+                            out.push(Self::tell_guest(g, Some(h)));
+                        }
+                        *at = now;
+                    }
+                }
                 match self.lease.as_mut() {
                     Some(l) if l.peer == peer => l.last_input = now,
                     // §8.6 "Together": another device joins in. One hand points here, the other types there.
@@ -644,6 +688,20 @@ mod tests {
     }
 
     /// Linux in the middle: the phone on its left, the Mac on its right.
+    #[test]
+    fn the_keyboard_it_passed_types_along() {
+        let mut t = between();
+        t.around.guests = ["pc".to_string()].into();
+        let d = t.on_message("mac", "Mac", &json!({"t":"ctl_enter","edge":"left","rel":0.5,"from":"pc"}), 0);
+        assert!(sent(&d).contains(&("pc".into(), json!({"t":"kb_here","on":true,"for":"mac"}))), "{d:?}");
+        let a = t.on_message("pc", "PC", &json!({"t":"key","hid":4,"down":true,"mods":0,"for":"mac"}), 10);
+        assert_eq!(injects(&a), vec![Input::Key { code: 30, down: true }]);
+        assert!(sent(&t.on_message("phone", "P", &json!({"t":"key","hid":4,"down":true,"for":"mac"}), 10)).contains(&("phone".into(), json!({"t":"kb_here","on":false}))));
+        assert!(sent(&t.on_message("mac", "Mac", &json!({"t":"ptr_move","dx":1,"dy":0}), 1000)).is_empty());
+        assert!(sent(&t.on_message("mac", "Mac", &json!({"t":"ptr_move","dx":1,"dy":0}), 4000)).contains(&("pc".into(), json!({"t":"kb_here","on":true,"for":"mac"}))), "back after a pause");
+        assert!(sent(&t.on_message("mac", "Mac", &json!({"t":"ctl_leave"}), 4100)).contains(&("pc".into(), json!({"t":"kb_here","on":false}))));
+    }
+
     fn between() -> Target {
         let mut t = Target::new(Some((1000.0, 800.0)));
         t.around.layout.set("phone", Some(Edge::Left), 0.0, 1.0, "Pixel");

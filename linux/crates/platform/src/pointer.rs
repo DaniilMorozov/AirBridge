@@ -31,6 +31,8 @@ pub enum Ev {
     Screen { w: f64, h: f64 },
     /// Controlling: a Linux key code.
     Key { code: u16, down: bool },
+    /// Watching: a mouse button went down.
+    Click,
     /// The grab couldn't be taken (a menu holds the pointer): give control back.
     Lost,
     /// §8.8: a drag of these files is over the drop strip (empty: it left).
@@ -42,6 +44,8 @@ pub enum Ev {
 pub(crate) enum Cmd {
     Grab,
     Release { x: f64, y: f64 },
+    /// §8.6 "Any keyboard": take the keyboard only (its keys come as [`Ev::Key`]), or give it back.
+    Keyboard(bool),
     /// Where devices sit: side, start, end (fractions of the whole edge). Wayland catches the pointer only there.
     Edges(Vec<(crate::edges::Side, f64, f64)>),
     /// §8.8: the drop strip on this part of an edge (pixels along it), or none.
@@ -77,7 +81,7 @@ impl EdgeWatch {
         if v.major_version < 2 {
             return Err("no XInput2".into());
         }
-        conn.xinput_xi_select_events(root, &[xinput::EventMask { deviceid: 1, mask: vec![xinput::XIEventMask::RAW_MOTION] }])
+        conn.xinput_xi_select_events(root, &[xinput::EventMask { deviceid: 1, mask: vec![xinput::XIEventMask::RAW_MOTION | xinput::XIEventMask::RAW_BUTTON_PRESS] }])
             .map_err(|e| e.to_string())?
             .check()
             .map_err(|e| e.to_string())?;
@@ -113,6 +117,11 @@ impl EdgeWatch {
     /// §8.8: carry the dragged files across.
     pub fn carry(&self) {
         (self.tx)(Cmd::Carry)
+    }
+
+    /// Take only the keyboard, or give it back (X11).
+    pub fn keyboard(&self, take: bool) {
+        (self.tx)(Cmd::Keyboard(take))
     }
 
     /// The parts of the edges where devices sit (Wayland asks the desktop to catch the pointer there).
@@ -156,6 +165,8 @@ fn raw_delta(e: &xinput::RawMotionEvent) -> (f64, f64) {
 fn run(conn: RustConnection, root: u32, screen: (f64, f64), hidden: u32, rx: mpsc::Receiver<Cmd>, on: &mut dyn FnMut(Ev)) {
     let centre = ((screen.0 / 2.0) as i16, (screen.1 / 2.0) as i16);
     let mut grabbed = false;
+    // Only the keyboard is taken (it types on another device); the mouse stays this computer's.
+    let mut lent = false;
     // After a warp to the middle, motion from before it is stale until the warp's own event arrives.
     let mut settling = false;
     let mut last = centre;
@@ -217,6 +228,17 @@ fn run(conn: RustConnection, root: u32, screen: (f64, f64), hidden: u32, rx: mps
                     let _ = conn.flush();
                     grabbed = false;
                 }
+                Cmd::Keyboard(take) => {
+                    if take && !grabbed && !lent {
+                        lent = conn.grab_keyboard(false, root, x11rb::CURRENT_TIME, GrabMode::ASYNC, GrabMode::ASYNC).ok().and_then(|c| c.reply().ok()).map(|r| r.status) == Some(GrabStatus::SUCCESS);
+                    } else if !take && lent {
+                        if !grabbed {
+                            let _ = conn.ungrab_keyboard(x11rb::CURRENT_TIME);
+                            let _ = conn.flush();
+                        }
+                        lent = false;
+                    }
+                }
                 Cmd::Grab | Cmd::Edges(_) => {}
             }
         }
@@ -248,6 +270,7 @@ fn run(conn: RustConnection, root: u32, screen: (f64, f64), hidden: u32, rx: mps
                                 on(Ev::DragFiles(f));
                             }
                         }
+                        Event::XinputRawButtonPress(_) if !grabbed && lent => on(Ev::Click),
                         Event::XinputRawMotion(e) if !grabbed => {
                             let (dx, dy) = raw_delta(&e);
                             rdx += dx;
@@ -292,8 +315,8 @@ fn run(conn: RustConnection, root: u32, screen: (f64, f64), hidden: u32, rx: mps
                             _ => {}
                         },
                         // X key codes are Linux key codes + 8.
-                        Event::KeyPress(e) if grabbed => on(Ev::Key { code: (e.detail as u16).saturating_sub(8), down: true }),
-                        Event::KeyRelease(e) if grabbed => on(Ev::Key { code: (e.detail as u16).saturating_sub(8), down: false }),
+                        Event::KeyPress(e) if grabbed || lent => on(Ev::Key { code: (e.detail as u16).saturating_sub(8), down: true }),
+                        Event::KeyRelease(e) if grabbed || lent => on(Ev::Key { code: (e.detail as u16).saturating_sub(8), down: false }),
                         _ => {}
                     }
                 }
