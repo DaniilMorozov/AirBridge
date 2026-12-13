@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cg_title">உங்கள் ஃபோன், இந்த விசைப்பலகையிலிருந்து</string>
+    <string name="cg_intro">எழுதும் இடத்தைத் தட்டி எழுதுங்கள். மற்றவை:</string>
+    <string name="cg_mac">Mac விசைப்பலகை</string>
+    <string name="cg_windows">Windows விசைப்பலகை</string>
+    <string name="cg_done">புரிந்தது</string>
+    <string name="cg_around">நகர்வது</string>
+    <string name="cg_home">முகப்பு</string>
+    <string name="cg_back">பின்செல்</string>
+    <string name="cg_open_apps">திறந்த ஆப்ஸ்</string>
+    <string name="cg_not_typing">நீங்கள் எழுதாதபோது</string>
+    <string name="cg_last_app">முந்தைய ஆப்</string>
+    <string name="cg_all_apps">எல்லா ஆப்ஸும்</string>
+    <string name="cg_notifs">அறிவிப்புகள்</string>
+    <string name="cg_shade">மீண்டும் அழுத்தினால் விரைவு அமைப்புகள்</string>
+    <string name="cg_hand">டிராக்பேட் அல்லது மவுஸ்</string>
+    <string name="cg_scroll">ஸ்க்ரோல், பக்கம் மாற்றுதல்</string>
+    <string name="cg_scroll_how">இரண்டு விரல்கள் அல்லது சக்கரம். சுண்டினால் தானே நகரும்.</string>
+    <string name="cg_hold">நீண்ட அழுத்தம்</string>
+    <string name="cg_hold_how">அல்லது வலது கிளிக்</string>
+    <string name="cg_drag">இழுத்தல்</string>
+    <string name="cg_drag_how">அல்லது பட்டனைப் பிடித்திருங்கள்</string>
+    <string name="cg_go_home">கணினிக்குத் திரும்ப</string>
+    <string name="cg_go_home_how">வந்த பக்கம் வழியாகவே வெளியே தள்ளுங்கள்</string>
+    <string name="cg_sound">ஒலியும் ஒளியும்</string>
+    <string name="cg_volume">ஒலியளவு</string>
+    <string name="cg_brightness">பிரகாசம்</string>
+    <string name="cg_music">முந்தையது, இயக்கு, அடுத்தது</string>
+    <string name="cg_dnd">தொந்தரவு செய்யாதே</string>
+    <string name="cg_write">எழுதுதல்</string>
+    <string name="cg_word">சொல்லை நீக்கு</string>
+    <string name="cg_line">வரியை நீக்கு</string>
+    <string name="cg_copy">நகலெடு, ஒட்டு</string>
+    <string name="cg_undo">செயல்தவிர்</string>
+    <string name="cg_settings">விசைப்பலகை குறுக்குவழிகள்</string>
+    <string name="cg_settings_sub">கணினியின் விசைகளும் டிராக்பேடும் இந்த ஃபோனில் என்ன செய்யும்</string>
+</resources>

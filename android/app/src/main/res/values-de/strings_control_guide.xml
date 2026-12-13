@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cg_title">Dein Handy, von dieser Tastatur</string>
+    <string name="cg_intro">Tippe in ein Textfeld und schreib einfach. Alles andere:</string>
+    <string name="cg_mac">Mac-Tastatur</string>
+    <string name="cg_windows">Windows-Tastatur</string>
+    <string name="cg_done">Verstanden</string>
+    <string name="cg_around">Zurechtfinden</string>
+    <string name="cg_home">Startseite</string>
+    <string name="cg_back">Zurück</string>
+    <string name="cg_open_apps">Offene Apps</string>
+    <string name="cg_not_typing">Wenn du gerade nicht schreibst</string>
+    <string name="cg_last_app">Die App davor</string>
+    <string name="cg_all_apps">Alle Apps</string>
+    <string name="cg_notifs">Benachrichtigungen</string>
+    <string name="cg_shade">Noch einmal für Schnelleinstellungen</string>
+    <string name="cg_hand">Trackpad oder Maus</string>
+    <string name="cg_scroll">Scrollen, Seiten wischen</string>
+    <string name="cg_scroll_how">Zwei Finger oder das Rad. Kurz schnippen, und es gleitet weiter.</string>
+    <string name="cg_hold">Lange drücken</string>
+    <string name="cg_hold_how">Oder Rechtsklick</string>
+    <string name="cg_drag">Ziehen</string>
+    <string name="cg_drag_how">Oder Taste gedrückt halten</string>
+    <string name="cg_go_home">Zurück zum Computer</string>
+    <string name="cg_go_home_how">Schieb den Zeiger an der Seite hinaus, an der er hereinkam</string>
+    <string name="cg_sound">Ton und Licht</string>
+    <string name="cg_volume">Lautstärke</string>
+    <string name="cg_brightness">Helligkeit</string>
+    <string name="cg_music">Zurück, Wiedergabe, weiter</string>
+    <string name="cg_dnd">Nicht stören</string>
+    <string name="cg_write">Schreiben</string>
+    <string name="cg_word">Wort löschen</string>
+    <string name="cg_line">Zeile löschen</string>
+    <string name="cg_copy">Kopieren, einfügen</string>
+    <string name="cg_undo">Rückgängig</string>
+    <string name="cg_settings">Tastenkürzel</string>
+    <string name="cg_settings_sub">Was Tasten und Trackpad eines Computers auf diesem Handy tun</string>
+</resources>

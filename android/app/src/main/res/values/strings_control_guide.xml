@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+<resources>
     <string name="cg_title">Your phone, from this keyboard</string>
     <string name="cg_intro">Tap a text field and just type. Everything else:</string>
     <string name="cg_mac">Mac keyboard</string>
