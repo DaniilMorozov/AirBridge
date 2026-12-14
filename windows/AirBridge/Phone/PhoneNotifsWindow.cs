@@ -37,7 +37,7 @@ namespace AirBridge.Phone
         public static string Ago(DateTimeOffset t)
         {
             var d = DateTimeOffset.Now - t;
-            if (d.TotalMinutes < 1) return "now";
+            if (d.TotalMinutes < 1) return Words.T("now");
             if (d.TotalHours < 1) return Words.T("{0} min", (int)d.TotalMinutes);
             if (d.TotalDays < 1) return $"{(int)d.TotalHours} h";
             return t.LocalDateTime.ToString("d MMM");

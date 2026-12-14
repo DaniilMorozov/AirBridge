@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::RwLock;
 
 /// Code and own name, in the order the list shows them; "" = as the system is set.
-pub const CHOICES: [(&str, &str); 11] = [
+pub const CHOICES: [(&str, &str); 12] = [
     ("", ""),
     ("en", "English"),
     ("hi", "हिन्दी"),
@@ -17,6 +17,7 @@ pub const CHOICES: [(&str, &str); 11] = [
     ("kn", "ಕನ್ನಡ"),
     ("de", "Deutsch"),
     ("fr", "Français"),
+    ("es", "Español"),
 ];
 
 static LIST: RwLock<Option<HashMap<String, String>>> = RwLock::new(None);
@@ -107,6 +108,8 @@ mod tests {
         assert_eq!((f("Send files"), f("Send Files…"), f("Send files…")), ("Dateien senden".into(), "Dateien senden…".into(), "Dateien senden…".into()));
         assert_eq!(f("This computer's screen time"), "Bildschirmzeit dieses PCs");
         assert_eq!((f("Nothing here"), f("no such text")), ("Nichts hier".into(), "no such text".into()));
+        super::choose("es");
+        assert_eq!((f("This PC's keys, working the {0} way."), f("Esc three times leaves it.")), ("Las teclas de esta PC, con funcionamiento de {0}.".into(), "Esc tres veces para salir.".into()));
         super::choose("en");
         assert_eq!(f("Send files"), "Send files");
     }

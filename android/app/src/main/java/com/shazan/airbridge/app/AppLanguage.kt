@@ -29,6 +29,7 @@ object AppLanguage {
         "kn" to "ಕನ್ನಡ",
         "fr" to "Français",
         "de" to "Deutsch",
+        "es" to "Español",
     )
 
     private const val PREFS = "AirBridgePrefs"

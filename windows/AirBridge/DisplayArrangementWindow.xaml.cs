@@ -280,7 +280,7 @@ namespace AirBridge
                        new TextBlock { FontSize = 11, Margin = new Thickness(0, 2, 0, 0) },
                        new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = enabled, Tag = edge, VerticalAlignment = VerticalAlignment.Center });
                 grid.Children.Add(new StackPanel { Children = { row.Line, row.Sub } });
-                AutomationProperties.SetName(row.Toggle, Words.T("Allow crossing through the {0} edge", edge));
+                AutomationProperties.SetName(row.Toggle, Words.T("Allow crossing through the {0} edge", Words.T(edge.ToString())));
                 AutomationProperties.SetAutomationId(row.Toggle, $"edge:{edge}");
                 row.Toggle.Checked += EdgeToggle_Changed;
                 row.Toggle.Unchecked += EdgeToggle_Changed;
@@ -304,7 +304,7 @@ namespace AirBridge
                 : here.Count > 1 ? Words.T("Shared · push through at the part that leads there") : Words.T("Online · push through to control");
             row.Sub.Foreground = assigned != null && ControlState.ControllingId == assigned.Id ? Res("Accent") : Res("MutedForeground");
             if (row.Toggle.IsChecked != enabled) row.Toggle.IsChecked = enabled;
-            row.Toggle.ToolTip = Words.T("Crossing through the {0} edge is {1}", edge.ToString().ToLowerInvariant(), (enabled ? "on" : "off"));
+            row.Toggle.ToolTip = Words.T("Crossing through the {0} edge is {1}", Words.T(edge.ToString().ToLowerInvariant()), Words.T(enabled ? "on" : "off"));
         }
 
         private readonly Dictionary<string, (string What, UIElement Row)> _peerRows = new();
@@ -421,11 +421,11 @@ namespace AirBridge
                 {
                     Style = (Style)FindResource("Segment"),
                     GroupName = "edge:" + r.Id,
-                    Content = c == null ? Words.T("Off") : c.ToString(),
+                    Content = c == null ? Words.T("Off") : Words.T(c.ToString()!),
                     IsChecked = c == current,
                     Tag = (r, c),
                 };
-                AutomationProperties.SetName(rb, c == null ? Words.T("{0}: not arranged", r.Name) : Words.T("{0}: {1} edge", r.Name, c));
+                AutomationProperties.SetName(rb, c == null ? Words.T("{0}: not arranged", r.Name) : Words.T("{0}: {1} edge", r.Name, Words.T(c.ToString()!)));
                 AutomationProperties.SetAutomationId(rb, $"peer:{r.Id}:{c?.ToWire() ?? "off"}");
                 rb.Checked += EdgeChoice_Checked;
                 seg.Children.Add(rb);
