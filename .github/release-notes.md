@@ -1,4 +1,6 @@
-# AirBridge 3.6: your language everywhere, and theirs in AirWeb
+# AirBridge v3.6: your language everywhere, and theirs in AirWeb
+
+AirBridge v3.6.0 for Android, Windows, macOS, Linux and iPhone.
 
 **On 3.5? AirBridge offers this one by itself, one click and it's done.** Coming from something older, install it over the one you have.
 
