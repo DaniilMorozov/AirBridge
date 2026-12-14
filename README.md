@@ -103,7 +103,7 @@ their side.
 | Mirror an Android phone and control it, Pro mirroring | | | ✓ | ✓ | ✓ |
 | See and control a computer's screen | ✓ | ✓ ⁶ | ✓ | ✓ | ✓ |
 | Share its screen with other devices | ✓ | ✓ ⁶ | ✓ | ✓ | ✓ |
-| Show an iPhone's own notifications and calls | | | ⁷ | ✓ ⁷ | ✓ ⁷ |
+| Show an iPhone's own notifications and calls | | | (✓) ⁸ | ✓ ⁷ | ✓ ⁷ |
 | Unlock an Android phone with Touch ID or Face ID | | ✓ ⁶ | ✓ | | |
 | Its screen time on every device | ✓ | | ✓ | ✓ | ✓ |
 | Battery widgets for all your devices | | ✓ ⁶ | ✓ | ⁴ | ✓ |
@@ -121,7 +121,9 @@ their side.
 
 ⁶ New in 3.4, not yet tried on a real iPhone. An iPhone's screen is view only, through iOS's own screen broadcast. AirWeb works while AirBridge is open.
 
-⁷ Over Bluetooth, like a smartwatch; the call's sound stays on the iPhone. New in 3.4, not yet tried with a real iPhone. macOS doesn't let apps do this.
+⁷ Over Bluetooth, like a smartwatch; the call's sound stays on the iPhone. New in 3.4, not yet tried with a real iPhone.
+
+⁸ Part of macOS, not of AirBridge. With your own iPhone, macOS already does this itself: calls ring on the Mac, and notifications come through iPhone Mirroring where Apple offers it. Other apps aren't allowed to.
 
 ## Privacy and security
 
