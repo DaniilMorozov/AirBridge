@@ -78,7 +78,7 @@ fn now_local() -> NaiveDateTime {
 fn shown(board: &Board, mine: &Accumulator) -> Board {
     let mut b = board.clone();
     if !mine.days.is_empty() {
-        b.apply("", "This computer", "linux", &mine.message(now_local().date(), 30, 50));
+        b.apply("", &crate::tr!("This computer"), "linux", &mine.message(now_local().date(), 30, 50));
     }
     b
 }

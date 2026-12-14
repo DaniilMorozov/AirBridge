@@ -168,10 +168,10 @@ fn fill(w: &DesktopWidgetsWindow, v: &serde_json::Value) {
         .collect();
     w.set_batteries(ModelRc::from(std::rc::Rc::new(VecModel::from(bats))));
     let st = &v["screen_time"];
-    w.set_st_total(match s(st, "total") { t if t == "under a minute" => "< 1 min".into(), t => t }.into()); // the big number has no room for words
+    w.set_st_total(match s(st, "total") { t if t == "under a minute" => format!("< {}", crate::words::short("1m")), t => crate::words::short(&t) }.into()); // the big number has no room for words
     let on = s(st, "devices"); // "On 1 device", "Across 3 devices"
     w.set_st_devices(on.strip_prefix("Across ").and_then(|x| x.strip_suffix(" devices")).map_or_else(|| crate::words::find(&on), |n| crate::tr!("Across {0} devices", n)).into());
-    let apps: Vec<WApp> = st["apps"].as_array().into_iter().flatten().map(|a| WApp { name: s(a, "name").into(), time: crate::words::find(&s(a, "time")).into(), frac: a["frac"].as_f64().unwrap_or(0.0) as f32 }).collect();
+    let apps: Vec<WApp> = st["apps"].as_array().into_iter().flatten().map(|a| WApp { name: s(a, "name").into(), time: crate::words::short(&s(a, "time")).into(), frac: a["frac"].as_f64().unwrap_or(0.0) as f32 }).collect();
     w.set_st_apps(ModelRc::from(std::rc::Rc::new(VecModel::from(apps))));
     let hours: Vec<f32> = st["hours"].as_array().into_iter().flatten().map(|h| h.as_f64().unwrap_or(0.0) as f32).collect();
     w.set_st_hours(ModelRc::from(std::rc::Rc::new(VecModel::from(hours))));

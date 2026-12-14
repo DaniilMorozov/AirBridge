@@ -95,6 +95,8 @@ const SAID: &[&str] = &[
     "{0} can't encode video for this computer",
     "{0} stopped sharing its screen",
     "{0} is locked",
+    "{0} isn't ready to be controlled",
+    "{0} is being controlled by {1}",
     "{0} disconnected",
     "Couldn't send the reply",
     "Couldn't press that button",
@@ -131,6 +133,18 @@ pub fn said(text: &str) -> String {
         return format!("{}: {}", find(what), find(why));
     }
     SAID.iter().find_map(|s| filled(s, text).map(|with| fill(s, &with))).unwrap_or_else(|| text.into())
+}
+
+/// "10m", "3h", "2d", "4h 12m", "now", "under a minute" in the user's language.
+pub fn short(text: &str) -> String {
+    let parts: Option<Vec<(&str, &str)>> = text.split(' ').map(|p| p.split_at_checked(p.len().saturating_sub(1)).filter(|(n, _)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))).collect();
+    match parts.as_deref() {
+        Some([(n, "m")]) => crate::tr!("{0}m", n),
+        Some([(n, "h")]) => crate::tr!("{0}h", n),
+        Some([(n, "d")]) => crate::tr!("{0}d", n),
+        Some([(h, "h"), (m, "m")]) => crate::tr!("{0}h {1}m", h, m),
+        _ => find(text),
+    }
 }
 
 /// What stands for {0}, {1} in `text`, when it is `form` filled in.
