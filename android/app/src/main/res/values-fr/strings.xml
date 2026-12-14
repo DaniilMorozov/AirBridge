@@ -451,6 +451,7 @@
     <string name="aw_not_shared">Non partagé</string>
     <plurals name="aw_connected">
         <item quantity="one">%d appareil connecté</item>
+        <item quantity="many">%d appareils connectés</item>
         <item quantity="other">%d appareils connectés</item>
     </plurals>
     <string name="language">Langue</string>
