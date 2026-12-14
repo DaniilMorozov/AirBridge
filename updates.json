@@ -1,0 +1,37 @@
+{
+ "v": 1,
+ "version": "3.6.0",
+ "notes": "Spanish on every device, AirWeb in the language of whoever opens it, and hundreds of texts that had stayed in English are in your language now.",
+ "files": {
+  "android": {
+   "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v3.6.0/AirBridge-Android.apk",
+   "size": 11048886,
+   "sha256": "6af5919f2195f2817df7e6e595cd759f09e86c498a5c75fa2a2b090f1302e7e2"
+  },
+  "macos": {
+   "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v3.6.0/AirBridge-macOS.dmg",
+   "size": 21581663,
+   "sha256": "379f3463d799cf387141ee5a12524c8ecd3592e98698f8678479d4832caba311"
+  },
+  "windows-x64": {
+   "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v3.6.0/AirBridge-Windows-x64.exe",
+   "size": 182787847,
+   "sha256": "fbe3fd5c52ef6adb5ad34140e07db9762389773bef56ca3c52c98e9d6eb3f61b"
+  },
+  "windows-arm64": {
+   "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v3.6.0/AirBridge-Windows-ARM64.exe",
+   "size": 196935311,
+   "sha256": "b8749323549075056dfc0021060149a98e01fe5c5c16723ba86d088e336f6c85"
+  },
+  "linux-x86_64": {
+   "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v3.6.0/AirBridge-Linux-x86_64.AppImage",
+   "size": 21871096,
+   "sha256": "0363bfdbeaf08bee1076cab9f880113ad8e5544ca81a7e609256a8219df16938"
+  },
+  "linux-aarch64": {
+   "url": "https://github.com/ShazanZaidii/AirBridge/releases/download/v3.6.0/AirBridge-Linux-aarch64.AppImage",
+   "size": 22342152,
+   "sha256": "1e92a1732187db4ab858f5750c30582c5078d18a9515280d153d315d2a3a53e8"
+  }
+ }
+}
