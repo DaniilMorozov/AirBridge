@@ -37,10 +37,10 @@ import Observation
         core.begin()
         let ok = PeerManager.shared.send(to: peerId, ["t": "mirror_start", "codecs": ["h264", "hevc"], "maxW": side, "maxH": side,
                                                       "fps": 60, "bitrate": 16_000_000, "ackEvery": 1])
-        guard ok else { phase = .stopped("This device isn't connected"); return }
+        guard ok else { phase = .stopped(tr("This device isn't connected")); return }
         let w = DispatchWorkItem { [weak self] in
             guard let self, self.phase == .connecting else { return }
-            self.finish("It didn't answer. Check that AirBridge is open there.")
+            self.finish(tr("It didn't answer. Check that AirBridge is open there."))
             PeerManager.shared.send(to: self.peerId, ["t": "mirror_stop"])
         }
         watchdog = w
@@ -84,12 +84,12 @@ import Observation
             case "denied": finish("Not allowed on the other device")
             case "timeout": finish("Nobody allowed it on the other device")
             case "no ack": finish("The connection was too slow")
-            default: finish("The other device stopped sharing its screen")
+            default: finish(tr("The other device stopped sharing its screen"))
             }
         case "error":
             switch m.str("code") {
             case "mirror_permission":
-                finish(m.str("reason") == nil ? "Screen recording is off for AirBridge on that computer. Allow it there, then try again." : "Not allowed on the other device")
+                finish(m.str("reason") == nil ? tr("Screen recording is off for AirBridge on that computer. Allow it there, then try again.") : tr("Not allowed on the other device"))
             case "mirror_codec": finish("That device can't encode its screen")
             default: break
             }

@@ -98,8 +98,8 @@ import LocalAuthentication
         switch o {
         case .opened, .cancelled: return nil
         case .notAllowed: return tr("Turn on Unlock with Touch ID in AirBridge on {0}.", phone)
-        case .needsEnroll: return "Set up \(phone)'s lock in AirBridge first, under Settings › Unlock with a computer."
-        case .rejected: return "\(phone) didn't accept the lock. If you changed your pattern or PIN, re-enrol it in AirBridge on \(phone)."
+        case .needsEnroll: return tr("Set up {0}'s lock in AirBridge first, under Settings › Unlock with a computer.", phone)
+        case .rejected: return tr("{0} didn't accept the lock. If you changed your pattern or PIN, re-enrol it in AirBridge on {1}.", phone, phone)
         case .touchIDFailed(let why): return why
         case .failed(let r): return tr("{0} didn't open: {1}. Try again.", phone, r)
         }
@@ -194,9 +194,9 @@ import LocalAuthentication
         switch code {
         case .userCancel, .appCancel, .systemCancel: return .cancelled
         case .authenticationFailed:
-            return .touchIDFailed("Touch ID didn't recognise your fingerprint. A wet or dirty finger can do that. Try again.")
+            return .touchIDFailed(tr("Touch ID didn't recognise your fingerprint. A wet or dirty finger can do that. Try again."))
         case .biometryLockout:
-            return .touchIDFailed("Too many Touch ID tries. Unlock this Mac with your password once, then try again.")
+            return .touchIDFailed(tr("Too many Touch ID tries. Unlock this Mac with your password once, then try again."))
         case .biometryNotEnrolled, .biometryNotAvailable, .passcodeNotSet:
             return .touchIDFailed(tr("Set up Touch ID on this Mac to use this."))
         case .userFallback:

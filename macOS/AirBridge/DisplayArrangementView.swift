@@ -404,7 +404,7 @@ struct DisplayArrangementView: View {
                     if edge != ScreenEdge.allCases.last { Divider().overlay(Color.white.opacity(0.06)) }
                 }
             }
-            Text("Devices can share an edge: drop a second one on it, then pull a tile's end or use − and + to divide it. The part of a device that is offline does nothing.")
+            Text(tr("Devices can share an edge: drop a second one on it, then pull a tile's end or use − and + to divide it. The part of a device that is offline does nothing."))
                 .font(.caption)
                 .foregroundStyle(Tok.mutedFg)
                 .fixedSize(horizontal: false, vertical: true)
@@ -455,7 +455,7 @@ struct DisplayArrangementView: View {
         let pct = Int(((p.end - p.start) * 100).rounded())
         return HStack(spacing: Tok.xs) {
             Text(name).lineLimit(1).foregroundStyle(online ? Tok.fg : Tok.mutedFg)
-            if !online { Text("· offline").foregroundStyle(Tok.mutedFg) }
+            if !online { Text(tr("· offline")).foregroundStyle(Tok.mutedFg) }
             Spacer(minLength: Tok.sm)
             Button { Layout.shared.resize(id, to: Double(max(10, (pct - 1) / 5 * 5)) / 100) } label: { Image(systemName: "minus").frame(width: 20, height: 18).contentShape(Rectangle()) }
                 .disabled(pct <= 10)
@@ -524,7 +524,7 @@ struct DisplayArrangementView: View {
                         .buttonStyle(.link)
                 }
             }
-            Text("Resting the cursor on an edge never crosses. Keep pushing outward for a moment: the bar on the edge glows and fills, then the cursor moves over. Come back the same way, or press Control-Option-Command-Esc.")
+            Text(tr("Resting the cursor on an edge never crosses. Keep pushing outward for a moment: the bar on the edge glows and fills, then the cursor moves over. Come back the same way, or press Control-Option-Command-Esc."))
                 .font(.caption)
                 .foregroundStyle(Tok.mutedFg)
                 .fixedSize(horizontal: false, vertical: true)

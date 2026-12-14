@@ -53,25 +53,25 @@ namespace AirBridge
             Checks.Children.Clear();
             if (peers == null) return;
             var addrs = NetUtil.LocalIPv4Addresses();
-            Line(addrs.Count > 0, addrs.Count > 0 ? "On a network" : "Not on a network",
-                addrs.Count > 0 ? string.Join(", ", addrs.Take(3)) : "Connect to Wi-Fi or Ethernet. Other devices must be on the same network.");
-            Line(peers.Port != 0, peers.Port != 0 ? $"Open for connections (port {peers.Port})" : "Not open for connections",
-                peers.Port != 0 ? "Phones and Macs can connect to this PC." : "AirBridge couldn't open its port (47632-47641). Something else may be using them.");
+            Line(addrs.Count > 0, addrs.Count > 0 ? Words.T("On a network") : Words.T("Not on a network"),
+                addrs.Count > 0 ? string.Join(", ", addrs.Take(3)) : Words.T("Connect to Wi-Fi or Ethernet. Other devices must be on the same network."));
+            Line(peers.Port != 0, peers.Port != 0 ? Words.T("Open for connections (port {0})", peers.Port) : Words.T("Not open for connections"),
+                peers.Port != 0 ? Words.T("Phones and Macs can connect to this PC.") : Words.T("AirBridge couldn't open its port (47632-47641). Something else may be using them."));
             var fw = await FirewallHelper.IsConfiguredAsync(force: true);
-            Line(fw, fw == true ? "Windows Firewall allows AirBridge" : fw == false ? "Windows Firewall may be blocking other devices" : "Firewall status unknown",
-                fw == true ? "Both rules are in place." : fw == false ? "Allow AirBridge below. This is the most common reason a phone can't find this PC." : "Couldn't read the firewall rules.");
+            Line(fw, fw == true ? Words.T("Windows Firewall allows AirBridge") : fw == false ? Words.T("Windows Firewall may be blocking other devices") : Words.T("Firewall status unknown"),
+                fw == true ? Words.T("Both rules are in place.") : fw == false ? Words.T("Allow AirBridge below. This is the most common reason a phone can't find this PC.") : Words.T("Couldn't read the firewall rules."));
             FirewallCard.Visibility = fw == false ? Visibility.Visible : Visibility.Collapsed;
             int hosts = peers.Discovery.Hosts().Count;
-            Line(hosts > 0 || peers.Discovery.AnswersSeen > 0, hosts > 0 ? $"Found {hosts} device{(hosts == 1 ? "" : "s")} nearby" : "No devices announced themselves yet",
-                peers.Discovery.AnswersSeen > 0 ? $"{peers.Discovery.AnswersSeen} announcements heard." : "No announcements heard. The network may block them: try scanning below.");
+            Line(hosts > 0 || peers.Discovery.AnswersSeen > 0, hosts > 0 ? (hosts == 1 ? Words.T("Found 1 device nearby") : Words.T("Found {0} devices nearby", hosts)) : Words.T("No devices announced themselves yet"),
+                peers.Discovery.AnswersSeen > 0 ? Words.T("{0} announcements heard.", peers.Discovery.AnswersSeen) : Words.T("No announcements heard. The network may block them: try scanning below."));
         }
 
         private async void Fix_Click(object sender, RoutedEventArgs e)
         {
             FixButton.IsEnabled = false;
-            FixStatus.Text = "Waiting for Windows to ask for permission…";
+            FixStatus.Text = Words.T("Waiting for Windows to ask for permission…");
             bool ok = await FirewallHelper.AddRulesAsync();
-            FixStatus.Text = ok ? "Done. Other devices can reach this PC now." : "Not changed. If you declined the prompt, try again and choose Yes.";
+            FixStatus.Text = ok ? Words.T("Done. Other devices can reach this PC now.") : Words.T("Not changed. If you declined the prompt, try again and choose Yes.");
             FixButton.IsEnabled = true;
             if (ok) { App.Peers?.Discovery.Restart(); App.Peers?.Discovery.Boost(); }
             await RefreshAsync();
@@ -83,15 +83,15 @@ namespace AirBridge
             if (peers == null) return;
             _scan?.Cancel();
             _scan = new CancellationTokenSource();
-            ScanButton.IsEnabled = false; ScanBar.Visibility = Visibility.Visible; ScanResult.Text = "Looking…";
+            ScanButton.IsEnabled = false; ScanBar.Visibility = Visibility.Visible; ScanResult.Text = Words.T("Looking…");
             try
             {
                 var skip = peers.Discovery.Hosts().Select(h => h.Id).ToHashSet();
                 var found = await NetworkScan.ScanAsync(skip, _scan.Token);
                 peers.Discovery.AddSwept(found);
                 ScanResult.Text = found.Count == 0
-                    ? $"Nothing new on {string.Join(", ", NetworkScan.Subnets().Select(s => s + ".x"))}. Make sure AirBridge is open on the other device and both are on this network."
-                    : "Found " + string.Join(", ", found.Select(f => f.Name)) + ". They are in the connect list now.";
+                    ? Words.T("Nothing new on {0}. Make sure AirBridge is open on the other device and both are on this network.", string.Join(", ", NetworkScan.Subnets().Select(s => s + ".x")))
+                    : Words.T("Found {0}. They are in the connect list now.", string.Join(", ", found.Select(f => f.Name)));
             }
             catch (OperationCanceledException) { ScanResult.Text = ""; }
             finally { ScanButton.IsEnabled = true; ScanBar.Visibility = Visibility.Collapsed; }

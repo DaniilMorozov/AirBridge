@@ -51,7 +51,7 @@ struct AirWebView: View {
                 }
             } else if session.address == nil {
                 stateCard(icon: "wifi.slash", title: tr("Join a Wi-Fi network"),
-                          text: "Connect this Mac to Wi-Fi or Ethernet. The other device must be on the same network.") {
+                          text: tr("Connect this Mac to Wi-Fi or Ethernet. The other device must be on the same network.")) {
                     Button(tr("Open Network Settings")) {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension") {
                             NSWorkspace.shared.open(url)
@@ -216,7 +216,7 @@ struct AirWebView: View {
             SectionHeader(title: tr("Shared by this Mac"))
             card {
                 if session.offered.isEmpty {
-                    emptyRow("Nothing added", "Everyone connected can add files too. Add some here to share them.")
+                    emptyRow(tr("Nothing added"), tr("Everyone connected can add files too. Add some here to share them."))
                 } else {
                     ForEach(Array(session.offered.enumerated()), id: \.element.id) { i, f in
                         if i > 0 { Divider() }
@@ -253,7 +253,7 @@ struct AirWebView: View {
             SectionHeader(title: tr("Added by others"))
             card {
                 if session.received.isEmpty {
-                    emptyRow(tr("Nothing yet"), "Files that others add appear here and in Downloads › AirBridge Transfers.")
+                    emptyRow(tr("Nothing yet"), tr("Files that others add appear here and in Downloads › AirBridge Transfers."))
                 } else {
                     let list = Array(session.received.reversed())
                     ForEach(Array(list.enumerated()), id: \.element.id) { i, r in

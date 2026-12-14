@@ -299,9 +299,9 @@ namespace AirBridge.Phone
                     Add(st.Why == "no_access"
                         ? Words.T("Allow notification access for AirBridge on {0} to see its notifications here.", p.Name)
                         : Words.T("Turn on “Show phone notifications on your computers” in AirBridge on {0}.", p.Name));
-            if (!PhoneSettings.ShowNotifs) Add("Phone notifications are turned off on this PC (tray menu).");
+            if (!PhoneSettings.ShowNotifs) Add(Words.T("Phone notifications are turned off on this PC (tray menu)."));
             else if (PhoneToasts.DoNotDisturb)
-                Add("Do Not Disturb is on in Windows, so new notifications arrive without a banner.", Words.T("Change"), () =>
+                Add(Words.T("Do Not Disturb is on in Windows, so new notifications arrive without a banner."), Words.T("Change"), () =>
                 {
                     try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:notifications") { UseShellExecute = true }); } catch { }
                 });
@@ -358,7 +358,7 @@ namespace AirBridge.Phone
                 row.Children.Add(title);
                 row.Children.Add(Faint($"{(c.Incoming ? "From" : "To")} {c.PeerName} · {detail}"));
                 var hit = new Border { Background = Brushes.Transparent, Child = row, Cursor = Cursors.Hand, ToolTip = Words.T("Show the card again") };
-                System.Windows.Automation.AutomationProperties.SetName(hit, $"{c.Title}, {detail}. Show the card again");
+                System.Windows.Automation.AutomationProperties.SetName(hit, Words.T("{0}, {1}. Show the card again", c.Title, detail));
                 var card = c;
                 hit.MouseLeftButtonDown += (_, e) => e.Handled = true;
                 hit.MouseLeftButtonUp += (_, e) => { e.Handled = true; AirBridge.Drop.TransferHud.BringBack(card); };
@@ -542,7 +542,7 @@ namespace AirBridge.Phone
                     Rebuild();
                 });
                 more.Inlines.Clear();
-                more.Inlines.Add(new System.Windows.Documents.Run(expanded ? "Show less  " : "Show more  "));
+                more.Inlines.Add(new System.Windows.Documents.Run(expanded ? (Words.T("Show less") + "  ") : (Words.T("Show more") + "  ")));
                 more.Inlines.Add(new System.Windows.Documents.Run(expanded ? "" : "") { FontFamily = (FontFamily)Application.Current.FindResource("AB.Icons"), FontSize = 9 });
                 System.Windows.Automation.AutomationProperties.SetName(more, expanded ? Words.T("Show less") : Words.T("Show the whole notification"));
                 more.Margin = new Thickness(0, 6, 0, 0);

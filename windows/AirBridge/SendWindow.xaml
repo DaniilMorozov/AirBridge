@@ -27,13 +27,13 @@
             <StackPanel Grid.Row="2">
                 <CheckBox x:Name="FastBox" Margin="4,8,4,0" Foreground="{StaticResource AB.Foreground}" Cursor="Hand"
                       VerticalContentAlignment="Center" IsEnabled="False"
-                      ToolTip="Phones only: the PC hosts a Wi-Fi Direct network the phone joins for this transfer. Works without a shared Wi-Fi."
-                      AutomationProperties.Name="Send fast over Wi-Fi Direct">
-                <TextBlock Style="{StaticResource AB.Text}" Text="Send fast (Wi-Fi Direct)"/>
+                      ToolTip="{w:T 'Phones only: the PC hosts a Wi-Fi Direct network the phone joins for this transfer. Works without a shared Wi-Fi.'}"
+                      AutomationProperties.Name="{w:T 'Send fast over Wi-Fi Direct'}">
+                <TextBlock Style="{StaticResource AB.Text}" Text="{w:T 'Send fast (Wi-Fi Direct)'}"/>
             </CheckBox>
                 <!-- no AirBridge on the other device: through its browser -->
                 <Button x:Name="AirWebButton" Style="{StaticResource AB.Button.Link}" HorizontalAlignment="Left" Margin="-2,6,0,0" Click="AirWeb_Click"
-                        ToolTip="For a phone or computer without AirBridge: it opens a page in its browser to download these files"
+                        ToolTip="{w:T 'For a phone or computer without AirBridge: it opens a page in its browser to download these files'}"
                         AutomationProperties.Name="{w:T 'Send through AirWeb to any browser'}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Style="{StaticResource AB.Glyph}" Text="&#xE774;" FontSize="12" Margin="0,0,8,0" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>

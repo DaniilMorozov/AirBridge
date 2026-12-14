@@ -106,7 +106,7 @@ namespace AirBridge.Input
                 if (!_active) return;
                 _active = false;
                 DisposeDecoder();
-                Set(_state with { Phase = PhoneMirrorPhase.Stopped, StopText = "The phone disconnected" });
+                Set(_state with { Phase = PhoneMirrorPhase.Stopped, StopText = Words.T("The phone disconnected") });
             }
         }
 
@@ -129,7 +129,7 @@ namespace AirBridge.Input
                     }
                     if (_decoder == null)
                     {
-                        next = next with { Phase = PhoneMirrorPhase.Stopped, StopText = "Showing a phone's screen isn't available on this PC yet" };
+                        next = next with { Phase = PhoneMirrorPhase.Stopped, StopText = Words.T("Showing a phone's screen isn't available on this PC yet") };
                         _active = false;
                         needStop = true;
                     }

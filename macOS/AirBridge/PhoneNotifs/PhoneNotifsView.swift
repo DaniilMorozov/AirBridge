@@ -258,7 +258,7 @@ struct PhoneNotifsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Eyebrow(text: tr("Silent"))
                     .padding(.leading, 4)
-                    .help("Ongoing and silent notifications on the phone. They never pop up on this Mac.")
+                    .help(tr("Ongoing and silent notifications on the phone. They never pop up on this Mac."))
                 LazyVStack(alignment: .leading, spacing: 12) {
                     ForEach(statusGroups) { g in GroupCard(group: g, center: center, showPhone: multiplePhones) }
                 }

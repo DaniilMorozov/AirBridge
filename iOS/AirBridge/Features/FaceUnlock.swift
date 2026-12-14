@@ -42,16 +42,16 @@ import Observation
                 busy.remove(id)
                 switch (error as? LAError)?.code {
                 case .userCancel, .appCancel, .systemCancel: break
-                case .biometryLockout: AppModel.shared.notice("Too many tries. Lock and unlock this iPhone once, then try again.")
+                case .biometryLockout: AppModel.shared.notice(tr("Too many tries. Lock and unlock this iPhone once, then try again."))
                 default: AppModel.shared.notice(tr("{0} didn't recognise you", Self.label))
                 }
                 return
             }
             let req = UUID().uuidString
             waiting[id] = (req, name)
-            guard PeerManager.shared.send(to: id, ["t": "unlock_request", "id": req]) else { end(id, "\(name) is offline"); return }
+            guard PeerManager.shared.send(to: id, ["t": "unlock_request", "id": req]) else { end(id, tr("{0} is offline", name)); return }
             try? await Task.sleep(for: .seconds(12))
-            if waiting[id]?.id == req { end(id, "\(name) didn't answer") }
+            if waiting[id]?.id == req { end(id, tr("{0} didn't answer", name)) }
         }
     }
 
@@ -69,7 +69,7 @@ import Observation
             case "rejected": end(id, "\(w.name) didn't accept the lock. If you changed it, set it up again in AirBridge there.")
             case "service_off": end(id, "AirBridge's accessibility service is off on \(w.name)")
             case "already_open": end(id, "\(w.name) is already open")
-            default: end(id, "\(w.name) didn't open. Try again.")
+            default: end(id, tr("{0} didn't open. Try again.", w.name))
             }
         }
     }

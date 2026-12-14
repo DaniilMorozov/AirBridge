@@ -380,7 +380,7 @@ private struct Summary: View {
 
     private var changeLine: (text: String, up: Bool?)? {
         guard let change = r.change, let pct = r.changePercent, let base = r.baseline else { return nil }
-        let vs = r.range == .day ? "your usual \(STFormat.duration(base))" : "last week's \(STFormat.duration(base)) a day"
+        let vs = r.range == .day ? tr("your usual {0}", STFormat.duration(base)) : tr("last week's {0} a day", STFormat.duration(base))
         if abs(pct) < 10 || abs(change) < 300 { return (tr("In line with {0}", vs), nil) }
         return change > 0 ? (tr("{0} above {1}", STFormat.duration(change), vs), true) : (tr("{0} below {1}", STFormat.duration(-change), vs), false)
     }
@@ -967,7 +967,7 @@ private struct AccessCard: View {
                     .background(Circle().fill(Ink.raised))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(tr("Fill in this Mac's whole day")).font(.system(size: 13.5, weight: .semibold))
-                    Text("Right now this Mac only counts from when AirBridge started. With Full Disk Access, AirBridge reads the records macOS keeps for its own Screen Time: today from midnight, and the weeks before.")
+                    Text(tr("Right now this Mac only counts from when AirBridge started. With Full Disk Access, AirBridge reads the records macOS keeps for its own Screen Time: today from midnight, and the weeks before."))
                         .font(.system(size: 12)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 12)
@@ -975,7 +975,7 @@ private struct AccessCard: View {
                     Button {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") { NSWorkspace.shared.open(url) }
                     } label: {
-                        Text("Open Full Disk Access").font(.system(size: 12, weight: .semibold)).foregroundStyle(.black)
+                        Text(tr("Open Full Disk Access")).font(.system(size: 12, weight: .semibold)).foregroundStyle(.black)
                             .padding(.horizontal, 14).padding(.vertical, 7)
                             .background(Capsule().fill(Color.white))
                     }
@@ -993,7 +993,7 @@ private struct EmptyPage: View {
             VStack(spacing: 12) {
                 Image(systemName: "hourglass").font(.system(size: 26, weight: .light)).foregroundStyle(Ink.secondary)
                 Text(tr("No screen time yet")).font(.system(size: 18, weight: .semibold))
-                Text("Your phone sends its screen time once AirBridge on it has Usage access. This Mac counts its own when \"This Mac's screen time\" is on in Settings.")
+                Text(tr("Your phone sends its screen time once AirBridge on it has Usage access. This Mac counts its own when \"This Mac's screen time\" is on in Settings."))
                     .font(.system(size: 13)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center).frame(maxWidth: 440)
             }
             .frame(maxWidth: .infinity, minHeight: 320)

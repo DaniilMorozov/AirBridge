@@ -228,7 +228,7 @@
                 <StackPanel>
                     <TextBlock Text="{w:T 'Arrange displays'}" Foreground="{StaticResource Foreground}" FontSize="18" FontWeight="SemiBold"/>
                     <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
-                               Text="Put each device where it really sits. Push the pointer through that side to reach it. Two devices can share a side."/>
+                               Text="{w:T 'Put each device where it really sits. Push the pointer through that side to reach it. Two devices can share a side.'}"/>
                 </StackPanel>
             </Grid>
 
@@ -247,7 +247,7 @@
                     <Canvas x:Name="LayoutCanvas" Width="780" Height="272" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent"/>
                 </Border>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
-                           Text="Drag a device tile onto an edge of your desktop. Pull a tile's end to change how much of the edge it gets."/>
+                           Text="{w:T 'Drag a device tile onto an edge of your desktop. Pull a tile\'s end to change how much of the edge it gets.'}"/>
             </StackPanel>
 
             <!-- Devices -->
@@ -293,7 +293,7 @@
                         <WrapPanel x:Name="EdgeSwatches"/>
                         <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                             <TextBox x:Name="EdgeHex" Width="92" MaxLength="7" VerticalContentAlignment="Center"
-                                     AutomationProperties.Name="Edge glow colour as a hex code"
+                                     AutomationProperties.Name="{w:T 'Edge glow colour as a hex code'}"
                                      LostFocus="EdgeHex_Commit" KeyDown="EdgeHex_KeyDown"/>
                             <Button x:Name="EdgeReset" Content="{w:T 'Reset'}" Style="{StaticResource AB.Button.Ghost}" Margin="8,0,0,0" Click="EdgeReset_Click"/>
                         </StackPanel>
@@ -302,7 +302,7 @@
             </Grid>
 
             <TextBlock Grid.Row="5" Style="{StaticResource Hint}" Margin="0,12,0,0"
-                       Text="While controlling another device, press Esc three times to bring the pointer back to this PC."/>
+                       Text="{w:T 'While controlling another device, press Esc three times to bring the pointer back to this PC.'}"/>
         </Grid>
     </ScrollViewer>
 </Window>

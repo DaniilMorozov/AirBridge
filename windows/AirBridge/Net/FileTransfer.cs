@@ -374,7 +374,7 @@ namespace AirBridge.Net
                 }
                 catch { }
             }
-            if (files.Count == 0) return new TransferResult(false, "No readable files", Array.Empty<string>());
+            if (files.Count == 0) return new TransferResult(false, Words.T("No readable files"), Array.Empty<string>());
 
             uint id = (uint)Interlocked.Increment(ref _nextId);
             var og = new Outgoing { Id = id, Total = files.Sum(f => f.Size), Progress = progress };

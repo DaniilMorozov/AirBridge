@@ -288,13 +288,13 @@ enum PhoneNotifSettings {
     func reply(_ n: PhoneNotif, _ text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
-        guard isConnected(n.phoneId) else { AppModel.shared.notice("\(phoneName(n.phoneId)) isn't connected"); return }
+        guard isConnected(n.phoneId) else { AppModel.shared.notice(tr("{0} isn't connected", phoneName(n.phoneId))); return }
         PeerBus.shared.send(to: n.phoneId, PhoneNotifWire.reply(n.key, t))
         pendingReplies[n.id] = nil
     }
 
     func act(_ n: PhoneNotif, _ a: PhoneAction) {
-        guard isConnected(n.phoneId) else { AppModel.shared.notice("\(phoneName(n.phoneId)) isn't connected"); return }
+        guard isConnected(n.phoneId) else { AppModel.shared.notice(tr("{0} isn't connected", phoneName(n.phoneId))); return }
         PeerBus.shared.send(to: n.phoneId, PhoneNotifWire.action(n.key, a.index))
     }
 
@@ -319,7 +319,7 @@ enum PhoneNotifSettings {
     }
 
     func openOnPhone(_ n: PhoneNotif) {
-        guard isConnected(n.phoneId) else { AppModel.shared.notice("\(phoneName(n.phoneId)) isn't connected"); return }
+        guard isConnected(n.phoneId) else { AppModel.shared.notice(tr("{0} isn't connected", phoneName(n.phoneId))); return }
         PeerBus.shared.send(to: n.phoneId, PhoneNotifWire.open(n.key))
     }
 
@@ -423,8 +423,8 @@ enum PhoneNotifSettings {
         UNUserNotificationCenter.current().getNotificationSettings { s in
             let problem: String?
             switch s.authorizationStatus {
-            case .denied: problem = "Notifications for AirBridge are turned off on this Mac, so phone notifications can't pop up."
-            case .notDetermined: problem = "AirBridge hasn't been allowed to show notifications on this Mac yet."
+            case .denied: problem = tr("Notifications for AirBridge are turned off on this Mac, so phone notifications can't pop up.")
+            case .notDetermined: problem = tr("AirBridge hasn't been allowed to show notifications on this Mac yet.")
             default: problem = s.alertStyle == .none ? tr("AirBridge's notifications are set to show no banners on this Mac.") : nil
             }
             let line = "auth=\(s.authorizationStatus.rawValue) alertStyle=\(s.alertStyle.rawValue) alert=\(s.alertSetting.rawValue) " +
@@ -529,7 +529,7 @@ enum PhoneNotifSettings {
             ["t": "notif_post", "key": "s4", "pkg": "com.google.android.gm", "app": "Gmail", "title": "Your order has shipped",
              "text": "Your package is on the way and should arrive by Thursday.", "ts": now - 3_600_000, "cat": "email", "alert": false,
              "acts": [["i": 0, "label": "Archive"], ["i": 1, "label": "Reply"]]],
-            ["t": "notif_post", "key": "s5", "pkg": "com.whatsapp", "app": "WhatsApp", "title": "", "text": "Contents hidden",
+            ["t": "notif_post", "key": "s5", "pkg": "com.whatsapp", "app": "WhatsApp", "title": "", "text": tr("Contents hidden"),
              "ts": now - 20_000, "cat": "msg", "alert": false],
         ]
         for p in posts { _ = store.apply(p, from: phone) }

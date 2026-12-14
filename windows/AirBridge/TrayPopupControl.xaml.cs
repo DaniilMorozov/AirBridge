@@ -97,7 +97,7 @@ namespace AirBridge
             if (s.Phase == Update.Updater.Phase.None || s.Release == null) { UpdatePanel.Content = null; return; }
             var sp = new StackPanel();
             var head = new DockPanel();
-            var x = new Button { Content = "\uE711", Style = St("AB.Button.Icon"), FontSize = 10, Width = 26, Height = 26, MinHeight = 26, Margin = new Thickness(6, -6, -8, -4), ToolTip = "Not now" };
+            var x = new Button { Content = "\uE711", Style = St("AB.Button.Icon"), FontSize = 10, Width = 26, Height = 26, MinHeight = 26, Margin = new Thickness(6, -6, -8, -4), ToolTip = Words.T("Not now") };
             System.Windows.Automation.AutomationProperties.SetName(x, Words.T("Not now"));
             x.Click += (_, _) => Update.Updater.Later();
             DockPanel.SetDock(x, Dock.Right);
@@ -120,7 +120,7 @@ namespace AirBridge
                 sp.Children.Add(_updateBar = new ProgressBar { Style = St("AB.Progress"), Maximum = 1, Value = s.Part, Margin = new Thickness(0, 10, 0, 2) });
             else if (s.Phase != Update.Updater.Phase.Installing)
             {
-                var go = new Button { Content = s.Phase == Update.Updater.Phase.Failed ? "Try again" : $"Update ({s.Release.Size / 1048576} MB)", Style = St("AB.Button.Primary"), MinHeight = 30, Padding = new Thickness(14, 0, 14, 0), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+                var go = new Button { Content = s.Phase == Update.Updater.Phase.Failed ? Words.T("Try again") : Words.T("Update ({0} MB)", s.Release.Size / 1048576), Style = St("AB.Button.Primary"), MinHeight = 30, Padding = new Thickness(14, 0, 14, 0), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
                 go.Click += (_, _) => _ = Update.Updater.Update();
                 sp.Children.Add(go);
             }
@@ -171,7 +171,7 @@ namespace AirBridge
             if (RenameEdit.Visibility != Visibility.Visible) RenameName.Text = peers.Identity.Name;
             var aw = AirBridge.AirWeb.AirWebHost.Session;
             AirWebRow.Visibility = aw != null ? Visibility.Visible : Visibility.Collapsed;
-            if (aw != null) { int n = aw.Peers.Count; AirWebRowSub.Text = n == 0 ? Words.T("No one connected yet") : n == 1 ? "1 device connected" : Words.T("{0} devices connected", n); }
+            if (aw != null) { int n = aw.Peers.Count; AirWebRowSub.Text = n == 0 ? Words.T("No one connected yet") : n == 1 ? Words.T("1 device connected") : Words.T("{0} devices connected", n); }
             int unseen = Phone.PhoneNotifHub.Unseen;
             bool anyPhoneNotifs = Phone.PhoneNotifHub.SourcePhones().Count > 0 || Phone.PhoneNotifHub.Store.Count > 0;
             PhoneNotifsText.Text = unseen > 0 ? Words.T("{0} new", unseen) : Words.T("Notifications");
@@ -214,7 +214,7 @@ namespace AirBridge
             var paired = peers.PairedPeers();
             var joinCapable = peers.Peers().Where(x => x.Caps.Contains(LinkWire.CapJoin)).Select(x => x.Id).ToHashSet();
             if (paired.Count == 0)
-                PeersPanel.Children.Add(new TextBlock { Text = "No devices yet. Use Add device below.", Style = St("AB.Text.Caption"), Margin = new Thickness(2, 0, 0, 0) });
+                PeersPanel.Children.Add(new TextBlock { Text = Words.T("No devices yet. Use Add device below."), Style = St("AB.Text.Caption"), Margin = new Thickness(2, 0, 0, 0) });
             foreach (var p in paired.OrderByDescending(x => x.Connected).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
                 PeersPanel.Children.Add(BuildPeerRow(p, p.Id == peers.ControlPeerId, peers.Links.StatusFor(p.Id), joinCapable.Contains(p.Id)));
             if (peers.PendingStaleOffer is { } offer) PeersPanel.Children.Add(BuildStaleBanner(offer, peers));
@@ -273,9 +273,9 @@ namespace AirBridge
             bool trying = _connecting.TryGetValue(p.Id, out var since) && DateTime.UtcNow - since < TimeSpan.FromSeconds(12);
             string state = p.Connected ? Words.T("Connected") : trying ? Words.T("Connecting…") : Words.T("Not connected");
             string battery = p.Connected && DeviceBatteryStore.Get(p.Id) is { } b ? $" · {b.Pct}%{(b.Charging ? " charging" : "")}" : "";
-            string lease = hasLease ? " · Under control" : "";
+            string lease = hasLease ? (" " + Words.T("· Under control")) : "";
             bool linkShown = link.Phase != LinkPhase.Off; // a fast link is only worth a word while there is one
-            string fast = linkShown ? $" · Fast link {link.Text}" : "";
+            string fast = linkShown ? (" " + Words.T("· Fast link {0}", link.Text)) : "";
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(11, 0, 6, 0) };
             text.Children.Add(new TextBlock { Text = p.Name, Style = St("AB.Text"), FontSize = 13.5, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = p.Connected ? Res("AB.Foreground") : Res("AB.MutedForeground") });
             text.Children.Add(new TextBlock
@@ -311,11 +311,11 @@ namespace AirBridge
         private UIElement BuildForgetRow(PairedPeerView p)
         {
             var sp = new StackPanel();
-            sp.Children.Add(new TextBlock { Text = $"Forget {p.Name}?", Style = St("AB.Text"), FontWeight = FontWeights.SemiBold });
-            sp.Children.Add(new TextBlock { Text = "You can pair it again any time.", Style = St("AB.Text.Caption"), Margin = new Thickness(0, 2, 0, 10) });
-            var yes = new Button { Content = "Forget", Style = St("AB.Button.Primary"), MinHeight = 30, Padding = new Thickness(14, 0, 14, 0) };
+            sp.Children.Add(new TextBlock { Text = Words.T("Forget {0}?", p.Name), Style = St("AB.Text"), FontWeight = FontWeights.SemiBold });
+            sp.Children.Add(new TextBlock { Text = Words.T("You can pair it again any time."), Style = St("AB.Text.Caption"), Margin = new Thickness(0, 2, 0, 10) });
+            var yes = new Button { Content = Words.T("Forget"), Style = St("AB.Button.Primary"), MinHeight = 30, Padding = new Thickness(14, 0, 14, 0) };
             yes.Click += (_, _) => { _forgetting = null; App.Peers?.Forget(p.Id); Refresh(); };
-            var no = new Button { Content = "Cancel", Style = St("AB.Button.Secondary"), MinHeight = 30, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(8, 0, 0, 0) };
+            var no = new Button { Content = Words.T("Cancel"), Style = St("AB.Button.Secondary"), MinHeight = 30, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(8, 0, 0, 0) };
             no.Click += (_, _) => { _forgetting = null; Refresh(); };
             sp.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { yes, no } });
             return new Border { Background = Res("AB.Fill"), BorderBrush = Res("AB.Hairline"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 10, 12, 12), Margin = new Thickness(0, 2, 0, 6), Child = sp };
@@ -325,11 +325,11 @@ namespace AirBridge
         private UIElement BuildPairCard(PairApproval a)
         {
             var sp = new StackPanel();
-            sp.Children.Add(new TextBlock { Text = $"{a.PeerName} wants to pair", Style = St("AB.Text"), FontWeight = FontWeights.SemiBold });
+            sp.Children.Add(new TextBlock { Text = Words.T("{0} wants to pair", a.PeerName), Style = St("AB.Text"), FontWeight = FontWeights.SemiBold });
             sp.Children.Add(new TextBlock { Text = $"{a.Digits[..3]} {a.Digits[3..]}", Style = St("AB.Text.Digits"), FontSize = 30, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 2) });
-            sp.Children.Add(new TextBlock { Text = $"Accept if {a.PeerName} shows the same code.", Style = St("AB.Text.Caption"), Margin = new Thickness(0, 0, 0, 10) });
-            var yes = new Button { Content = "Accept", Style = St("AB.Button.Primary"), MinHeight = 30, Padding = new Thickness(14, 0, 14, 0) };
-            var no = new Button { Content = "Reject", Style = St("AB.Button.Secondary"), MinHeight = 30, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(8, 0, 0, 0) };
+            sp.Children.Add(new TextBlock { Text = Words.T("Accept if {0} shows the same code.", a.PeerName), Style = St("AB.Text.Caption"), Margin = new Thickness(0, 0, 0, 10) });
+            var yes = new Button { Content = Words.T("Accept"), Style = St("AB.Button.Primary"), MinHeight = 30, Padding = new Thickness(14, 0, 14, 0) };
+            var no = new Button { Content = Words.T("Reject"), Style = St("AB.Button.Secondary"), MinHeight = 30, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(8, 0, 0, 0) };
             yes.Click += (_, _) => { a.Decide(true); yes.IsEnabled = no.IsEnabled = false; yes.Content = Words.T("Accepted"); };
             no.Click += (_, _) => a.Decide(false);
             sp.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { yes, no } });
@@ -375,14 +375,14 @@ namespace AirBridge
             sp.Children.Add(new TextBlock
             {
                 Text = offer.Ids.Count == 1
-                    ? $"1 older entry named “{offer.Name}” may be an earlier install of this device."
+                    ? Words.T("1 older entry named “{0}” may be an earlier install of this device.", offer.Name)
                     : Words.T("{0} older entries named “{1}” may be earlier installs of this device.", offer.Ids.Count, offer.Name),
                 Style = St("AB.Text.Caption"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6),
             });
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            var remove = new Button { Content = "Remove old", Style = St("AB.Button.Secondary"), Margin = new Thickness(0, 0, 8, 0) };
+            var remove = new Button { Content = Words.T("Remove old"), Style = St("AB.Button.Secondary"), Margin = new Thickness(0, 0, 8, 0) };
             remove.Click += (_, _) => peers.ResolveStale(remove: true);
-            var keep = new Button { Content = "Keep", Style = St("AB.Button.Ghost") };
+            var keep = new Button { Content = Words.T("Keep"), Style = St("AB.Button.Ghost") };
             keep.Click += (_, _) => peers.ResolveStale(remove: false);
             buttons.Children.Add(remove);
             buttons.Children.Add(keep);
@@ -396,17 +396,17 @@ namespace AirBridge
         public static string LinkFailText(string? reason) => reason switch
         {
             LinkWire.Reason.HotspotActive => Words.T("Turn off Mobile Hotspot on this PC to use a fast link."),
-            LinkWire.Reason.NoGoSupport => "This PC's Wi-Fi adapter could not start a Wi-Fi Direct group.",
+            LinkWire.Reason.NoGoSupport => Words.T("This PC's Wi-Fi adapter could not start a Wi-Fi Direct group."),
             LinkWire.Reason.RadioOff => Words.T("Wi-Fi is off on this PC."),
-            LinkWire.Reason.NoIp => "The Wi-Fi Direct adapter got no address.",
-            LinkWire.Reason.JoinFailed => "The phone could not join the PC's Wi-Fi Direct network.",
+            LinkWire.Reason.NoIp => Words.T("The Wi-Fi Direct adapter got no address."),
+            LinkWire.Reason.JoinFailed => Words.T("The phone could not join the PC's Wi-Fi Direct network."),
             LinkWire.Reason.ApprovalDenied => Words.T("The connection request was declined on the phone."),
             LinkWire.Reason.Vpn => Words.T("A VPN is blocking the local connection."),
             LinkWire.Reason.ApiLevel => Words.T("The phone's Android version cannot join (Android 10 or later needed)."),
             LinkWire.Reason.Timeout => Words.T("The fast link did not come up in time."),
             LinkWire.Reason.Busy => Words.T("A fast link or transfer is already running."),
             LinkWire.Reason.User => Words.T("Cancelled."),
-            _ => $"Fast link failed ({reason}).",
+            _ => Words.T("Fast link failed ({0}).", reason),
         };
 
         private void Title_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)

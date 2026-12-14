@@ -66,7 +66,7 @@ import UniformTypeIdentifiers
             guard let self, self.wanted != nil else { return }
             self.wanted = nil
             let name = id.flatMap { i in AppModel.shared.devices.first { $0.id == i }?.name }
-            AppModel.shared.notice(name.map { "\($0) isn't connected" } ?? tr("No device is connected"))
+            AppModel.shared.notice(name.map { tr("{0} isn't connected", $0) } ?? tr("No device is connected"))
         }
     }
 
@@ -169,7 +169,7 @@ import UniformTypeIdentifiers
             Self.dropLateFiles() // the newer copy counts
             UserDefaults.standard.set(text, forKey: Self.lateKey)
             let name = AppModel.shared.devices.first { $0.id == peerId }?.name ?? tr("another device")
-            LocalAlerts.post(id: "clip", title: "Copied on \(name)", body: String(text.prefix(200)), thread: "clip", sound: false)
+            LocalAlerts.post(id: "clip", title: tr("Copied on {0}", name), body: String(text.prefix(200)), thread: "clip", sound: false)
         }
     }
 

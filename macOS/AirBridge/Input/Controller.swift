@@ -201,7 +201,7 @@ nonisolated final class Controller: @unchecked Sendable {
         var p = returnPoint(s)
         if reason == "unavailable" {
             refusedUntil[peer] = CFAbsoluteTimeGetCurrent() + 5
-            ControlStatus.shared.showNotice("\(peerName(peer)) can't be controlled right now. Turn on the AirBridge accessibility service on it.", seconds: 8)
+            ControlStatus.shared.showNotice(tr("{0} can't be controlled right now. Turn on the AirBridge accessibility service on it.", peerName(peer)), seconds: 8)
         }
         if let rel {
             let along = s.span.0 + (s.span.1 - s.span.0) * CGFloat(max(0, min(1, rel)))
@@ -245,7 +245,7 @@ nonisolated final class Controller: @unchecked Sendable {
         InputLog.shared.log("\(peerName(s.peer)) didn't answer within \(Self.ackTimeout) s")
         let name = peerName(s.peer)
         end(resumeAt: returnPoint(s), sendLeave: true)
-        ControlStatus.shared.showNotice("\(name) isn't ready to be controlled. Turn on the AirBridge accessibility service on it.", seconds: 8)
+        ControlStatus.shared.showNotice(tr("{0} isn't ready to be controlled. Turn on the AirBridge accessibility service on it.", name), seconds: 8)
     }
 
     /// §8.8 safety net: carrying, but the left button is physically up and we never saw the release (the tap was

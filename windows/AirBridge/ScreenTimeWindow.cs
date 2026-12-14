@@ -209,7 +209,7 @@ namespace AirBridge
             var s = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(20, 60, 20, 60) };
             var h = Txt(Words.T("No screen time yet"), 18, null, FontWeights.SemiBold); h.TextAlignment = TextAlignment.Center;
             s.Children.Add(h);
-            var t = Txt("Your phone sends its screen time once AirBridge on it has Usage access. This PC counts its own while AirBridge runs.", 13, Muted);
+            var t = Txt(Words.T("Your phone sends its screen time once AirBridge on it has Usage access. This PC counts its own while AirBridge runs."), 13, Muted);
             t.TextAlignment = TextAlignment.Center; t.MaxWidth = 420; t.Margin = new Thickness(0, 8, 0, 0);
             s.Children.Add(t);
             return Card(s);

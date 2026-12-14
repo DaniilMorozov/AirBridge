@@ -114,7 +114,7 @@ import UserNotifications
         }
         refreshScreenCapture()
         if !screenCaptureAllowed {
-            notice("After allowing AirBridge under Screen Recording, quit and reopen it to enable mirroring")
+            notice(tr("After allowing AirBridge under Screen Recording, quit and reopen it to enable mirroring"))
         }
     }
 

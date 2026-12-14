@@ -203,7 +203,7 @@ nonisolated final class PeerManager: PeerTransport, @unchecked Sendable {
         for item in comps.queryItems ?? [] { q[item.name] = item.value }
         guard q["v"] == String(Proto.version), let id = q["id"], !id.isEmpty, id != Identity.id,
               let k = q["k"].flatMap(Proto.fromBase64url), k.count == 32 else {
-            onMain { AppModel.shared.notice("Invalid pairing link") }
+            onMain { AppModel.shared.notice(tr("Invalid pairing link")) }
             return
         }
         let hint: (String, UInt16)? = {
@@ -309,7 +309,7 @@ nonisolated final class PeerManager: PeerTransport, @unchecked Sendable {
         }
         if !gone.isEmpty {
             let name = s.peerName
-            onMain { AppModel.shared.notice("\(name) was reinstalled: its old entry was replaced") }
+            onMain { AppModel.shared.notice(tr("{0} was reinstalled: its old entry was replaced", name)) }
         }
         let me = StaleDevices.Entry(id: s.peerId, name: s.peerName, plat: s.peerPlat, hw: hw)
         let dismissed = Set(UserDefaults.standard.stringArray(forKey: Self.dismissedKey) ?? [])
@@ -355,7 +355,7 @@ nonisolated final class PeerManager: PeerTransport, @unchecked Sendable {
     func peerUnpairedUs(_ s: Session) {
         let name = s.peerName
         removePeer(s.peerId)
-        onMain { AppModel.shared.notice("\(name) unpaired this Mac") }
+        onMain { AppModel.shared.notice(tr("{0} unpaired this Mac", name)) }
     }
 
     func peerRenamed(_ s: Session) {
@@ -549,7 +549,7 @@ nonisolated final class OutboundConnector: @unchecked Sendable {
         guard attempt == nil, !paused, !manager.hasReady(peerId) else { return }
         guard pairing != nil || PeerStore.shared.hasKey(peerId) else { return }
         guard let endpoint = manager.endpoint(for: peerId, hint: hint) else {
-            status = "Not found on the network"
+            status = tr("Not found on the network")
             scheduleRetry()
             return
         }
@@ -557,7 +557,7 @@ nonisolated final class OutboundConnector: @unchecked Sendable {
                         manager: manager, expectedPeerId: peerId, pairing: pairing)
         attempt = s
         switch pairing {
-        case .confirm: status = "Confirm the code on both devices…"
+        case .confirm: status = tr("Confirm the code on both devices…")
         case .qr: status = tr("Pairing…")
         case nil: status = tr("Connecting…")
         }
@@ -586,7 +586,7 @@ nonisolated final class OutboundConnector: @unchecked Sendable {
             case .ready:
                 break
             case .needsPairing:
-                stop("Pairing required. Pair again from Connect to host…", wasPairing: true)
+                stop(tr("Pairing required. Pair again from Connect to host…"), wasPairing: true)
             case .pairFailed("cancelled"):
                 stop(tr("Pairing cancelled"), wasPairing: true)
             case .pairFailed(let reason):
@@ -596,9 +596,9 @@ nonisolated final class OutboundConnector: @unchecked Sendable {
                 case "not_pairing": text = "that device is not accepting new pairings"
                 case "rejected": text = "the other device declined"
                 case "timeout": text = "nobody confirmed within a minute"
-                default: text = "the codes did not match"
+                default: text = tr("the codes did not match")
                 }
-                stop("Pairing failed: \(text)", wasPairing: true)
+                stop(tr("Pairing failed: {0}", text), wasPairing: true)
             case .badHost(let why):
                 if wasPairing { stop(why, wasPairing: true) } else { status = why; scheduleRetry() }
             case .busy, .network:

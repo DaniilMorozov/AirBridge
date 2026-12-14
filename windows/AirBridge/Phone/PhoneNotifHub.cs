@@ -264,11 +264,11 @@ namespace AirBridge.Phone
             {
                 "gone" => op == "dismiss" ? null : $"That notification is no longer on {p}.",
                 "no_reply" => Words.T("That notification can't be answered from here."),
-                "off" => $"Notifications are turned off in AirBridge on {p}.",
+                "off" => Words.T("Notifications are turned off in AirBridge on {0}.", p),
                 _ => op switch
                 {
-                    "reply" => $"Couldn't send the reply. Open it on {p} instead.",
-                    "open" => $"{p} didn't open it. Unlock the phone and try again.",
+                    "reply" => Words.T("Couldn't send the reply. Open it on {0} instead.", p),
+                    "open" => Words.T("{0} didn't open it. Unlock the phone and try again.", p),
                     _ => Words.T("{0} couldn't do that.", p),
                 },
             };

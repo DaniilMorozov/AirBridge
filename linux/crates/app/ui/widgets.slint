@@ -2,7 +2,7 @@
 // and this computer's) and Screen Time (today, across your devices). They sit on the desktop under other windows, in the
 // same grayscale frosted glass as the panel. Drag a card to move them.
 
-import { Ink } from "theme.slint";
+import { Ink, W } from "theme.slint";
 
 export struct WBattery {
     name: string,
@@ -101,9 +101,9 @@ export component DesktopWidgetsWindow inherits Window {
             VerticalLayout {
                 padding: 14px;
                 spacing: 8px;
-                Text { text: "Batteries"; color: Ink.secondary; font-size: 11px; font-weight: 600; }
+                Text { text: W.t("Batteries"); color: Ink.secondary; font-size: 11px; font-weight: 600; }
                 if root.batteries.length == 0: Text {
-                    text: "No device with a battery is connected.";
+                    text: W.t("No device with a battery is connected.");
                     color: Ink.tertiary;
                     font-size: 11px;
                     wrap: word-wrap;
@@ -140,9 +140,9 @@ export component DesktopWidgetsWindow inherits Window {
                 VerticalLayout {
                     spacing: 2px;
                     width: 132px;
-                    Text { text: "Screen Time"; color: Ink.secondary; font-size: 11px; font-weight: 600; }
+                    Text { text: W.t("Screen Time"); color: Ink.secondary; font-size: 11px; font-weight: 600; }
                     Text { text: root.st-total == "" ? "-" : root.st-total; color: Ink.text; font-size: 26px; font-weight: 700; }
-                    Text { text: root.st-total == "" ? "No screen time yet today" : "Today · " + root.st-devices; color: Ink.tertiary; font-size: 10px; wrap: word-wrap; }
+                    Text { text: root.st-total == "" ? W.t("No screen time yet today") : W.t1("Today · {0}", root.st-devices); color: Ink.tertiary; font-size: 10px; wrap: word-wrap; }
                     Rectangle { vertical-stretch: 1; }
                     // Today by hour.
                     HorizontalLayout {

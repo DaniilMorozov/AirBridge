@@ -7,7 +7,7 @@ nonisolated final class SampleHandler: RPBroadcastSampleHandler, @unchecked Send
 
     override func broadcastStarted(withSetupInfo setupInfo: [String: NSObject]?) {
         guard let id = Glance.broadcastTarget, PeerStore.shared.hasKey(id) else {
-            fail("Open AirBridge, press ⋯ next to a computer and choose Show this screen there."); return
+            fail(tr("Open AirBridge, press ⋯ next to a computer and choose Show this screen there.")); return
         }
         let s = ScreenSource { [weak self] why in self?.fail(why) }
         source = s

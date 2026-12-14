@@ -166,7 +166,7 @@ private struct KeyboardGuideView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tr("Capture the keyboard in full screen")).font(.system(size: 13, weight: .medium))
                     Text(capture ? tr("⌘Tab, ⌘Space and every other shortcut go to {0}.", name)
-                         : "Typing works; shortcuts this Mac uses itself (⌘Tab, ⌘Space) stay on this Mac.")
+                         : tr("Typing works; shortcuts this Mac uses itself (⌘Tab, ⌘Space) stay on this Mac."))
                         .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -193,7 +193,7 @@ private struct KeyboardGuideView: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.08)))
-            Text("Press esc three times to leave full screen. ⌃⌥ on their own only give the keyboard back to this Mac; click the screen to capture it again. Leaving full screen gives it back too. These choices are also in the View menu.")
+            Text(tr("Press esc three times to leave full screen. ⌃⌥ on their own only give the keyboard back to this Mac; click the screen to capture it again. Leaving full screen gives it back too. These choices are also in the View menu."))
                 .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()

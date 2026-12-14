@@ -16,7 +16,7 @@ enum SharePayload {
             let videos = urls.filter { UTType(filenameExtension: $0.pathExtension)?.conforms(to: .movie) == true }.count
             if images == urls.count { return "\(urls.count) photos" }
             if videos == urls.count { return "\(urls.count) videos" }
-            if images + videos == urls.count { return "\(urls.count) photos and videos" }
+            if images + videos == urls.count { return tr("{0} photos and videos", urls.count) }
             return tr("{0} files", urls.count)
         }
     }
@@ -81,7 +81,7 @@ enum SharePayload {
         if !d.connected { PeerManager.shared.connect(peerId: d.id) }
         let work = DispatchWorkItem { [weak self] in
             guard let self, case .connecting = self.phase else { return }
-            self.phase = .failed("Couldn't reach \(d.name). Check it is on and on the same Wi-Fi as this iPhone.")
+            self.phase = .failed(tr("Couldn't reach {0}. Check it is on and on the same Wi-Fi as this iPhone.", d.name))
         }
         timeout = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 12, execute: work)
@@ -101,13 +101,13 @@ enum SharePayload {
         timeout?.cancel()
         switch payload {
         case .text(let text):
-            guard peer.caps.contains("clip") else { phase = .failed("\(name) doesn't take text"); return }
+            guard peer.caps.contains("clip") else { phase = .failed(tr("{0} doesn't take text", name)); return }
             PeerManager.shared.send(to: peer.id, ["t": "clip", "kind": "text", "text": String(text.prefix(Proto.clipMaxBytes)), "ts": Proto.nowMs()])
             phase = .sending(name)
             // The message only has to leave this iPhone; give the socket a moment before the sheet closes.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.succeed() }
         case .files(let urls):
-            guard peer.caps.contains("xfer") else { phase = .failed("\(name) doesn't take files"); return }
+            guard peer.caps.contains("xfer") else { phase = .failed(tr("{0} doesn't take files", name)); return }
             phase = .sending(name)
             PeerManager.shared.sendFiles(urls, to: peer.id, cleanup: nil)
         }
@@ -115,7 +115,7 @@ enum SharePayload {
 
     private func succeed() {
         guard let target else { return }
-        if case .text = payload { phase = .done("Copied to \(target.name)'s clipboard") } else { phase = .done("Sent to \(target.name)") }
+        if case .text = payload { phase = .done(tr("Copied to {0}'s clipboard", target.name)) } else { phase = .done(tr("Sent to {0}", target.name)) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in self?.close() }
     }
 

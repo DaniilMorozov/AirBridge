@@ -88,7 +88,7 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
         queue.async { [self] in
             guard PeerBus.shared.peers().contains(where: { $0.id == peer }) else {
                 active = false
-                update { $0 = PhoneMirrorState(); $0.phase = .stopped("The phone isn't connected") }
+                update { $0 = PhoneMirrorState(); $0.phase = .stopped(tr("The phone isn't connected")) }
                 return
             }
             active = true
@@ -250,7 +250,7 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
                 self.active = false
                 PeerBus.shared.send(to: self.peer, ["t": "mirror_stop"])
                 self.watchdog?.cancel(); self.watchdog = nil
-                self.update { $0.phase = .stopped("The phone didn't answer") }
+                self.update { $0.phase = .stopped(tr("The phone didn't answer")) }
                 return
             }
             if self.state.phase == .streaming, self.lastFrameAt > 0, now - self.lastFrameAt > 6 {
@@ -268,7 +268,7 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
             active = false
             watchdog?.cancel(); watchdog = nil
             decoder?.invalidate(); decoder = nil
-            update { $0.phase = .stopped("The phone disconnected") }
+            update { $0.phase = .stopped(tr("The phone disconnected")) }
         }
     }
 }

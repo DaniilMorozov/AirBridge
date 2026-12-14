@@ -33,7 +33,7 @@ nonisolated final class TransferService: @unchecked Sendable {
         case "xfer_reject": outgoing[id]?.finish(.failed("Declined (\(msg.str("reason") ?? "user"))"))
         case "xfer_ack": outgoing[id]?.acked(msg.int64("received") ?? 0)
         case "xfer_complete":
-            outgoing[id]?.finish(msg.bool("ok") == false ? .failed("Receiver reported an error") : .done)
+            outgoing[id]?.finish(msg.bool("ok") == false ? .failed(tr("Receiver reported an error")) : .done)
         case "xfer_done": incoming[id]?.senderDone()
         case "xfer_cancel":
             let why = "Cancelled by peer (\(msg.str("reason") ?? "user"))"
@@ -170,7 +170,7 @@ nonisolated final class IncomingTransfer: @unchecked Sendable {
         let f = Int(c.file)
         let len = Int64(c.payload.count)
         guard f < files.count, c.offset <= UInt64(files[f].size), UInt64(files[f].size) - c.offset >= UInt64(len) else {
-            abort(notifyPeer: "error", message: "Invalid data from sender")
+            abort(notifyPeer: "error", message: tr("Invalid data from sender"))
             return
         }
         queuedBytes += len
@@ -185,7 +185,7 @@ nonisolated final class IncomingTransfer: @unchecked Sendable {
             let fileDone = completeFiles.contains(f)
             queue.async { [self] in
                 guard !ended else { return }
-                if !ok { abort(notifyPeer: "error", message: "Could not write to disk"); return }
+                if !ok { abort(notifyPeer: "error", message: tr("Could not write to disk")); return }
                 writtenBytes += len
                 if writtenBytes - lastAcked >= ackEvery || fileDone { sendAck() }
                 reportProgress(force: false)
@@ -208,7 +208,7 @@ nonisolated final class IncomingTransfer: @unchecked Sendable {
             let saved = (0..<files.count).compactMap { urls[$0] }
             queue.async { [self] in
                 guard !ended else { return }
-                guard allDone else { abort(notifyPeer: "error", message: "Transfer incomplete"); return }
+                guard allDone else { abort(notifyPeer: "error", message: tr("Transfer incomplete")); return }
                 if writtenBytes != lastAcked { sendAck() }
                 session?.send(["t": "xfer_complete", "id": Int(id), "ok": true,
                                "saved": saved.map { $0.lastPathComponent }])
@@ -368,7 +368,7 @@ nonisolated final class OutgoingTransfer: @unchecked Sendable {
     }
 
     func start() {
-        guard !files.isEmpty else { finish(.failed("Nothing to send"), notifyPeer: nil); return }
+        guard !files.isEmpty else { finish(.failed(tr("Nothing to send")), notifyPeer: nil); return }
         let list: [[String: Any]] = files.enumerated().map { i, f in
             var d: [String: Any] = ["i": i, "name": f.name, "size": f.size]
             if let mime = f.url.mimeType { d["mime"] = mime }
@@ -380,7 +380,7 @@ nonisolated final class OutgoingTransfer: @unchecked Sendable {
         report(.waiting)
         queue.asyncAfter(deadline: .now() + 60) { [weak self] in
             guard let self, !self.ended, self.window == 0 else { return }
-            self.finish(.failed("No answer from \(self.peerName)"), notifyPeer: "error")
+            self.finish(.failed(tr("No answer from {0}", self.peerName)), notifyPeer: "error")
         }
     }
 
@@ -447,7 +447,7 @@ nonisolated final class OutgoingTransfer: @unchecked Sendable {
                 readTime += readSecs
                 guard !ended else { return }
                 guard let data, data.count == len else {
-                    finish(.failed("Could not read \(url.lastPathComponent)"), notifyPeer: "error")
+                    finish(.failed(tr("Could not read {0}", url.lastPathComponent)), notifyPeer: "error")
                     return
                 }
                 var frame = Proto.chunkHeader(transfer: id, file: UInt32(fi), offset: UInt64(off))

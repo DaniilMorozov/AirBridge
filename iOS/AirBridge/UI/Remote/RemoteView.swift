@@ -123,7 +123,7 @@ struct RemoteView: View {
                         Picker(tr("Pointer speed"), selection: $speed) { Text(tr("Slow")).tag(1.4); Text(tr("Normal")).tag(2.2); Text(tr("Fast")).tag(3.2) }
                     }
                     Toggle(tr("Natural scrolling"), isOn: $natural)
-                    Toggle("Volume buttons control \(peer.name)", isOn: $volumeButtons)
+                    Toggle(tr("Volume buttons control {0}", peer.name), isOn: $volumeButtons)
                     if peer.isComputer {
                         Section {
                             Button { input.action("lock") } label: { Label(tr("Lock the screen"), systemImage: "lock") }
@@ -155,7 +155,7 @@ struct RemoteView: View {
                 if !typing, vertical != .compact {
                     VStack(spacing: 7) {
                         Text(peer.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.secondary)
-                        Text("Two fingers scroll and right-click. Tap, then hold to drag.\nThree fingers switch apps and desktops.")
+                        Text(tr("Two fingers scroll and right-click. Tap, then hold to drag.\nThree fingers switch apps and desktops."))
                             .font(.system(size: 12.5)).foregroundStyle(Ink.tertiary).multilineTextAlignment(.center)
                     }
                     .allowsHitTesting(false)
@@ -172,12 +172,12 @@ struct RemoteView: View {
             if let s = hub.screen {
                 ScreenSurface(session: s, input: input, naturalScroll: natural, canControl: peer.takesInput && s.control)
                 switch s.phase {
-                case .connecting: waiting("Opening \(peer.name)'s screen…", spinner: true)
-                case .waitingForConsent: waiting("Allow it on \(peer.name)", spinner: true)
+                case .connecting: waiting(tr("Opening {0}'s screen…", peer.name), spinner: true)
+                case .waitingForConsent: waiting(tr("Allow it on {0}", peer.name), spinner: true)
                 case .streaming:
-                    if !s.hasPicture { waiting("Opening \(peer.name)'s screen…", spinner: true) }
+                    if !s.hasPicture { waiting(tr("Opening {0}'s screen…", peer.name), spinner: true) }
                     else if peer.platform == "android", !s.control {
-                        VStack { Spacer(); ToastView(text: "View only. Turn on Universal Control in AirBridge on \(peer.name) to control it.").padding(.bottom, 14) }
+                        VStack { Spacer(); ToastView(text: tr("View only. Turn on Universal Control in AirBridge on {0} to control it.", peer.name)).padding(.bottom, 14) }
                     }
                 case .stopped(let why):
                     VStack(spacing: 16) {
@@ -361,7 +361,7 @@ private struct MediaPad: View {
             Spacer(minLength: 0)
             HStack(spacing: 26) {
                 round("backward.fill", tr("Previous"), 66) { input.action("media_prev") }
-                round("playpause.fill", "Play or pause", 100, filled: true) { input.action("media_play_pause") }
+                round("playpause.fill", tr("Play or pause"), 100, filled: true) { input.action("media_play_pause") }
                 round("forward.fill", tr("Next"), 66) { input.action("media_next") }
             }
             .padding(.bottom, 24)

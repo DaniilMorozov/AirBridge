@@ -96,7 +96,7 @@ struct NotifCard: View {
             Divider()
             Button { NotifCenter.block(notif) } label: { Label(tr("Don't Show This Again"), systemImage: "eye.slash") }
             Button(role: .destructive) { NotifCenter.mute(notif) } label: {
-                Label(tr("Mute {0}", notif.app.isEmpty ? "This App" : notif.app), systemImage: "bell.slash")
+                Label(tr("Mute {0}", notif.app.isEmpty ? tr("This App") : notif.app), systemImage: "bell.slash")
             }
         }
     }
@@ -176,8 +176,8 @@ struct CallCard: View {
                     }
                 }
                 HStack(spacing: 10) {
-                    if call.can.contains("decline") { Button("Decline") { NotifCenter.call(call, "decline") }.buttonStyle(PillButtonStyle(filled: false)) }
-                    if call.can.contains("answer") { Button("Answer") { NotifCenter.call(call, "answer") }.buttonStyle(PillButtonStyle()) }
+                    if call.can.contains("decline") { Button(tr("Decline")) { NotifCenter.call(call, "decline") }.buttonStyle(PillButtonStyle(filled: false)) }
+                    if call.can.contains("answer") { Button(tr("Answer")) { NotifCenter.call(call, "answer") }.buttonStyle(PillButtonStyle()) }
                     if call.can.contains("mute") {
                         Button(call.muted ? tr("Unmute") : tr("Mute")) { NotifCenter.call(call, call.muted ? "unmute" : "mute") }
                             .buttonStyle(PillButtonStyle(filled: false))

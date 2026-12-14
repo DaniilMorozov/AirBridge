@@ -298,7 +298,7 @@ namespace AirBridge.Phone
             if (c.State != PhoneCallState.Ringing)
             {
                 m.Items.Add(new Separator());
-                Item("End Call", c.Can.Contains("end"), () => PhoneNotifHub.CallAction(_call, "end"));
+                Item(Words.T("End Call"), c.Can.Contains("end"), () => PhoneNotifHub.CallAction(_call, "end"));
             }
             m.IsOpen = true;
         }
