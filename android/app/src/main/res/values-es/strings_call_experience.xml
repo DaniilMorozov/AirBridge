@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ce_calls_dialog_body">Para mostrar las llamadas y responderlas o terminarlas, AirBridge necesita el permiso de Teléfono.\n\nContactos: tu computadora muestra el nombre y la foto de quien llama, como tu teléfono. Opcional.\n\nDispositivos cercanos: tu computadora suena solo cuando estás frente a ella o tu teléfono está cerca, y si no, se queda en silencio. Opcional.\n\nRegistro de llamadas: permite que AirBridge vea el número de la llamada que está sonando, para que tu computadora muestre enseguida quién llama. Nunca se lee tu historial de llamadas. Opcional.\n\nLos datos de la llamada se envían solo a tus propios dispositivos vinculados, cifrados.</string>
+    <string name="ce_number_title">Muestra quién llama desde el primer timbre</string>
+    <string name="ce_number_sub">Tu teléfono solo le da a AirBridge el número de una llamada con el permiso de Registro de llamadas. Se usa únicamente para la llamada que está sonando o que haces; nunca se lee tu historial de llamadas.</string>
+</resources>

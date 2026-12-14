@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ch_live">Transferencias en curso</string>
+    <string name="xn_file_of">Archivo %1$d de %2$d</string>
+    <string name="xn_sec_left">Quedan %1$d s</string>
+    <string name="xn_min_left">Quedan %1$d min</string>
+</resources>

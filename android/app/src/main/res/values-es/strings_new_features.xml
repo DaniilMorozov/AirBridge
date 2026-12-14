@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="drag_items">
+        <item quantity="one">%d elemento</item>
+        <item quantity="many">%d elementos</item>
+        <item quantity="other">%d elementos</item>
+    </plurals>
+    <string name="drag_and_more">%1$s y más</string>
+    <string name="drag_receiving_one">Recibiendo %1$s de %2$s</string>
+    <plurals name="drag_receiving_many">
+        <item quantity="one">Recibiendo %1$d elemento de %2$s</item>
+        <item quantity="many">Recibiendo %1$d elementos de %2$s</item>
+        <item quantity="other">Recibiendo %1$d elementos de %2$s</item>
+    </plurals>
+    <string name="pm_channel_request">Solicitudes para compartir pantalla</string>
+    <string name="pm_channel_ongoing">Pantalla compartida</string>
+    <string name="pm_request_title">%1$s quiere mostrar la pantalla de este teléfono</string>
+    <string name="pm_request_text">Toca para permitirlo</string>
+    <string name="pm_request_decline">Ahora no</string>
+    <string name="pm_ongoing_title">Mostrando tu pantalla en %1$s</string>
+    <string name="pm_ongoing_text">Ahí se ve todo lo que hay en tu pantalla</string>
+    <string name="pm_stop">Detener</string>
+    <string name="pm_sink_allow">Toca Permitir en %1$s</string>
+    <string name="pm_sink_denied">%1$s no permitió compartir la pantalla</string>
+    <string name="pm_sink_stopped">%1$s dejó de compartir su pantalla</string>
+    <string name="lk_fallback">%1$s. Enviando por la conexión actual.</string>
+    <string name="pm_ask_title">¿Mostrar la pantalla de este teléfono en %1$s?</string>
+    <string name="pm_ask_allow">Permitir</string>
+    <string name="mt_section">Duplicación de pantalla</string>
+    <string name="mt_title">Duplicar sin preguntar</string>
+    <string name="mt_sub_on">Tus computadoras muestran la pantalla de este teléfono enseguida, sin la pregunta de Android. La notificación sigue apareciendo mientras dura.</string>
+    <string name="mt_sub_off">Android pregunta cada vez que se comparte la pantalla. Activa esto para que no lo haga con tus computadoras.</string>
+    <string name="mt_needs_computer">Para activarlo necesitas una vez tu Mac, o una PC con adb: conéctala e inténtalo de nuevo. O ejecuta esto desde cualquier computadora con adb:</string>
+    <string name="mt_asking">Preguntando a %1$s…</string>
+    <string name="mt_setup">Termina de configurar la duplicación Pro en %1$s. Justo después, la duplicación queda autorizada.</string>
+    <string name="mt_failed">No se pudo activar.</string>
+    <string name="mt_retry">Reintentar</string>
+</resources>
