@@ -97,11 +97,11 @@ import LocalAuthentication
     static func text(_ o: Outcome, phone: String) -> String? {
         switch o {
         case .opened, .cancelled: return nil
-        case .notAllowed: return "Turn on Unlock with Touch ID in AirBridge on \(phone)."
+        case .notAllowed: return tr("Turn on Unlock with Touch ID in AirBridge on {0}.", phone)
         case .needsEnroll: return "Set up \(phone)'s lock in AirBridge first, under Settings › Unlock with a computer."
         case .rejected: return "\(phone) didn't accept the lock. If you changed your pattern or PIN, re-enrol it in AirBridge on \(phone)."
         case .touchIDFailed(let why): return why
-        case .failed(let r): return "\(phone) didn't open: \(r). Try again."
+        case .failed(let r): return tr("{0} didn't open: {1}. Try again.", phone, r)
         }
     }
 
@@ -162,7 +162,7 @@ import LocalAuthentication
         if let p = phones[peerId], !p.allowed { done(.notAllowed); return }
         busy.insert(peerId)
         let ctx = LAContext()
-        ctx.localizedCancelTitle = "Cancel"
+        ctx.localizedCancelTitle = tr("Cancel")
         ctx.localizedFallbackTitle = ""   // no "Enter Password" fallback button - fingerprint or nothing
         ctx.evaluatePolicy(Self.policy, localizedReason: "unlock \(phoneName)") { ok, err in
             Task { @MainActor in
@@ -190,7 +190,7 @@ import LocalAuthentication
 
     /// Turn a Touch ID failure into a message the user can act on - the wet-finger case especially.
     private nonisolated static func touchIDOutcome(_ err: Error?) -> Outcome {
-        guard let code = (err as? LAError)?.code else { return .touchIDFailed("Touch ID failed. Try again.") }
+        guard let code = (err as? LAError)?.code else { return .touchIDFailed(tr("Touch ID failed. Try again.")) }
         switch code {
         case .userCancel, .appCancel, .systemCancel: return .cancelled
         case .authenticationFailed:
@@ -198,11 +198,11 @@ import LocalAuthentication
         case .biometryLockout:
             return .touchIDFailed("Too many Touch ID tries. Unlock this Mac with your password once, then try again.")
         case .biometryNotEnrolled, .biometryNotAvailable, .passcodeNotSet:
-            return .touchIDFailed("Set up Touch ID on this Mac to use this.")
+            return .touchIDFailed(tr("Set up Touch ID on this Mac to use this."))
         case .userFallback:
             return .cancelled
         default:
-            return .touchIDFailed("Touch ID failed. Try again.")
+            return .touchIDFailed(tr("Touch ID failed. Try again."))
         }
     }
 

@@ -407,6 +407,12 @@ any {"t":"xfer_cancel","id":7,"dir":"out","reason":"user|error|disconnect"}
 - Paired devices **auto-accept** by default. (A future "ask first" setting may `xfer_reject` with `user`.)
 - `xfer_ack.received` is the cumulative number of payload bytes received across all files of the transfer.
   The receiver sends it at least every **1 MiB** and after the last byte of each file.
+- **Files give way.** `xfer_offer.ack` (optional, bytes) asks for an ack at least that often; a receiver that does so answers with
+  the step it uses in `xfer_accept.ack` (64 KiB to 1 MiB; without it: every MiB). Everything between two devices shares one
+  connection, so a pointer move waits behind the file data sent before it. A sender therefore keeps less than `window` on the
+  way: about 150 ms' worth normally, and while a pointer or keyboard is in use between any two devices it takes part in (the
+  last 1.5 s) only what the shortest measured round trip needs plus 8 ms, in 64 KiB chunks. Measured: 608 ms of extra delay for
+  a pointer move became 20 ms.
 - `window` (bytes) is chosen by the receiver (default 8 MiB). The sender must never have more than `window`
   unacknowledged bytes in flight: `sentBytes - lastAckedReceived <= window`. This replaces all sleeps.
 - `xfer_done` is sent after the last chunk; `xfer_complete` is sent once every file has been fully written
@@ -649,13 +655,17 @@ them from itself; the target accepts them only from that computer and only while
 answered with `kb_here` off). They never take or renew the lease. Using that computer's own mouse gives its keyboard back; when
 the holder's pointer moves again after 1.5 s of rest the target sends `on` once more. Esc three times ends it as well.
 
-**What a target does with competing input** - a target holds at most one **control lease**:
+**Together.** Every paired device may point, click and type on a target at the same time: a phone's trackpad with a PC's keyboard, a
+PC's mouse with the phone's keys. Held keys and buttons count together (Ctrl on one and a click on the other is a Ctrl-click) and
+are released per device. The **control lease** only says whose pointer came in through an edge and can go out by one; a target
+holds at most one:
 
 | Event | Effect |
 |-------|--------|
-| `ctl_enter` from peer A | A takes the lease immediately (a person physically pushing a cursor always wins). If B held it via `ctl_enter`, B receives `ctl_leave` (entry edge + current `rel`); if B held an implicit (trackpad/mirror) lease, B receives `ctl_busy {holder: A}`. Either way the target releases B's held keys/buttons. |
-| `ptr_*`/`key`/`action` from peer A while nobody holds a lease | A takes an **implicit** lease (trackpad/mirror use). It expires after **1500 ms** without input from A. |
-| Input from peer B while A holds the lease | Dropped. B receives `{"t":"ctl_busy","holder":"<A's name>"}` at most once per 2 s and shows "Being controlled by A". Exception: `ctl_enter` from B pre-empts as above. |
+| `ctl_enter` from peer A | A takes the lease immediately (a person physically pushing a cursor always wins). If B held it via `ctl_enter`, B receives `ctl_leave` (entry edge + current `rel`); the target releases what B held. If B held an implicit (trackpad/mirror) lease, nothing is sent and B goes on alongside. |
+| `ptr_*`/`key`/`action` from peer A while nobody holds a lease | A takes an **implicit** lease (trackpad/mirror use). It expires after **1500 ms** without input from anyone (60 s while A holds a key). |
+| Input from peer B while A holds the lease | Applied; the lease stays with A. The first time B moves the pointer of an explicit holder, A receives `{"t":"ctl_ack","shared":true}`: its own reckoning of where the pointer is no longer holds, so only the target says when it leaves. |
+| Input from a peer this device is driving itself | Dropped (no loops). It receives `{"t":"ctl_busy","holder":"<this device>"}` at most once per 2 s. |
 | `ctl_leave` from the holder, holder disconnects, or implicit lease expires | Lease released; held keys/buttons released. |
 
 **Passing on** (cap `ctl_pass`, both the controller and the target). A controlled device is not a dead end: its pointer
@@ -676,6 +686,19 @@ C→T {"t":"ctl_enter","edge":"right","rel":0.4,"again":true}           the devi
 
 - `rel` with `to` is along the part of the edge that device has in the target's arrangement. With `home` it is sent only for the
   edge the pointer came in by.
+- `across` (with `home`, for any other edge): the same along that edge. The controller then shows its cursor on the side of its own
+  screen where it has the target, not where the cursor once went out, so devices can stand in a ring: computer 1, computer 2,
+  phone, and on into computer 1 from its other side.
+
+**A phone's sides** (cap `ctl_map`, phones). A phone has no arrangement to set up; each computer tells it where it sits:
+
+```json
+{"t":"ctl_map","edge":"right","start":0.0,"end":1.0}   // I'm past your right edge; start..end = the part of my edge you have
+{"t":"ctl_map"}                                          // nowhere (not placed, or crossing there is off)
+```
+
+It is sent when a session becomes ready and after every change of the arrangement. With it the phone passes pointers on by the
+three rules above; several computers on one of its edges share it in equal parts.
 - On `to` the controller enters that device itself, over its own session with it, on the opposite edge, with `from` = the device
   it left. Its own cursor stays hidden throughout. If it has no session with that device it goes back in with `again`.
 - A plain `ctl_leave` (a phone, an older app) from a device the pointer was passed on to means: back to the one before it.
@@ -1430,7 +1453,7 @@ S→K {"t":"unlock_result","id":"3f1c…","ok":true}
   that is up), `rejected` (the credential was entered but the lock refused it — e.g. the user changed it), `replay_failed`,
   `service_off` (the accessibility service is off), `already_open`, `failed`. On `ok` the lock is open.
 - The computer side only offers Touch ID when the phone is locked and set up, offers it the moment the cursor crosses onto
-  a locked device (no menu), and backs off after a failed read so it can never push the computer's own Touch ID — which
+  a locked device (no menu), its own cursor or one passing on through it (§8.6), and backs off after a failed read so it can never push the computer's own Touch ID — which
   macOS shares across the whole system — into a lockout. A wet-finger or lockout is reported to the user in words.
 
 

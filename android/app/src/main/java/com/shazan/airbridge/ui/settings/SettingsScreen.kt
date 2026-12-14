@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -71,8 +72,8 @@ import kotlinx.coroutines.launch
 // ---- Settings ----
 
 @Composable
-internal fun SettingsScreen(onBack: () -> Unit, onOpenLinkDebug: () -> Unit, onOpenSetup: () -> Unit, onOpenGuide: () -> Unit) {
-    BackHandler(onBack = onBack)
+internal fun SettingsScreen(tab: Boolean, onBack: () -> Unit, onOpenLinkDebug: () -> Unit, onOpenSetup: () -> Unit, onOpenGuide: () -> Unit) {
+    BackHandler(enabled = com.shazan.airbridge.ui.theme.LocalPageShown.current, onBack = onBack)
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("AirBridgePrefs", Context.MODE_PRIVATE) }
     val resumeTick = rememberResumeTick()
@@ -148,8 +149,8 @@ internal fun SettingsScreen(onBack: () -> Unit, onOpenLinkDebug: () -> Unit, onO
     }
 
     // Long-press the title: hidden Wi-Fi Direct test screen (device tests S-W2/S-W3/S-W4).
-    AbScaffold(title = stringResource(R.string.settings), onBack = onBack, onTitleLongPress = onOpenLinkDebug) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    AbScaffold(title = stringResource(R.string.settings), onBack = if (tab) null else onBack, onTitleLongPress = onOpenLinkDebug) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = com.shazan.airbridge.ui.theme.LocalBarRoom.current)) {
             Spacer(Modifier.height(Dimens.sm))
             SetupEntryCard(onOpenSetup)
 
@@ -170,6 +171,10 @@ internal fun SettingsScreen(onBack: () -> Unit, onOpenLinkDebug: () -> Unit, onO
                 RowDivider()
                 InfoRow(title = stringResource(R.string.airweb), subtitle = stringResource(R.string.airweb_settings_sub), trailing = {
                     TextButton(onClick = { ctx.startActivity(AirWebActivity.intent(ctx, emptyList())) }, modifier = Modifier.height(Dimens.touch)) { Text(stringResource(R.string.open)) }
+                })
+                RowDivider()
+                InfoRow(title = stringResource(R.string.cg_settings), subtitle = stringResource(R.string.cg_settings_sub), trailing = {
+                    TextButton(onClick = { ctx.startActivity(android.content.Intent(ctx, com.shazan.airbridge.control.target.ControlGuideActivity::class.java)) }, modifier = Modifier.height(Dimens.touch)) { Text(stringResource(R.string.open)) }
                 })
                 RowDivider()
                 InfoRow(
@@ -266,6 +271,7 @@ internal fun SettingsScreen(onBack: () -> Unit, onOpenLinkDebug: () -> Unit, onO
             AbCard {
                 InfoRow(title = stringResource(R.string.about_version, BuildConfig.VERSION_NAME), subtitle = stringResource(R.string.about_sub),
                     modifier = Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenLinkDebug() }) })
+                com.shazan.airbridge.update.UpdateSwitch()
             }
             Spacer(Modifier.height(Dimens.xl))
         }

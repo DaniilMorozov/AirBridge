@@ -194,7 +194,7 @@ namespace AirBridge.Phone
         }
 
         public static string Title(string? name, string? number) =>
-            !string.IsNullOrWhiteSpace(name) ? name!.Trim() : !string.IsNullOrWhiteSpace(number) ? number!.Trim() : "Unknown Caller";
+            !string.IsNullOrWhiteSpace(name) ? name!.Trim() : !string.IsNullOrWhiteSpace(number) ? number!.Trim() : Words.T("Unknown Caller");
 
         public static string Subtitle(string? label, string phoneName) =>
             string.IsNullOrWhiteSpace(label) ? phoneName : $"{label!.Trim()} · {phoneName}";

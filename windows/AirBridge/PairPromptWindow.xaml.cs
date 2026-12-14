@@ -25,10 +25,10 @@ namespace AirBridge
             Background = (System.Windows.Media.Brush)Application.Current.FindResource("AB.Charcoal"); // plain on purpose: this one must show everywhere
             _approval = approval;
             string who = $"{approval.PeerName} ({PairApproval.PlatLabel(approval.Plat)})";
-            Title = $"{who} wants to pair";
-            WhoText.Text = $"{who} wants to pair with this PC";
+            Title = Words.T("{0} wants to pair", who);
+            WhoText.Text = Words.T("{0} wants to pair with this PC", who);
             DigitsText.Text = $"{approval.Digits[..3]} {approval.Digits[3..]}";
-            HintText.Text = $"Accept only if {approval.PeerName} shows the same code. Nothing needs to be typed.";
+            HintText.Text = Words.T("Accept only if {0} shows the same code. Nothing needs to be typed.", approval.PeerName);
             UpdateExpiry();
             _timer.Tick += (_, _) => UpdateExpiry();
             _timer.Start();
@@ -44,8 +44,8 @@ namespace AirBridge
         private void UpdateExpiry()
         {
             var left = _approval.ExpiresUtc - DateTime.UtcNow;
-            if (left <= TimeSpan.Zero) { ExpiryText.Text = "Expired"; AcceptButton.IsEnabled = false; return; }
-            ExpiryText.Text = $"Expires in {(int)left.TotalMinutes}:{left.Seconds:D2}";
+            if (left <= TimeSpan.Zero) { ExpiryText.Text = Words.T("Expired"); AcceptButton.IsEnabled = false; return; }
+            ExpiryText.Text = Words.T("Expires in {0}:{1}", (int)left.TotalMinutes, $"{left.Seconds:D2}");
         }
 
         private void Accept_Click(object sender, RoutedEventArgs e)
@@ -53,7 +53,7 @@ namespace AirBridge
             _decided = true;
             _approval.Decide(true);
             AcceptButton.IsEnabled = RejectButton.IsEnabled = false;
-            HintText.Text = $"Accepted. Waiting for {_approval.PeerName} to confirm…";
+            HintText.Text = Words.T("Accepted. Waiting for {0} to confirm…", _approval.PeerName);
             // The window closes when the request ends (paired or failed).
         }
 

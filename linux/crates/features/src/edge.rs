@@ -1,6 +1,6 @@
 //! Controlling another device through a screen edge (protocol.md §8.1, §8.2 capture intent, §8.6), this computer as
 //! `ctl_source`: which device sits on which edge, when a push against an edge means "go over there", the hand-off
-//! (`ctl_enter`, `ctl_ack` within 600 ms), forwarding the mouse and keyboard, and every way back (moving back through
+//! (`ctl_enter`, `ctl_ack` within 1.5 s), forwarding the mouse and keyboard, and every way back (moving back through
 //! the edge, the target's `ctl_leave`, the recall keys, the device going away). Pure: the app feeds in the pointer, keys
 //! and messages with the clock and carries out the [`Out`]s (grab, send, release).
 
@@ -288,6 +288,8 @@ pub enum Out {
     Status(Option<String>),
     /// Tell the user something went wrong.
     Notice(String),
+    /// §8.6 "Any keyboard": take only the keyboard (it types on `to`), or give it back.
+    Keyboard { to: Option<String> },
     /// §8.8: show the invisible drop strip on the device's part of `edge` (pixels along it) while a drag is held near
     /// it, so dragged files can be carried; `None` hides it.
     Strip(Option<(Edge, f64, f64)>),
@@ -312,11 +314,12 @@ pub struct CarryFile {
 }
 
 /// §8.1 timings.
-pub const ACK_MS: u64 = 600;
+pub const ACK_MS: u64 = 1500;
 pub const REFUSED_MS: u64 = 5000;
 pub const RETURN_MS: u64 = 700;
-/// How far back through the entry edge the cursor goes before it comes home (pixels).
-pub const RETURN_SLACK: f64 = 40.0;
+/// How far back through the entry edge the cursor goes before it comes home even if the target says nothing (pixels). It
+/// normally does, much sooner.
+pub const RETURN_SLACK: f64 = 200.0;
 /// Moves are sent at most this often (about 120 a second, §8.2).
 pub const MOVE_MS: u64 = 8;
 
@@ -332,7 +335,27 @@ struct Session {
     lateral: f64,
     /// Carrying dragged files (§8.8): the carry's id.
     carrying: Option<u64>,
+    /// The edge of the device before this one that the pointer left by: `edge` at first, another after it went on (§8.6).
+    out: Edge,
+    /// Where along that edge it went on.
+    rel: f64,
+    /// The device it came from, and the edge of this one that leads back to it. None = straight from this computer.
+    back: Option<(String, Edge)>,
+    /// Another device moves the target's pointer too: `depth` no longer holds.
+    shared: bool,
 }
+
+/// This computer's keyboard types on `to`, where `holder`'s pointer went through here (§8.6 "Any keyboard").
+struct Lend {
+    to: String,
+    holder: String,
+    /// How far this computer's own mouse moved lately: a hand on it brings the keyboard back.
+    moved: f64,
+    moved_at: u64,
+}
+
+/// This much of this computer's own mouse gives its keyboard back; less is a brush of the palm.
+const LEND_PX: f64 = 60.0;
 
 pub struct Controller {
     pub layout: Layout,
@@ -362,6 +385,7 @@ pub struct Controller {
     armed: Vec<CarryFile>,
     strip: Option<Edge>,
     next_carry: u64,
+    lend: Option<Lend>,
     /// The latest time any call brought (for the edge's quiet time after coming home).
     clock: u64,
 }
@@ -387,6 +411,7 @@ impl Controller {
             last_move: 0,
             escapes: vec![],
             clock: 0,
+            lend: None,
             glow: None,
             drag_peers: Default::default(),
             armed: vec![],
@@ -448,12 +473,40 @@ impl Controller {
     pub fn peer_gone(&mut self, id: &str) -> Vec<Out> {
         self.online.remove(id);
         self.drag_peers.remove(id);
+        if self.lend.as_ref().is_some_and(|l| l.to == id || l.holder == id) {
+            return self.end_lend();
+        }
         if self.capturing() == Some(id) {
             let s = self.session.as_ref().unwrap();
-            let at = edge_point(self.screen, s.edge, s.anchor_along() + s.lateral, s.span);
+            let at = edge_point(self.screen, s.edge, s.home_along(), s.span);
             return self.end(at, false);
         }
         vec![]
+    }
+
+    /// The pointer goes on from the device it is on to another one without coming home first (§8.6 "Passing on"). This
+    /// computer's cursor stays hidden; coming home later shows it at the edge it first went out by.
+    fn hop(&mut self, to: &str, out_by: Edge, rel: f64, again: bool, now: u64) -> Vec<Out> {
+        let Some(s) = self.session.as_mut() else { return vec![] };
+        let (name, plat) = self.online.get(to).cloned().unwrap_or_default();
+        let from = std::mem::replace(&mut s.peer, to.into());
+        s.name = name.clone();
+        (s.started, s.acked, s.depth, s.lateral, s.out, s.shared) = (now, false, 0.0, 0.0, out_by, false);
+        s.rel = (rel.clamp(0.0, 1.0) * 10000.0).round() / 10000.0;
+        let mut enter = json!({"t":"ctl_enter","edge":out_by.opposite().wire(),"rel":s.rel});
+        if again {
+            enter["again"] = json!(true);
+        } else {
+            enter["from"] = json!(from);
+            s.back = Some((from, out_by.opposite()));
+        }
+        // Whatever is held belongs to the device it left (that one let go of it already).
+        self.chords = KeyChords::for_target(&plat, self.home_shortcuts);
+        self.down.clear();
+        self.buttons.clear();
+        self.pending = (0.0, 0.0);
+        self.escapes.clear();
+        vec![Out::Send { peer: to.into(), msg: enter }, Out::Status(Some(name))]
     }
 
     pub fn is_online(&self, id: &str) -> bool {
@@ -463,9 +516,12 @@ impl Controller {
     /// This computer is being controlled (§8.6: no chaining): stops a capture and doesn't start one.
     pub fn set_controlled(&mut self, yes: bool) -> Vec<Out> {
         self.controlled = yes;
+        if yes && self.lend.is_some() {
+            return self.end_lend();
+        }
         match self.session.as_ref() {
             Some(s) if yes => {
-                let at = edge_point(self.screen, s.edge, s.anchor_along() + s.lateral, s.span);
+                let at = edge_point(self.screen, s.edge, s.home_along(), s.span);
                 self.end(at, true)
             }
             _ => vec![],
@@ -496,6 +552,11 @@ impl Controller {
     /// `button` = a button is held (a drag never crosses).
     pub fn motion(&mut self, x: f64, y: f64, dx: f64, dy: f64, button: bool, now: u64) -> Vec<Out> {
         self.clock = self.clock.max(now);
+        if let Some(l) = self.lend.as_mut() {
+            l.moved = if now.saturating_sub(l.moved_at) > 700 { 0.0 } else { l.moved + dx.abs() + dy.abs() };
+            l.moved_at = now;
+            return if l.moved > LEND_PX { self.end_lend() } else { vec![] };
+        }
         if self.session.is_some() || self.controlled {
             self.push = EdgePush::default();
             return self.glow_off();
@@ -561,7 +622,7 @@ impl Controller {
             self.next_carry += 1;
             self.next_carry
         });
-        self.session = Some(Session { peer: peer.clone(), name: name.clone(), edge, span, anchor: (x, y), started: now, acked: false, depth: 0.0, lateral: 0.0, carrying });
+        self.session = Some(Session { peer: peer.clone(), name: name.clone(), edge, span, anchor: (x, y), started: now, acked: false, depth: 0.0, lateral: 0.0, carrying, out: edge, rel, back: None, shared: false });
         self.chords = KeyChords::for_target(&plat, self.home_shortcuts);
         self.down.clear();
         self.buttons.clear();
@@ -605,10 +666,11 @@ impl Controller {
         let Some(s) = self.session.as_mut() else { return vec![] };
         self.pending.0 += dx;
         self.pending.1 += dy;
-        s.depth = (s.depth + s.edge.outward(dx, dy)).min(4000.0);
-        s.lateral += if s.edge.vertical() { dy } else { dx };
-        if s.depth <= -RETURN_SLACK && self.buttons.is_empty() {
-            let at = edge_point(self.screen, s.edge, s.anchor_along() + s.lateral, s.span);
+        s.depth = (s.depth + s.out.outward(dx, dy)).min(4000.0);
+        s.lateral += if s.out.vertical() { dy } else { dx };
+        // After going on, only the devices themselves know where the pointer is: they say when it leaves.
+        if s.depth <= -RETURN_SLACK && s.back.is_none() && !s.shared && self.buttons.is_empty() {
+            let at = edge_point(self.screen, s.edge, s.home_along(), s.span);
             let mut out = self.flush();
             out.extend(self.end(at, true));
             return out;
@@ -659,9 +721,13 @@ impl Controller {
     /// A key while controlling (Linux key code). Ctrl+Alt+Super+Esc, or Esc three times quickly, comes home.
     pub fn key(&mut self, code: u16, down: bool, now: u64) -> Vec<Out> {
         self.clock = self.clock.max(now);
-        let Some(s) = self.session.as_ref() else { return vec![] };
+        let (peer, holder) = match (&self.session, &self.lend) {
+            (Some(s), _) => (s.peer.clone(), None),
+            (None, Some(l)) => (l.to.clone(), Some(l.holder.clone())),
+            _ => return vec![],
+        };
         let Some(hid) = keys::evdev_to_hid(code) else { return vec![] };
-        let (peer, android) = (s.peer.clone(), self.online.get(&s.peer).is_some_and(|(_, p)| p == "android"));
+        let android = self.online.get(&peer).is_some_and(|(_, p)| p == "android");
         let repeat = down && self.down.contains(&hid);
         if down && !repeat {
             self.down.push(hid);
@@ -673,7 +739,7 @@ impl Controller {
             self.escapes.retain(|t| now.saturating_sub(*t) < 800);
             self.escapes.push(now);
             if chord || self.escapes.len() >= 3 {
-                return self.recall();
+                return if holder.is_some() { self.end_lend() } else { self.recall() };
             }
         }
         let pairs = match self.chords.as_mut() {
@@ -698,15 +764,58 @@ impl Controller {
                         m["text"] = json!(t);
                     }
                 }
+                if let Some(h) = &holder {
+                    m["for"] = json!(h);
+                }
                 Out::Send { peer: peer.clone(), msg: m }
             })
             .collect()
     }
 
+    /// §8.6: a device says that the pointer of `holder`, which went through here, is on it now (or left again).
+    pub fn keyboard_here(&mut self, from: &str, on: bool, holder: &str) -> Vec<Out> {
+        if !on || holder.is_empty() {
+            return if self.lend.as_ref().is_some_and(|l| l.to == from) { self.end_lend() } else { vec![] };
+        }
+        let same = self.lend.as_ref().is_some_and(|l| l.to == from && l.holder == holder);
+        let Some((name, plat)) = self.online.get(from).cloned() else { return vec![] };
+        if same || self.session.is_some() || self.controlled {
+            return vec![];
+        }
+        let mut out = self.end_lend();
+        self.lend = Some(Lend { to: from.into(), holder: holder.into(), moved: 0.0, moved_at: self.clock });
+        self.chords = KeyChords::for_target(&plat, self.home_shortcuts);
+        self.down.clear();
+        self.escapes.clear();
+        out.push(Out::Keyboard { to: Some(name) });
+        out
+    }
+
+    /// The keyboard is this computer's again; what it held there is let go.
+    pub fn end_lend(&mut self) -> Vec<Out> {
+        let Some(l) = self.lend.take() else { return vec![] };
+        let mut out: Vec<Out> = match self.chords.as_mut() {
+            Some(c) => c.release_all().into_iter().map(|(h, _)| h).collect(),
+            None => std::mem::take(&mut self.down),
+        }
+        .into_iter()
+        .map(|h| Out::Send { peer: l.to.clone(), msg: json!({"t":"key","hid":h,"down":false,"mods":0,"for":l.holder}) })
+        .collect();
+        self.down.clear();
+        self.chords = None;
+        out.push(Out::Keyboard { to: None });
+        out
+    }
+
+    /// This computer's own mouse was clicked.
+    pub fn clicked(&mut self) -> Vec<Out> {
+        self.end_lend()
+    }
+
     /// Come home now (the recall keys).
     pub fn recall(&mut self) -> Vec<Out> {
         let Some(s) = self.session.as_ref() else { return vec![] };
-        let at = edge_point(self.screen, s.edge, s.anchor_along() + s.lateral, s.span);
+        let at = edge_point(self.screen, s.edge, s.home_along(), s.span);
         self.end(at, true)
     }
 
@@ -714,16 +823,53 @@ impl Controller {
         self.clock = self.clock.max(now);
         let Some(s) = self.session.as_mut().filter(|s| s.peer == peer) else { return vec![] };
         match m.t() {
+            Some("ctl_ack") if m.b("shared").unwrap_or(false) => {
+                s.shared = true;
+                vec![]
+            }
             Some("ctl_ack") if !s.acked => {
                 s.acked = true;
                 vec![Out::Hide]
             }
             Some("ctl_leave") => {
-                let (edge, span) = (s.edge, s.span);
                 let reason = m.s("reason").map(str::to_string);
+                let home = m.b("home").unwrap_or(false);
+                let by = m.s("edge").and_then(Edge::parse);
+                if reason.is_none() && s.carrying.is_none() {
+                    let rel = m.get("rel").and_then(|v| v.as_f64());
+                    if let (Some(to), Some(by)) = (m.s("to"), by) {
+                        // §8.6 "Passing on": out through another edge, on to the device there.
+                        let to = to.to_string();
+                        let refused = self.refused.get(&to).is_some_and(|t| now.saturating_sub(*t) < REFUSED_MS);
+                        if self.online.contains_key(&to) && !refused {
+                            return self.hop(&to, by, rel.unwrap_or(0.5), false, now);
+                        }
+                        let mut out = self.hop(peer, by.opposite(), rel.unwrap_or(0.5), true, now);
+                        out.push(Out::Notice("The device on that side isn't connected to this computer".into()));
+                        return out;
+                    }
+                    // A phone or an older app only says "gone": back to the device before it.
+                    if let Some((to, by)) = s.back.clone().filter(|(to, _)| !home && self.online.contains_key(to)) {
+                        let rel = rel.unwrap_or(s.rel);
+                        return self.hop(&to, by, rel, false, now);
+                    }
+                }
+                // Round the ring: it left that device by another edge than it came in by, so it arrives on the side of this
+                // screen where that device sits, not where it once went out (from there one more push would lead round again).
+                if let (true, Some(by), Some(across)) = (home, by, m.get("across").and_then(|v| v.as_f64())) {
+                    if let Some(p) = self.layout.map.get(peer).filter(|p| p.edge == Some(by.opposite())).cloned() {
+                        let side = by.opposite();
+                        let span = self.span(side, &p);
+                        let at = edge_point(self.screen, side, span.0 + across.clamp(0.0, 1.0) * (span.1 - span.0), span);
+                        let out = self.end(at, false);
+                        self.returned = Some((side, self.clock));
+                        return out;
+                    }
+                }
+                let (edge, span) = (s.edge, s.span);
                 let along = match m.get("rel").and_then(|v| v.as_f64()) {
                     Some(rel) => span.0 + rel.clamp(0.0, 1.0) * (span.1 - span.0),
-                    None => s.anchor_along() + s.lateral,
+                    None => s.home_along(),
                 };
                 let name = s.name.clone();
                 let at = edge_point(self.screen, edge, along, span);
@@ -737,7 +883,7 @@ impl Controller {
             Some("ctl_busy") => {
                 let holder = m.s("holder").unwrap_or("another device").to_string();
                 let name = s.name.clone();
-                let at = edge_point(self.screen, s.edge, s.anchor_along() + s.lateral, s.span);
+                let at = edge_point(self.screen, s.edge, s.home_along(), s.span);
                 let mut out = self.end(at, false);
                 out.push(Out::Notice(format!("{name} is being controlled by {holder}")));
                 out
@@ -804,6 +950,11 @@ fn edge_point(screen: (f64, f64), edge: Edge, along: f64, span: (f64, f64)) -> (
 }
 
 impl Session {
+    /// Where along its edge the cursor comes home: the sideways way on this device counts, not on the ones after it.
+    fn home_along(&self) -> f64 {
+        self.anchor_along() + if self.back.is_none() { self.lateral } else { 0.0 }
+    }
+
     fn anchor_along(&self) -> f64 {
         if self.edge.vertical() {
             self.anchor.1
@@ -905,7 +1056,7 @@ mod tests {
         assert!(c.moved(5.0, 0.0, 1201).is_empty(), "coalesced");
         assert_eq!(sent(&c.tick(1210)), vec!["ptr_move"]);
         // Back left past the entry edge: home, with a leave.
-        let out = c.moved(-60.0, 0.0, 1300);
+        let out = c.moved(-220.0, 0.0, 1300);
         assert!(sent(&out).contains(&"ctl_leave".to_string()));
         assert!(out.iter().any(|o| matches!(o, Out::Release { x, y } if *x == 991.0 && (*y - 403.0).abs() < 0.01)));
         assert_eq!(c.capturing(), None);
@@ -917,11 +1068,12 @@ mod tests {
     #[test]
     fn no_ack_gives_the_cursor_back_and_waits() {
         let mut c = crossed();
-        let out = c.tick(1700);
+        assert!(!c.tick(1700).iter().any(|o| matches!(o, Out::Release { .. })), "a slow moment on the Wi-Fi is not a no");
+        let out = c.tick(2700);
         assert!(out.iter().any(|o| matches!(o, Out::Release { .. })));
         assert!(out.iter().any(|o| matches!(o, Out::Notice(_))));
         for i in 0..20 {
-            assert!(c.motion(999.0, 400.0, 50.0, 0.0, false, 2000 + i * 10).is_empty(), "not again for 5 s");
+            assert!(c.motion(999.0, 400.0, 50.0, 0.0, false, 3000 + i * 10).is_empty(), "not again for 5 s");
         }
     }
 
@@ -1042,12 +1194,68 @@ mod tests {
                 break;
             }
         }
-        let out = c.moved(-80.0, 0.0, 400);
+        let out = c.moved(-220.0, 0.0, 400);
         assert_eq!(sent(&out)[..], ["ptr_move".to_string(), "drag_cancel".to_string(), "ctl_leave".to_string()][..], "the last move, then the cancel");
         assert!(out.iter().any(|o| matches!(o, Out::Release { .. })) && out.contains(&Out::Strip(None)));
         // Released without a drop: the strip goes, the files are forgotten.
         let out = c.motion(500.0, 400.0, 0.0, 0.0, false, 2000);
         assert!(out.is_empty());
         assert!(c.dropped(vec![]).is_empty());
+    }
+
+    /// The ring: this computer, a Mac on the right, a phone on the left, and the phone on the Mac's right.
+    fn ring() -> Controller {
+        let mut c = crossed();
+        c.peer_ready("phone", "Pixel", "android");
+        assert_eq!(c.layout.on(Edge::Left).map(|(id, _)| id), Some("phone"));
+        c.on_message("mac", &json!({"t":"ctl_ack"}), 1100);
+        c
+    }
+
+    fn enter(out: &[Out]) -> Value {
+        out.iter().find_map(|o| if let Out::Send { peer, msg } = o { (msg.t() == Some("ctl_enter")).then(|| { let mut m = msg.clone(); m["peer"] = json!(peer); m }) } else { None }).expect("a ctl_enter")
+    }
+
+    #[test]
+    fn goes_on_round_the_ring_and_comes_home_on_the_other_side() {
+        let mut c = ring();
+        let out = c.on_message("mac", &json!({"t":"ctl_leave","edge":"right","to":"phone","rel":0.25}), 2000);
+        assert_eq!(enter(&out), json!({"t":"ctl_enter","edge":"left","rel":0.25,"from":"mac","peer":"phone"}));
+        assert!(out.contains(&Out::Status(Some("Pixel".into()))) && !out.iter().any(|o| matches!(o, Out::Release { .. })), "never home in between");
+        assert_eq!(c.capturing(), Some("phone"));
+        c.on_message("phone", &json!({"t":"ctl_ack"}), 2050);
+        assert_eq!(sent(&c.moved(5.0, 0.0, 2100)), vec!["ptr_move"]);
+        // Out by the phone's right edge: this computer has the phone on its left.
+        let out = c.on_message("phone", &json!({"t":"ctl_leave","edge":"right","home":true,"across":0.5}), 3000);
+        assert!(out.contains(&Out::Release { x: 8.0, y: 400.0 }), "on the left side, where the phone is: {out:?}");
+        assert_eq!(c.capturing(), None);
+        for i in 0..5 {
+            assert!(c.motion(0.0, 400.0, -50.0, 0.0, false, 3100 + i * 10).is_empty(), "no bounce straight back");
+        }
+    }
+
+    #[test]
+    fn steps_back_the_way_it_came() {
+        let mut c = ring();
+        c.on_message("mac", &json!({"t":"ctl_leave","edge":"right","to":"phone","rel":0.25}), 2000);
+        c.on_message("phone", &json!({"t":"ctl_ack"}), 2050);
+        assert!(c.moved(-400.0, 0.0, 2100).iter().all(|o| !matches!(o, Out::Release { .. })), "the phone says when it leaves");
+        let out = c.on_message("phone", &json!({"t":"ctl_leave","edge":"left","rel":0.3}), 2500);
+        assert_eq!(enter(&out), json!({"t":"ctl_enter","edge":"right","rel":0.3,"from":"phone","peer":"mac"}));
+        c.on_message("mac", &json!({"t":"ctl_ack"}), 2550);
+        let out = c.on_message("mac", &json!({"t":"ctl_leave","edge":"left","home":true,"rel":0.0}), 3000);
+        assert!(out.contains(&Out::Release { x: 991.0, y: 200.0 }), "{out:?}");
+    }
+
+    #[test]
+    fn stays_when_the_next_device_is_not_there() {
+        let mut c = ring();
+        let out = c.on_message("mac", &json!({"t":"ctl_leave","edge":"top","to":"nobody","rel":0.5}), 2000);
+        assert_eq!(enter(&out), json!({"t":"ctl_enter","edge":"top","rel":0.5,"again":true,"peer":"mac"}));
+        assert_eq!(c.capturing(), Some("mac"));
+        // The phone goes away while the pointer is on it: home.
+        c.on_message("mac", &json!({"t":"ctl_ack"}), 2050);
+        c.on_message("mac", &json!({"t":"ctl_leave","edge":"right","to":"phone","rel":0.5}), 2100);
+        assert!(c.peer_gone("phone").iter().any(|o| matches!(o, Out::Release { .. })));
     }
 }

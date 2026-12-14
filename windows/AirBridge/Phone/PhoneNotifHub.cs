@@ -132,7 +132,7 @@ namespace AirBridge.Phone
         public static bool IsConnected(string phone) => IsSource(phone);
 
         public static string PhoneName(string phone) =>
-            PeerBus.Peers().FirstOrDefault(p => p.Id == phone)?.Name ?? "your phone";
+            PeerBus.Peers().FirstOrDefault(p => p.Id == phone)?.Name ?? Words.T("your phone");
 
         public static IReadOnlyList<PeerInfo> SourcePhones() =>
             PeerBus.Peers().Where(p => p.Caps.Contains(PhoneCaps.NotifSource)).ToList();
@@ -215,10 +215,10 @@ namespace AirBridge.Phone
                     if (!IsFalse(m, "ok")) return;
                     string reason = Str(m, "reason") switch
                     {
-                        "no_permission" => $"Allow the Phone permission for AirBridge on {PhoneName(phone)} to answer or end calls from here.",
-                        "off" => $"Calls are turned off in AirBridge on {PhoneName(phone)}.",
-                        "no_call" => "That call has already ended.",
-                        _ => $"{PhoneName(phone)} couldn't do that. Use the phone instead.",
+                        "no_permission" => Words.T("Allow the Phone permission for AirBridge on {0} to answer or end calls from here.", PhoneName(phone)),
+                        "off" => Words.T("Calls are turned off in AirBridge on {0}.", PhoneName(phone)),
+                        "no_call" => Words.T("That call has already ended."),
+                        _ => Words.T("{0} couldn't do that. Use the phone instead.", PhoneName(phone)),
                     };
                     CallWindow.Flash(phone, reason);
                     break;
@@ -255,7 +255,7 @@ namespace AirBridge.Phone
 
 
         private static string Unclearable(PhoneNotif n) =>
-            $"{PhoneName(n.PhoneId)} doesn't let “{n.Headline}” be cleared while {n.App} is running.";
+            Words.T("{0} doesn't let “{1}” be cleared while {2} is running.", PhoneName(n.PhoneId), n.Headline, n.App);
 
         private static string? FailureText(string op, string? reason, string phone)
         {
@@ -263,13 +263,13 @@ namespace AirBridge.Phone
             return reason switch
             {
                 "gone" => op == "dismiss" ? null : $"That notification is no longer on {p}.",
-                "no_reply" => "That notification can't be answered from here.",
+                "no_reply" => Words.T("That notification can't be answered from here."),
                 "off" => $"Notifications are turned off in AirBridge on {p}.",
                 _ => op switch
                 {
                     "reply" => $"Couldn't send the reply. Open it on {p} instead.",
                     "open" => $"{p} didn't open it. Unlock the phone and try again.",
-                    _ => $"{p} couldn't do that.",
+                    _ => Words.T("{0} couldn't do that.", p),
                 },
             };
         }
@@ -388,7 +388,7 @@ namespace AirBridge.Phone
         {
             text = text.Trim();
             if (text.Length == 0) return;
-            if (!IsConnected(n.PhoneId)) { App.Notify("AirBridge", $"{PhoneName(n.PhoneId)} isn't connected."); return; }
+            if (!IsConnected(n.PhoneId)) { App.Notify("AirBridge", Words.T("{0} isn't connected.", PhoneName(n.PhoneId))); return; }
             PeerBus.Send(n.PhoneId, PhoneWire.Reply(n.Key, text));
         }
 

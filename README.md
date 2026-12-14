@@ -41,13 +41,17 @@ needs, one at a time.
 
 **Clipboard.** Copy text, a picture or a few files on one device and paste on another. Between computers it just happens.
 The Android phone sends what you copy by itself too, once you switch on Typing & Clipboard in its settings. The floating
-bubble and a quick settings tile are there for an app that copies without showing it.
+bubble and a quick settings tile are there for an app that copies without showing it. Screenshots taken on the phone are ready
+to paste on your computers too, once you pick their folder in Settings.
 
 **Files.** Send anything, any size, to any paired device. Or drag files off the edge of your screen and drop them on the
 next one. About 60–87 MB/s between a Mac and a phone on Wi-Fi 6, encrypted ([numbers](#how-fast-it-is)).
 
 **One keyboard and mouse.** Arrange your screens once, then move the pointer across the edge onto another computer or
-your Android phone, like Universal Control. Your phone can also be a trackpad and keyboard for any computer.
+your Android phone, like Universal Control. It goes on from there to the next device, all the way round and back to where it
+started; two devices can share an edge. On the phone it scrolls, flicks and swipes like a finger, and the keyboard works with
+it: Home, Back, open apps, volume, brightness, music, from a Mac's keys or a PC's. Your phone can also be a trackpad and
+keyboard for any computer, and several devices work together: point on the phone, type on the PC, both on your Mac.
 
 **Calls and notifications.** Your phone's notifications show on your computers: reply, clear, press their buttons. Calls
 ring on the computer you're using (only one of them), and you can answer, decline or end them there. On Linux you
@@ -72,6 +76,13 @@ been on a real iPhone yet (marked ⁶ and ⁷ below): please [say how it goes](h
 **Screen time and batteries.** Your Android phone's battery shows in macOS's own Batteries widget and in the menu bar's
 battery list, next to your Mac and headphones, and so do your Windows and Linux computers. Screen time from the phone and
 the computers adds up on one page, in a Mac widget, and on the Linux desktop.
+
+**Look inside a file.** Select a file in Explorer on Windows, or in GNOME Files or Nemo on Linux, and press Space, as on a Mac.
+
+**Your language.** English, German, French, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati and Kannada, picked in AirBridge's
+Settings on every device.
+
+**Updates.** A new version says so in a small card in the app. One click installs it (Android, Windows, Mac and Linux).
 
 **AirWeb.** Show a QR code and anyone on the same Wi-Fi can swap files with you from a browser. Nothing to install on
 their side.
@@ -115,6 +126,8 @@ their side.
 ## Privacy and security
 
 - No server, no account, nothing collected. Your data goes from one of your devices to another over your network and nowhere else.
+- When it starts, AirBridge looks on GitHub whether there is a new version. Nothing about you or your device is in that request,
+  and a switch in Settings turns it off.
 - Devices pair once (QR code, or matching digits on both screens). After that everything is encrypted: an ECDH key
   exchange, then AES-256-GCM. The details are in [docs/protocol.md](docs/protocol.md).
 - The Android remote-control services switch themselves off while Google Pay, PhonePe, Paytm or BHIM is open (Android asks
@@ -150,7 +163,7 @@ want to write a client for something else.
 
 ## Questions
 
-**Do I need internet?** No. Devices talk to each other directly on the same network. Some guest and public Wi-Fi blocks
+**Do I need internet?** No, only to get new versions. Devices talk to each other directly on the same network. Some guest and public Wi-Fi blocks
 that; a phone hotspot works around it.
 
 **Does the phone have to be unlocked or open?** No. AirBridge runs in the background. Android asks for a few permissions

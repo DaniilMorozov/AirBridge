@@ -11,12 +11,15 @@
 		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 	</PropertyGroup>
 	<ItemGroup>
+		<Compile Include="../TestShared/Words.cs" Link="Shared/Words.cs" />
 		<Compile Include="../AirBridge/Input/Edge.cs" Link="Shared/Edge.cs" />
 		<Compile Include="../AirBridge/Input/KeyChords.cs" Link="Shared/KeyChords.cs" />
 		<Compile Include="../AirBridge/Input/EdgePush.cs" Link="Shared/EdgePush.cs" />
 		<Compile Include="../AirBridge/Input/ControlLogic.cs" Link="Shared/ControlLogic.cs" />
 		<Compile Include="../AirBridge/Input/Layout.cs" Link="Shared/Layout.cs" />
 		<Compile Include="../AirBridge/PeerBus.cs" Link="Shared/PeerBus.cs" />
+		<Compile Include="../AirBridge/Net/Pacer.cs" Link="Shared/Pacer.cs" />
+		<Compile Include="../AirBridge/Net/Log.cs" Link="Shared/Log.cs" />
 		<Compile Include="../AirBridge/Input/Msg.cs" Link="Shared/Msg.cs" />
 		<Compile Include="../AirBridge/Input/DragCarry.cs" Link="Shared/DragCarry.cs" />
 		<Compile Include="../AirBridge/Input/PhoneMirrorLogic.cs" Link="Shared/PhoneMirrorLogic.cs" />

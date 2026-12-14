@@ -33,7 +33,7 @@ nonisolated enum DragSend {
 
     /// `Photos/` → `<temp>/Photos.zip` (de-duplicated if two dragged folders share a name).
     private static func zipFolder(_ src: URL, into temp: URL) -> URL? {
-        let base = src.lastPathComponent.isEmpty ? "Folder" : src.lastPathComponent
+        let base = src.lastPathComponent.isEmpty ? tr("Folder") : src.lastPathComponent
         var dst = temp.appendingPathComponent(base + ".zip")
         var n = 2
         while FileManager.default.fileExists(atPath: dst.path) {

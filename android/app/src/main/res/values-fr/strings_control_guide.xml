@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cg_title">Votre téléphone, depuis ce clavier</string>
+    <string name="cg_intro">Touchez un champ de texte et écrivez. Pour le reste :</string>
+    <string name="cg_mac">Clavier Mac</string>
+    <string name="cg_windows">Clavier Windows</string>
+    <string name="cg_done">Compris</string>
+    <string name="cg_around">Se déplacer</string>
+    <string name="cg_home">Accueil</string>
+    <string name="cg_back">Retour</string>
+    <string name="cg_open_apps">Applis ouvertes</string>
+    <string name="cg_not_typing">Quand vous n\'écrivez pas</string>
+    <string name="cg_last_app">L\'appli d\'avant</string>
+    <string name="cg_all_apps">Toutes les applis</string>
+    <string name="cg_notifs">Notifications</string>
+    <string name="cg_shade">Encore une fois pour les réglages rapides</string>
+    <string name="cg_hand">Trackpad ou souris</string>
+    <string name="cg_scroll">Défiler, changer de page</string>
+    <string name="cg_scroll_how">Deux doigts, ou la molette. Un geste vif, et ça continue tout seul.</string>
+    <string name="cg_hold">Appui long</string>
+    <string name="cg_hold_how">Ou clic droit</string>
+    <string name="cg_drag">Glisser</string>
+    <string name="cg_drag_how">Ou bouton maintenu</string>
+    <string name="cg_go_home">Retour à l\'ordinateur</string>
+    <string name="cg_go_home_how">Poussez le pointeur par le côté où il est entré</string>
+    <string name="cg_sound">Son et lumière</string>
+    <string name="cg_volume">Volume</string>
+    <string name="cg_brightness">Luminosité</string>
+    <string name="cg_music">Précédent, lecture, suivant</string>
+    <string name="cg_dnd">Ne pas déranger</string>
+    <string name="cg_write">Écrire</string>
+    <string name="cg_word">Effacer un mot</string>
+    <string name="cg_line">Effacer la ligne</string>
+    <string name="cg_copy">Copier, coller</string>
+    <string name="cg_undo">Annuler</string>
+    <string name="cg_settings">Raccourcis clavier</string>
+    <string name="cg_settings_sub">Ce que font les touches et le trackpad d\'un ordinateur sur ce téléphone</string>
+</resources>

@@ -9,7 +9,7 @@ nonisolated enum MirrorGeometry {
     /// A mirror message written for a phone ("The phone disconnected"), with `device` (a computer's name) in its place.
     static func wording(_ text: String, device: String) -> String {
         var t = text
-        for (a, b) in [("The phone", device), ("the phone", device), ("this phone", device), ("Phone is", "\(device) is")] {
+        for (a, b) in [(tr("The phone"), device), ("the phone", device), (tr("this phone"), device), (tr("Phone is"), "\(device) is")] {
             t = t.replacingOccurrences(of: a, with: b)
         }
         return t

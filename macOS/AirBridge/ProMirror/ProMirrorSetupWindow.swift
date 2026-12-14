@@ -19,7 +19,7 @@ import SwiftUI
         let host = FitWindow.host(ProSetupView(model: model), width: 440) { [weak self] in self?.windows[peerId]?.0 }
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 480),
                          styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
-        w.title = "Pro Mirroring"
+        w.title = tr("Pro Mirroring")
         w.titlebarAppearsTransparent = true
         w.isReleasedWhenClosed = false
         w.contentViewController = host
@@ -255,22 +255,22 @@ struct ProSetupView: View {
     @ViewBuilder private var setupContent: some View {
         switch model.step {
         case .intro:
-            page(icon: "bolt.horizontal", step: nil, title: "Pro Mirroring",
+            page(icon: "bolt.horizontal", step: nil, title: tr("Pro Mirroring"),
                  text: "Mirror and control \(model.name) over Android's Wireless debugging. No screen-sharing prompt, no recording chip, quicker response, and control works without AirBridge's accessibility service.") {
                 bullet("Android 11 or later, on the same Wi-Fi as this Mac")
                 bullet("A few one-time steps on the phone")
                 bullet("Normal mirroring stays available as a fallback")
             } actions: {
-                primary("Set Up") { model.send(.begin) }
+                primary(tr("Set Up")) { model.send(.begin) }
             }
         case .developerOptions:
             page(icon: "hammer", step: 1, title: "Turn on Developer options",
                  text: "On \(model.name), open Settings › About phone, then tap Build number seven times. On some phones it sits under Software information.") {
                 if model.phoneStatus?.developerOptions == true { done("Developer options are on") }
             } actions: {
-                secondary("Back") { model.send(.back) }
+                secondary(tr("Back")) { model.send(.back) }
                 Spacer()
-                primary("Next") { model.send(.next) }
+                primary(tr("Next")) { model.send(.next) }
             }
         case .wirelessDebugging:
             page(icon: "wifi", step: 2, title: "Turn on Wireless debugging",
@@ -280,9 +280,9 @@ struct ProSetupView: View {
                 }
                 if model.phoneStatus?.wirelessDebugging == true { done("Wireless debugging is on") }
             } actions: {
-                secondary("Back") { model.send(.back) }
+                secondary(tr("Back")) { model.send(.back) }
                 Spacer()
-                primary("Next") { model.send(.next) }
+                primary(tr("Next")) { model.send(.next) }
             }
         case .waitingForPairing:
             page(icon: "qrcode", step: 3, title: "Pair with a code",
@@ -296,7 +296,7 @@ struct ProSetupView: View {
                     linkButton("Open Developer options on the phone") { model.openOnPhone() }
                 }
             } actions: {
-                secondary("Back") { model.send(.back) }
+                secondary(tr("Back")) { model.send(.back) }
                 Spacer()
             }
         case let .enterCode(svc, error):
@@ -307,17 +307,17 @@ struct ProSetupView: View {
                 if let error { Text(error.message(phone: model.name)).font(.system(size: 12)).foregroundStyle(.secondary) }
                 if let h = svc.host { Text("Found at \(h)").font(.system(size: 11)).foregroundStyle(.tertiary) }
             } actions: {
-                secondary("Back") { model.send(.back) }
+                secondary(tr("Back")) { model.send(.back) }
                 Spacer()
-                primary("Pair") { model.submit() }
+                primary(tr("Pair")) { model.submit() }
                     .disabled(ProSetup.normalizeCode(model.code) == nil)
             }
         case .pairing:
-            page(icon: "link", step: 3, title: "Pairing…", text: "Keep the pairing code open on the phone for a moment.") {
+            page(icon: "link", step: 3, title: tr("Pairing…"), text: "Keep the pairing code open on the phone for a moment.") {
                 ProgressView().controlSize(.small)
             } actions: { EmptyView() }
         case .connecting:
-            page(icon: "link", step: 3, title: "Connecting…", text: "Paired. Connecting to \(model.name).") {
+            page(icon: "link", step: 3, title: tr("Connecting…"), text: "Paired. Connecting to \(model.name).") {
                 ProgressView().controlSize(.small)
             } actions: { EmptyView() }
         case .done:
@@ -326,7 +326,7 @@ struct ProSetupView: View {
                 screenOffToggle
                 restartNote
             } actions: {
-                secondary("Close") { model.close?() }
+                secondary(tr("Close")) { model.close?() }
                 Spacer()
                 primary("Mirror Now") { model.mirrorNow() }
             }
@@ -335,9 +335,9 @@ struct ProSetupView: View {
                  text: error.message(phone: model.name)) {
                 EmptyView()
             } actions: {
-                secondary("Close") { model.close?() }
+                secondary(tr("Close")) { model.close?() }
                 Spacer()
-                primary("Try Again") { model.send(.retry) }
+                primary(tr("Try Again")) { model.send(.retry) }
             }
         }
     }
@@ -345,7 +345,7 @@ struct ProSetupView: View {
     // MARK: Manage (already set up)
 
     @ViewBuilder private var manageContent: some View {
-        page(icon: "bolt.horizontal", step: nil, title: "Pro Mirroring",
+        page(icon: "bolt.horizontal", step: nil, title: tr("Pro Mirroring"),
              text: model.reachable
                 ? "\(model.name) is ready. Mirror phone uses Pro mirroring."
                 : "Wireless debugging is off on \(model.name), so Mirror phone uses normal mirroring for now.") {
@@ -358,7 +358,7 @@ struct ProSetupView: View {
             }
             restartNote
         } actions: {
-            Button("Forget", role: .destructive) { model.forget() }
+            Button(tr("Forget"), role: .destructive) { model.forget() }
                 .buttonStyle(.plain).foregroundStyle(.secondary).font(.system(size: 12.5))
             Button("Pair Again") { model.restart() }
                 .buttonStyle(.plain).foregroundStyle(.secondary).font(.system(size: 12.5))

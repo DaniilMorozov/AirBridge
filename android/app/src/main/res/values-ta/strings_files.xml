@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files">கோப்புகள்</string>
+    <string name="files_received">வந்தவை</string>
+    <string name="files_empty">இன்னும் கோப்புகள் இல்லை</string>
+    <string name="files_empty_sub">இந்த ஃபோனுக்கு அனுப்பப்படும் கோப்புகள் இங்கும், பதிவிறக்கங்களில் AirBridge Transfers கோப்புறையிலும் வரும்.</string>
+    <string name="files_from">%1$s இடமிருந்து</string>
+    <string name="files_more">%1$s: மேலும் விருப்பங்கள்</string>
+    <string name="files_share">பகிர்</string>
+    <string name="files_open_folder">கோப்புறையைத் திற</string>
+    <string name="files_delete">நீக்கு</string>
+    <string name="files_delete_q">%1$s ஐ நீக்கவா?</string>
+    <string name="files_delete_body">இது இந்த ஃபோனிலிருந்து நிரந்தரமாக அகற்றப்படும்.</string>
+    <string name="files_delete_failed">நீக்க முடியவில்லை</string>
+</resources>

@@ -29,7 +29,7 @@ nonisolated final class TransferService: @unchecked Sendable {
         let id = UInt32(raw)
         switch t {
         case "xfer_offer": offer(id, msg)
-        case "xfer_accept": outgoing[id]?.accepted(window: msg.int64("window"))
+        case "xfer_accept": outgoing[id]?.accepted(window: msg.int64("window"), ack: msg.int64("ack"))
         case "xfer_reject": outgoing[id]?.finish(.failed("Declined (\(msg.str("reason") ?? "user"))"))
         case "xfer_ack": outgoing[id]?.acked(msg.int64("received") ?? 0)
         case "xfer_complete":
@@ -109,7 +109,8 @@ nonisolated final class TransferService: @unchecked Sendable {
             self?.incoming[id] = nil
         }
         incoming[id] = t
-        session.send(["t": "xfer_accept", "id": Int(id), "window": Proto.receiveWindow])
+        t.ackEvery = min(Int64(Proto.ackEvery), max(64 * 1024, msg.int64("ack") ?? Int64(Proto.ackEvery)))
+        session.send(["t": "xfer_accept", "id": Int(id), "window": Proto.receiveWindow, "ack": t.ackEvery])
         t.reportProgress(force: true)
     }
 }
@@ -134,6 +135,8 @@ nonisolated final class IncomingTransfer: @unchecked Sendable {
     private var queuedBytes: Int64 = 0
     private var writtenBytes: Int64 = 0
     private var lastAcked: Int64 = 0
+    /// How much is written between two acks; the sender may ask for small steps (it paces itself by them, §6.1).
+    var ackEvery = Int64(Proto.ackEvery)
     private var ended = false
     private var startedAt = Date()
     private var lastReport = Date.distantPast
@@ -184,7 +187,7 @@ nonisolated final class IncomingTransfer: @unchecked Sendable {
                 guard !ended else { return }
                 if !ok { abort(notifyPeer: "error", message: "Could not write to disk"); return }
                 writtenBytes += len
-                if writtenBytes - lastAcked >= Int64(Proto.ackEvery) || fileDone { sendAck() }
+                if writtenBytes - lastAcked >= ackEvery || fileDone { sendAck() }
                 reportProgress(force: false)
             }
         }
@@ -322,6 +325,7 @@ nonisolated final class OutgoingTransfer: @unchecked Sendable {
     private var window: Int64 = 0
     private var sent: Int64 = 0
     private var acked: Int64 = 0
+    private var pacer = Pacer()
     private var fileIndex = 0
     private var fileOffset: Int64 = 0
     private var reading = false
@@ -370,7 +374,7 @@ nonisolated final class OutgoingTransfer: @unchecked Sendable {
             if let mime = f.url.mimeType { d["mime"] = mime }
             return d
         }
-        var offer: [String: Any] = ["t": "xfer_offer", "id": Int(id), "files": list, "total": total]
+        var offer: [String: Any] = ["t": "xfer_offer", "id": Int(id), "files": list, "total": total, "ack": Pacer.ackEvery]
         if clip { offer["clip"] = true }
         session?.send(offer)
         report(.waiting)
@@ -380,8 +384,9 @@ nonisolated final class OutgoingTransfer: @unchecked Sendable {
         }
     }
 
-    func accepted(window w: Int64?) {
+    func accepted(window w: Int64?, ack: Int64?) {
         guard !ended, window == 0 else { return }
+        pacer.fine = (ack ?? .max) <= Pacer.ackEvery
         window = min(max(w ?? Int64(Proto.defaultWindow), Int64(Proto.chunkSize)), 64 << 20)
         startedAt = Date()
         report(.active)
@@ -391,6 +396,7 @@ nonisolated final class OutgoingTransfer: @unchecked Sendable {
     func acked(_ received: Int64) {
         guard !ended else { return }
         acked = max(acked, min(received, sent))
+        pacer.acked(acked, at: ProcessInfo.processInfo.systemUptime)
         acks += 1
         let now = Date()
         if now.timeIntervalSince(lastReport) > 0.25 { lastReport = now; report(.active) }
@@ -409,10 +415,11 @@ nonisolated final class OutgoingTransfer: @unchecked Sendable {
             report(.active)
             return
         }
-        let len = Int(min(Int64(Proto.chunkSize), files[fileIndex].size - fileOffset))
+        let busy = InputActivity.busy
+        let len = Int(min(Int64(busy ? Pacer.smallChunk : Proto.chunkSize), files[fileIndex].size - fileOffset))
         // Window from §6.1, plus a small local queue so control frames are not stuck behind file data.
         let now = ProcessInfo.processInfo.systemUptime
-        let why = sent - acked + Int64(len) > window ? 0 : (inFlight >= Self.maxQueued ? 1 : -1)
+        let why = sent - acked + Int64(len) > min(window, pacer.limit(busy: busy)) ? 0 : (inFlight >= Self.maxQueued ? 1 : -1)
         if let st = stall, st.why != why {
             if st.why == 0 { windowWait += now - st.since } else { queueWait += now - st.since }
             stall = nil
@@ -447,12 +454,13 @@ nonisolated final class OutgoingTransfer: @unchecked Sendable {
                 frame.append(data)
                 inFlight += 1
                 sent += Int64(len)
+                pacer.sent(sent, at: ProcessInfo.processInfo.systemUptime)
                 fileOffset += Int64(len)
                 self.session?.sendBinary(frame) { [weak self] ok in
                     guard let self else { return }
                     self.queue.async {
                         self.inFlight -= 1
-                        if !ok { self.finish(.failed("Connection lost"), notifyPeer: nil) } else { self.pump() }
+                        if !ok { self.finish(.failed(tr("The connection stopped")), notifyPeer: nil) } else { self.pump() }
                     }
                 }
                 pump()

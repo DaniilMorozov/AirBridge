@@ -28,6 +28,8 @@ nonisolated final class Controller: @unchecked Sendable {
         var back: (peer: String, out: ScreenEdge)?
         var hopped = false
         var rel = 0.5
+        /// Another device moves the target's pointer too: our own estimate of where it is no longer holds.
+        var shared = false
     }
     private var session: Session?
     private var remoteKeys: Set<UInt16> = []      // Mac keycodes whose down was sent to the target
@@ -163,22 +165,22 @@ nonisolated final class Controller: @unchecked Sendable {
     /// `ctl_busy` from a peer (§8.6): it is held by someone else. Stop forwarding, give the cursor back.
     func busy(peer: String, holder: String) {
         let name = peerName(peer)
-        let who = holder.isEmpty ? "another device" : holder
+        let who = holder.isEmpty ? tr("another device") : holder
         if let s = session, s.peer == peer {
             end(resumeAt: returnPoint(s), sendLeave: true)
-            ControlStatus.shared.showNotice("\(name) is being used by \(who)")
+            ControlStatus.shared.showNotice(tr("{0} is being used by {1}", name, who))
         } else if let l = lastEnded, l.peer == peer, CFAbsoluteTimeGetCurrent() - l.at < 2 {
-            ControlStatus.shared.showNotice("\(name) is being used by \(who)")
+            ControlStatus.shared.showNotice(tr("{0} is being used by {1}", name, who))
         }
     }
 
     private func peerName(_ id: String) -> String {
-        peers.first { $0.id == id }?.name ?? Layout.shared.placement(for: id)?.name ?? "The device"
+        peers.first { $0.id == id }?.name ?? Layout.shared.placement(for: id)?.name ?? tr("The device")
     }
 
     /// `ctl_leave` from the peer we control: resume at the matching point of our edge.
     /// `to`: the pointer goes on to that device (it left the target through `edge`, §8.6 "Passing on"). `home`: back to the Mac.
-    func remoteLeave(peer: String, rel: Double?, reason: String? = nil, to: String? = nil, edge: ScreenEdge? = nil, home: Bool = false) {
+    func remoteLeave(peer: String, rel: Double?, reason: String? = nil, to: String? = nil, edge: ScreenEdge? = nil, home: Bool = false, across: Double? = nil) {
         guard let s = session, s.peer == peer else { return }
         if reason == nil, !carry.isCarrying {
             if let to, let edge {
@@ -186,7 +188,7 @@ nonisolated final class Controller: @unchecked Sendable {
                     hop(to: to, out: edge, rel: rel ?? 0.5, sendLeave: false)
                 } else {
                     // The device beyond that edge isn't connected to this Mac: stay where we were.
-                    ControlStatus.shared.showNotice("The device on that side isn't connected to this Mac")
+                    ControlStatus.shared.showNotice(tr("The device on that side isn't connected to this Mac"))
                     hop(to: peer, out: edge.opposite, rel: rel ?? 0.5, sendLeave: false, again: true)
                 }
                 return
@@ -204,6 +206,13 @@ nonisolated final class Controller: @unchecked Sendable {
         if let rel {
             let along = s.span.0 + (s.span.1 - s.span.0) * CGFloat(max(0, min(1, rel)))
             p = geometry().edgePoint(s.edge, along: along, inset: 3)
+        }
+        // Round the ring: it left that device by another edge than it came in by, so it arrives on the side of this Mac where that
+        // device sits, not where it once went out (from there one more push would lead round again).
+        if home, let across, let edge, let pl = Layout.shared.placement(for: peer), pl.edge == edge.opposite {
+            let g = geometry(), side = edge.opposite, span = g.span(side, pl.start, pl.end)
+            p = g.edgePoint(side, along: span.0 + (span.1 - span.0) * CGFloat(max(0, min(1, across))), inset: 3)
+            cooldownUntil[side] = CFAbsoluteTimeGetCurrent() + CaptureSettings.returnCooldown
         }
         end(resumeAt: p, sendLeave: false)
     }
@@ -223,6 +232,8 @@ nonisolated final class Controller: @unchecked Sendable {
         // Hand-off: the target's cursor is up, now the Mac's disappears.
         DispatchQueue.main.async { CursorHider.hide(); CaptureHUD.shared.show(deviceName: name, anchor: anchor) }
     }
+
+    func remoteShared(peer: String) { if session?.peer == peer { session!.shared = true } }
 
     /// No ack in time: the target can't or won't take control. Never leave the user's cursor hostage.
     private func watchSession() {
@@ -395,7 +406,7 @@ nonisolated final class Controller: @unchecked Sendable {
                 diagnoseEdge(edge, "\(peerName(id)) is connected but is not offering control (on Android: AirBridge Universal Control must be on in Accessibility)")
                 continue
             }
-            guard !drag || DragCarryController.eligible(who.caps) else { diagnoseEdge(edge, "\(peerName(id)) can't take dropped files"); continue }
+            guard !drag || DragCarryController.eligible(who.caps) else { diagnoseEdge(edge, tr("{0} can't take dropped files", peerName(id))); continue }
             if let until = refusedUntil[id], CFAbsoluteTimeGetCurrent() < until { continue }
             let span = g.span(edge, pl.start, pl.end)
             let along = edge.isVertical ? p.y : p.x
@@ -763,7 +774,7 @@ nonisolated final class Controller: @unchecked Sendable {
             session!.depth = s.depth < 0 && deeper > 0 ? min(s.maxDepth, deeper) : min(s.maxDepth, s.depth + deeper)
             if !remoteButtons.isEmpty, session!.depth < 0 { session!.depth = 0 }
             session!.lateral += side
-            if session!.depth <= -Self.returnSlack, remoteButtons.isEmpty {
+            if session!.depth <= -Self.returnSlack, remoteButtons.isEmpty, !s.shared {
                 if let b = s.back, !carry.isCarrying, peers.contains(where: { $0.id == b.peer }) { hop(to: b.peer, out: b.out, rel: s.rel, sendLeave: true) }
                 else { end(resumeAt: returnPoint(session!), sendLeave: true) }
             }
@@ -974,7 +985,7 @@ nonisolated final class Controller: @unchecked Sendable {
             sendKey(hid, down: down)
         case .keyDown:
             let rep = e.getIntegerValueField(.keyboardEventAutorepeat) != 0
-            if kc == 0x35 && !rep && isRecallChord(e) { recall(); return }
+            if kc == 0x35 && !rep && session != nil && isRecallChord(e) { recall(); return } // a lent keyboard: every esc goes over
             if let name = KeyMap.action(forMac: kc) {
                 if !rep || name.hasPrefix("vol") || name.hasPrefix("brightness") {
                     flushMoves()

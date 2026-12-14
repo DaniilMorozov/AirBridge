@@ -107,7 +107,7 @@ enum Platform {
         case "linux": "Linux"
         case "android": "Android"
         case "ios": "iPhone"
-        default: "Device"
+        default: tr("Device")
         }
     }
 }

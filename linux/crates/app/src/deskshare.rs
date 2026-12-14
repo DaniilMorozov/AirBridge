@@ -187,7 +187,7 @@ pub async fn run(sessions: Sessions, mut rx: mpsc::UnboundedReceiver<ToDesk>) {
                     for p in sinks.iter().filter(|p| !unsubscribed.contains(*p)) {
                         match &c {
                             Change::Posted(d, alert) => {
-                                debug(&format!("posted {} \"{}\" to {p}", d.key, d.title));
+                                debug(&tr!("posted {0} \"{1}\" to {2}", d.key, d.title, p));
                                 send_icon(p, d, &icons, &mut icons_sent);
                                 sessions.send(p, desknotif::post(d, *alert));
                             }

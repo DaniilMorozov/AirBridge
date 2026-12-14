@@ -193,8 +193,8 @@ pub async fn run(sessions: Sessions, notify: Arc<dyn Fn(Notice) + Send + Sync>, 
 pub fn day(back: i64) -> (String, String) {
     let d = now_local().date() - Days::days(back.max(0));
     let label = match back {
-        0 => "Today".to_string(),
-        1 => "Yesterday".to_string(),
+        0 => tr!("Today").to_string(),
+        1 => tr!("Yesterday").to_string(),
         _ => d.format("%a %-d %b").to_string(),
     };
     (features::screentime::day_key(d), label)

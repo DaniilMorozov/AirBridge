@@ -54,7 +54,7 @@ namespace AirBridge
             catch (Exception ex)
             {
                 Log.Error("Startup failed", ex);
-                MessageBox.Show($"AirBridge failed to start:\n{ex.Message}", "AirBridge", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(Words.T("AirBridge failed to start:\n{0}", ex.Message), "AirBridge", MessageBoxButton.OK, MessageBoxImage.Error);
                 Shutdown();
             }
         }
@@ -66,6 +66,9 @@ namespace AirBridge
             // 1. Local services first: IPC, clipboard hook, tray. Nothing here touches the network.
             IpcManager.StartServer(_ipcCts.Token);
             Peers = new PeerService();
+            UiSettings.DecideGuide(Peers.Store.All().Count > 0);
+            Update.Updater.Start();
+            Words.Changed += OnLanguage;
             try { Phone.PhoneNotifHub.Start(Peers); } catch (Exception ex) { Log.Error("Phone notifications failed to start", ex); }
             try { Phone.IPhoneLink.Start(Peers); } catch (Exception ex) { Log.Error("The iPhone link failed to start", ex); }
             try { Phone.PcNotifSource.Start(Peers); } catch (Exception ex) { Log.Error("This PC's notifications failed to start", ex); }
@@ -104,7 +107,7 @@ namespace AirBridge
             Input.PhoneMirrorSession.ProStart = (session, fallback) =>
             {
                 if (session.Peer is not string id || !Phone.ProMirror.Wanted(id)) return false;
-                string name = PeerBus.Peers().FirstOrDefault(x => x.Id == id)?.Name ?? "the phone";
+                string name = PeerBus.Peers().FirstOrDefault(x => x.Id == id)?.Name ?? Words.T("the phone");
                 string? ip = Peers?.ReadySessions().FirstOrDefault(x => x.PeerId == id)?.RemoteAddress?.Replace("::ffff:", "");
                 Phone.ProMirror.Start(session, name, ip, fallback);
                 return true;
@@ -158,6 +161,14 @@ namespace AirBridge
             if (!UiSettings.SetupShown)
                 Dispatcher.BeginInvoke(new Action(() => { try { SetupWindow.ShowIfFirstRun(); } catch (Exception ex) { Log.Warn($"setup guide: {ex.Message}"); } }),
                     System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+
+        /// <summary>The language changed: what is open closes, and the window it was changed in comes back in the new one.</summary>
+        private static void OnLanguage()
+        {
+            TrayPopupWindow.CloseIfOpen();
+            foreach (Window w in Current.Windows.OfType<Window>().Where(w => w.IsVisible && w.ShowInTaskbar).ToList()) w.Close();
+            ShowMainWindow();
         }
 
         /// <summary>Opens the AirBridge window (any thread), or brings the open one forward.</summary>

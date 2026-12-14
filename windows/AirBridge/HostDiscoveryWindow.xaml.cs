@@ -96,7 +96,7 @@ namespace AirBridge
             {
                 paired.TryGetValue(host.Id, out var pp);
                 bool connected = pp?.Connected == true;
-                string status = connected ? "Connected" : pp != null ? "Paired · select to reconnect" : "Select to pair";
+                string status = connected ? Words.T("Connected") : pp != null ? "Paired · select to reconnect" : "Select to pair";
                 string addr = host.Addresses.FirstOrDefault()?.ToString() ?? "resolving…";
 
                 var btn = new Button
@@ -148,13 +148,13 @@ namespace AirBridge
         {
             if (_pairing || App.Peers is not { } peers) return;
             SetPairing(true, name);
-            ShowInfo(name, $"Connecting to {name}…", busy: true);
+            ShowInfo(name, Words.T("Connecting to {0}…", name), busy: true);
             try
             {
                 string? error = await peers.PairWithHostAsync(ip, port, id, (digits, ct) => AskConfirmAsync(digits, ct));
                 if (error == null)
                 {
-                    ShowInfo(_targetName, $"Paired with {_targetName}.", success: true);
+                    ShowInfo(_targetName, Words.T("Paired with {0}.", _targetName), success: true);
                     await Task.Delay(900);
                     Close();
                     return;
@@ -186,7 +186,7 @@ namespace AirBridge
                 if (tcs.Task.IsCompleted) return;
                 _confirmTcs = tcs;
                 PairPanel.Visibility = Visibility.Visible;
-                PairTitle.Text = $"Pair with {_targetName}";
+                PairTitle.Text = Words.T("Pair with {0}", _targetName);
                 DigitsText.Text = $"{digits[..3]} {digits[3..]}";
                 DigitsText.Visibility = Visibility.Visible;
                 BusyBar.Visibility = Visibility.Collapsed;
@@ -208,7 +208,7 @@ namespace AirBridge
             ConfirmButtons.Visibility = Visibility.Collapsed;
             BusyBar.Visibility = Visibility.Visible;
             PairStatus.Foreground = Res("AB.MutedForeground");
-            PairStatus.Text = $"Waiting for {_targetName} to accept…";
+            PairStatus.Text = Words.T("Waiting for {0} to accept…", _targetName);
         }
 
         private void CancelPair_Click(object sender, RoutedEventArgs e)
@@ -246,7 +246,7 @@ namespace AirBridge
                 try
                 {
                     string? error = await peers.PairWithLinkAsync(link);
-                    if (error == null) { ShowInfo(link.Name, $"Paired with {link.Name}.", success: true); await Task.Delay(900); Close(); return; }
+                    if (error == null) { ShowInfo(link.Name, Words.T("Paired with {0}.", link.Name), success: true); await Task.Delay(900); Close(); return; }
                     ShowInfo(link.Name, error, error: true);
                 }
                 finally { SetPairing(false, null); }
@@ -258,10 +258,10 @@ namespace AirBridge
             int colon = text.LastIndexOf(':');
             if (colon > 0 && text.Count(c => c == ':') == 1)
             {
-                if (!int.TryParse(text[(colon + 1)..], out port) || port is < 1 or > 65535) { ShowInfo("Address", "Invalid port.", error: true); return; }
+                if (!int.TryParse(text[(colon + 1)..], out port) || port is < 1 or > 65535) { ShowInfo(Words.T("Address"), "Invalid port.", error: true); return; }
                 hostPart = text[..colon];
             }
-            if (!IPAddress.TryParse(hostPart.Trim('[', ']'), out var ip)) { ShowInfo("Address", "Enter an IP address such as 192.168.1.20:47632, or paste a pairing link.", error: true); return; }
+            if (!IPAddress.TryParse(hostPart.Trim('[', ']'), out var ip)) { ShowInfo(Words.T("Address"), "Enter an IP address such as 192.168.1.20:47632, or paste a pairing link.", error: true); return; }
             await PairConfirmAsync(ip, port, null, ip.ToString());
         }
 

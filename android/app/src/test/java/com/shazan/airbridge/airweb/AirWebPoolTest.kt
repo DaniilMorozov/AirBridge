@@ -350,6 +350,8 @@ class AirWebPoolTest {
         assertEquals("every download finished", 8, ok.get())
         assertTrue("at most 2 at a time, saw ${peak.get()}", peak.get() <= 2)
         assertTrue("the rest waited their turn", peakWait.get() >= 3)
+        // The last reader is done a moment before the server has counted it off.
+        for (i in 0 until 200) { if (server!!.activeTransfers == 0) break; Thread.sleep(10) }
         assertEquals(0, server!!.activeTransfers)
         assertEquals(0, server!!.waitingTransfers)
     }

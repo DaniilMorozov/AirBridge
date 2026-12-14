@@ -119,11 +119,21 @@ class VirtualCursor(private val ctx: Context) {
         }
         try {
             wm.addView(c, lp)
+            window = lp
             container = c
             dot = d
         } catch (t: Throwable) {
             android.util.Log.w("AirBridgeCursor", "overlay addView failed", t)
         }
+    }
+
+    private var window: WindowManager.LayoutParams? = null
+
+    /** Above an overlay that was put up after it: among windows of one kind the last one added is on top. */
+    fun toFront() {
+        val c = container ?: return
+        val lp = window ?: return
+        try { wm.removeViewImmediate(c); wm.addView(c, lp) } catch (t: Throwable) { android.util.Log.w("AirBridgeCursor", "to front", t) }
     }
 
     fun detach() {

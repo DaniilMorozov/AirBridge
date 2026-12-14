@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cg_title">Your phone, from this keyboard</string>
+    <string name="cg_intro">Tap a text field and just type. Everything else:</string>
+    <string name="cg_mac">Mac keyboard</string>
+    <string name="cg_windows">Windows keyboard</string>
+    <string name="cg_done">Got it</string>
+    <string name="cg_around">Get around</string>
+    <string name="cg_home">Home</string>
+    <string name="cg_back">Back</string>
+    <string name="cg_open_apps">Open apps</string>
+    <string name="cg_not_typing">While you aren\'t typing</string>
+    <string name="cg_last_app">The app before</string>
+    <string name="cg_all_apps">All apps</string>
+    <string name="cg_notifs">Notifications</string>
+    <string name="cg_shade">Again for quick settings</string>
+    <string name="cg_hand">Trackpad or mouse</string>
+    <string name="cg_scroll">Scroll, swipe pages</string>
+    <string name="cg_scroll_how">Two fingers, or the wheel. Flick, and it glides on.</string>
+    <string name="cg_hold">Long press</string>
+    <string name="cg_hold_how">Or right-click</string>
+    <string name="cg_drag">Drag</string>
+    <string name="cg_drag_how">Or hold the button</string>
+    <string name="cg_go_home">Back to the computer</string>
+    <string name="cg_go_home_how">Push back through the side you came in by</string>
+    <string name="cg_sound">Sound and light</string>
+    <string name="cg_volume">Volume</string>
+    <string name="cg_brightness">Brightness</string>
+    <string name="cg_music">Back, play, next</string>
+    <string name="cg_dnd">Do Not Disturb</string>
+    <string name="cg_write">Write</string>
+    <string name="cg_word">Delete a word</string>
+    <string name="cg_line">Delete the line</string>
+    <string name="cg_copy">Copy, paste</string>
+    <string name="cg_undo">Undo</string>
+    <string name="cg_settings">Keyboard shortcuts</string>
+    <string name="cg_settings_sub">What a computer\'s keys and trackpad do on this phone</string>
+</resources>

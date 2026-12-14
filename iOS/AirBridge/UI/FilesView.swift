@@ -14,16 +14,16 @@ struct FilesView: View {
                     if !model.transfers.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
-                                Eyebrow(text: "Transfers")
+                                Eyebrow(text: tr("Transfers"))
                                 Spacer()
-                                Button("Clear") { model.clearFinishedTransfers() }
+                                Button(tr("Clear")) { model.clearFinishedTransfers() }
                                     .font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.secondary)
                             }
                             ForEach(model.transfers) { TransferRow(t: $0) }
                         }
                     }
                     VStack(alignment: .leading, spacing: 10) {
-                        Eyebrow(text: "Received")
+                        Eyebrow(text: tr("Received"))
                         if model.received.isEmpty {
                             Card {
                                 Text("Files sent to this iPhone land here and in the Files app under On My iPhone › AirBridge.")
@@ -32,7 +32,7 @@ struct FilesView: View {
                         }
                         ForEach(model.received) { f in receivedRow(f) }
                     }
-                    Button { openFilesApp() } label: { Label("Open in Files", systemImage: "folder") }
+                    Button { openFilesApp() } label: { Label(tr("Open in Files"), systemImage: "folder") }
                         .buttonStyle(PillButtonStyle(filled: false))
                 }
                 .padding(.horizontal, 18)
@@ -40,7 +40,7 @@ struct FilesView: View {
             }
             .scrollIndicators(.hidden)
             .background(PageBackground())
-            .navigationTitle("Files")
+            .navigationTitle(tr("Files"))
             .quickLookPreview($preview)
             .onAppear { model.loadReceived() }
         }
@@ -52,19 +52,19 @@ struct FilesView: View {
                 Image(systemName: symbol(for: f.url)).font(.system(size: 20, weight: .light)).foregroundStyle(Ink.text).frame(width: 30)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(f.url.lastPathComponent).font(.system(size: 15, weight: .medium)).foregroundStyle(Ink.text).lineLimit(1)
-                    Text(f.from.map { "From \($0)" } ?? f.at.formatted(date: .abbreviated, time: .shortened))
+                    Text(f.from.map { tr("From {0}", $0) } ?? f.at.formatted(date: .abbreviated, time: .shortened))
                         .font(.system(size: 12)).foregroundStyle(Ink.tertiary)
                 }
                 Spacer()
                 Menu {
-                    ShareLink(item: f.url) { Label("Share", systemImage: "square.and.arrow.up") }
+                    ShareLink(item: f.url) { Label(tr("Share"), systemImage: "square.and.arrow.up") }
                     if isMedia(f.url) {
-                        Button { saveToPhotos(f.url) } label: { Label("Save to Photos", systemImage: "photo") }
+                        Button { saveToPhotos(f.url) } label: { Label(tr("Save to Photos"), systemImage: "photo") }
                     }
                     Button(role: .destructive) {
                         try? FileManager.default.removeItem(at: f.url)
                         model.loadReceived()
-                    } label: { Label("Delete", systemImage: "trash") }
+                    } label: { Label(tr("Delete"), systemImage: "trash") }
                 } label: {
                     Image(systemName: "ellipsis").foregroundStyle(Ink.secondary).frame(width: 32, height: 32).contentShape(Rectangle())
                 }
@@ -93,14 +93,14 @@ struct FilesView: View {
         let video = ["mov", "mp4", "m4v"].contains(url.pathExtension.lowercased())
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else {
-                Task { @MainActor in AppModel.shared.notice("Allow AirBridge to add photos in Settings") }
+                Task { @MainActor in AppModel.shared.notice(tr("Allow AirBridge to add photos in Settings")) }
                 return
             }
             PHPhotoLibrary.shared().performChanges({
                 if video { PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url) }
                 else { PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: url) }
             }) { ok, _ in
-                Task { @MainActor in AppModel.shared.notice(ok ? "Saved to Photos" : "Couldn't save that") }
+                Task { @MainActor in AppModel.shared.notice(ok ? tr("Saved to Photos") : tr("Couldn't save that")) }
             }
         }
     }
@@ -143,18 +143,18 @@ struct TransferRow: View {
     }
 
     private var title: String {
-        let what = t.fileCount == 1 ? t.firstName : "\(t.fileCount) files"
-        return t.direction == .incoming ? "\(what) from \(t.peerName)" : "\(what) to \(t.peerName)"
+        let what = t.fileCount == 1 ? t.firstName : tr("{0} files", t.fileCount)
+        return t.direction == .incoming ? tr("{0} from {1}", what, t.peerName) : tr("{0} to {1}", what, t.peerName)
     }
 
     private var detail: String {
         let fmt = ByteCountFormatter()
         switch t.phase {
-        case .waiting: return "Waiting for \(t.peerName)…"
+        case .waiting: return tr("Waiting for {0}…", t.peerName)
         case .active:
             let speed = t.bytesPerSec > 0 ? " · \(fmt.string(fromByteCount: Int64(t.bytesPerSec)))/s" : ""
-            return "\(fmt.string(fromByteCount: t.done)) of \(fmt.string(fromByteCount: t.total))\(speed)"
-        case .done: return "Done · \(fmt.string(fromByteCount: t.total))" + (t.elapsed > 0 ? String(format: " in %.1f s", t.elapsed) : "")
+            return tr("{0} of {1}{2}", fmt.string(fromByteCount: t.done), fmt.string(fromByteCount: t.total), speed)
+        case .done: return tr("Done · {0}", fmt.string(fromByteCount: t.total)) + (t.elapsed > 0 ? String(format: " in %.1f s", t.elapsed) : "")
         case .failed(let why): return why
         }
     }

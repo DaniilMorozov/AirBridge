@@ -145,10 +145,10 @@ namespace AirBridge
         public static string Ago(long epochMs)
         {
             var d = DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeMilliseconds(epochMs);
-            if (d.TotalSeconds < 45) return "just now";
-            if (d.TotalMinutes < 60) return $"{(int)Math.Max(1, d.TotalMinutes)} min ago";
-            if (d.TotalHours < 24) return $"{(int)d.TotalHours} h ago";
-            return $"{(int)d.TotalDays} d ago";
+            if (d.TotalSeconds < 45) return Words.T("just now");
+            if (d.TotalMinutes < 60) return Words.T("{0} min ago", (int)Math.Max(1, d.TotalMinutes));
+            if (d.TotalHours < 24) return Words.T("{0} h ago", (int)d.TotalHours);
+            return Words.T("{0} d ago", (int)d.TotalDays);
         }
 
         private static DateTime _lastTrim = DateTime.MinValue;

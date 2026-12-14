@@ -8,7 +8,8 @@
 //! - `--addr <ip>`, `--link-port <port>`: the address and port to put in the pairing link, when other devices reach
 //!   this computer through forwarding (a VM, a router); by default the link names the port this computer listens on.
 
-#[cfg(target_os = "linux")]
+#[macro_use]
+mod words;
 #[cfg(target_os = "linux")]
 mod iphone;
 mod instance;
@@ -31,12 +32,17 @@ mod deskshare;
 #[cfg(target_os = "linux")]
 mod widgets;
 mod ringer;
+#[cfg(target_os = "linux")]
+mod preview;
 mod screentime;
 mod service;
 mod settings;
 mod setup;
+mod shelf;
 mod state;
+mod tips;
 mod ui;
+mod update;
 mod viewer;
 mod xfer;
 

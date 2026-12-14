@@ -92,9 +92,21 @@ import SwiftUI
         } else if type == .keyDown {
             armed = false
         }
+        // esc three times: out of full screen, keyboard and mouse back here. The first two still go over, it may need them.
+        if type == .keyDown, e.keyCode == 0x35, !e.isARepeat {
+            let now = ProcessInfo.processInfo.systemUptime
+            escapes = escapes.filter { now - $0 < 0.9 } + [now]
+            if escapes.count >= 3 {
+                escapes = []
+                view.releaseComputerKeys()
+                if w.styleMask.contains(.fullScreen) { w.toggleFullScreen(nil) }
+                return nil
+            }
+        }
         view.capturedKey(e)
         return nil
     }
+    private var escapes: [TimeInterval] = []
 }
 
 // MARK: - Guide
@@ -147,13 +159,13 @@ private struct KeyboardGuideView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Your keyboard on \(name)").font(.system(size: 20, weight: .semibold))
-                Text("This Mac's keys, working the \(system) way.").font(.system(size: 13)).foregroundStyle(.secondary)
+                Text(tr("Your keyboard on {0}", name)).font(.system(size: 20, weight: .semibold))
+                Text(tr("This Mac's keys, working the {0} way.", system)).font(.system(size: 13)).foregroundStyle(.secondary)
             }
             Toggle(isOn: $capture) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Capture the keyboard in full screen").font(.system(size: 13, weight: .medium))
-                    Text(capture ? "⌘Tab, ⌘Space and every other shortcut go to \(name)."
+                    Text(tr("Capture the keyboard in full screen")).font(.system(size: 13, weight: .medium))
+                    Text(capture ? tr("⌘Tab, ⌘Space and every other shortcut go to {0}.", name)
                          : "Typing works; shortcuts this Mac uses itself (⌘Tab, ⌘Space) stay on this Mac.")
                         .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -161,8 +173,8 @@ private struct KeyboardGuideView: View {
             .toggleStyle(.switch)
             .onChange(of: capture) { _, v in CastKeyboardPrefs.capture = v; onChange() }
             Picker("", selection: $style) {
-                Text("Shortcuts like this Mac").tag(KeyStyle.home)
-                Text("Keys as printed").tag(KeyStyle.printed)
+                Text(tr("Shortcuts like this Mac")).tag(KeyStyle.home)
+                Text(tr("Keys as printed")).tag(KeyStyle.printed)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -181,11 +193,11 @@ private struct KeyboardGuideView: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.white.opacity(0.08)))
-            Text("Press ⌃⌥ on their own to give the keyboard back to this Mac; click the screen to capture it again. Leaving full screen gives it back too. These choices are also in the View menu.")
+            Text("Press esc three times to leave full screen. ⌃⌥ on their own only give the keyboard back to this Mac; click the screen to capture it again. Leaving full screen gives it back too. These choices are also in the View menu.")
                 .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
-                Button("Done", action: onDone).keyboardShortcut(.defaultAction).controlSize(.large)
+                Button(tr("Done"), action: onDone).keyboardShortcut(.defaultAction).controlSize(.large)
             }
         }
         .padding(24)

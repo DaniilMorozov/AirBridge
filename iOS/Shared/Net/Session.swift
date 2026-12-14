@@ -131,6 +131,7 @@ nonisolated final class Session: @unchecked Sendable {
     // MARK: Sending
 
     func send(_ msg: [String: Any]) {
+        InputActivity.note(msg["t"] as? String)
         guard let data = Proto.encode(msg) else { return }
         sendText(data)
     }
@@ -289,6 +290,7 @@ nonisolated final class Session: @unchecked Sendable {
         case .text:
             guard inner.payload.count <= Proto.maxTextFrame, let msg = Proto.decode(inner.payload),
                   let t = msg.str("t") else { return }
+            InputActivity.note(t)
             route(t, msg)
         case .binary:
             switch inner.payload.first {
@@ -380,7 +382,7 @@ nonisolated final class Session: @unchecked Sendable {
         case (.client, .awaitingHello, "hello"):
             guard acceptHello(msg) else { return }
             if let expected = expectedPeerId, expected != peerId {
-                finishClient(.badHost("A different device answered at that address"))
+                finishClient(.badHost(tr("A different device answered at that address")))
                 return
             }
             let hostKnowsUs = msg.bool("paired") ?? false

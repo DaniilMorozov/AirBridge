@@ -30,10 +30,10 @@ nonisolated enum HUDCorner: String, CaseIterable, Sendable {
     var isLeft: Bool { self == .topLeft || self == .bottomLeft }
     var title: String {
         switch self {
-        case .topRight: "Top right"
-        case .topLeft: "Top left"
-        case .bottomRight: "Bottom right"
-        case .bottomLeft: "Bottom left"
+        case .topRight: tr("Top right")
+        case .topLeft: tr("Top left")
+        case .bottomRight: tr("Bottom right")
+        case .bottomLeft: tr("Bottom left")
         }
     }
 }
@@ -132,7 +132,7 @@ nonisolated enum DropItems {
 
     private static func uniqueName(_ name: String, in dir: URL) -> URL {
         let fm = FileManager.default
-        let name = name.isEmpty ? "File" : name
+        let name = name.isEmpty ? tr("File") : name
         let ext = (name as NSString).pathExtension
         let base = ext.isEmpty ? name : (name as NSString).deletingPathExtension
         var target = dir.appendingPathComponent(name)
@@ -239,7 +239,7 @@ nonisolated enum DropItems {
 
     /// "Report.pdf", "3 items".
     static func title(names: [String]) -> String {
-        names.count == 1 ? names[0] : "\(names.count) items"
+        names.count == 1 ? names[0] : tr("{0} items", names.count)
     }
 }
 
@@ -369,10 +369,10 @@ nonisolated enum TransferText {
         let s = Double(total - done) / bytesPerSec
         guard s.isFinite, s >= 1 else { return nil }
         let secs = Int(s.rounded(.up))
-        if secs < 60 { return "\(secs) s left" }
+        if secs < 60 { return tr("{0} s left", secs) }
         let mins = Int((Double(secs) / 60).rounded())
-        if mins < 60 { return "\(mins) min left" }
-        return "\(mins / 60) h \(mins % 60) min left"
+        if mins < 60 { return tr("{0} min left", mins) }
+        return tr("{0} h {1} min left", mins / 60, mins % 60)
     }
 
     /// How long a finished transfer took: "0.4 s", "22 s", "1 min 5 s", "1 h 2 min"; nil when unknown.
@@ -381,19 +381,19 @@ nonisolated enum TransferText {
         if secs < 10 { return String(format: "%.1f s", secs) }
         let s = Int(secs.rounded())
         if s < 60 { return "\(s) s" }
-        if s < 3600 { return s % 60 == 0 ? "\(s / 60) min" : "\(s / 60) min \(s % 60) s" }
-        return "\(s / 3600) h \(s % 3600 / 60) min"
+        if s < 3600 { return s % 60 == 0 ? tr("{0} min", s / 60) : tr("{0} min {1} s", s / 60, s % 60) }
+        return tr("{0} h {1} min", s / 3600, s % 3600 / 60)
     }
 
     /// "Sent · 1 GB · 22 s" for a finished card.
     static func finished(_ s: TransferStatus) -> String {
-        var parts = [s.direction == .outgoing ? "Sent" : "Received", bytes(s.total)]
+        var parts = [s.direction == .outgoing ? tr("Sent") : tr("Received"), bytes(s.total)]
         if let t = took(s.elapsed) { parts.append(t) }
         return parts.joined(separator: " · ")
     }
 
     /// "Report.pdf" or "3 files".
     static func what(_ s: TransferStatus) -> String {
-        s.fileCount == 1 && !s.firstName.isEmpty ? s.firstName : "\(s.fileCount) files"
+        s.fileCount == 1 && !s.firstName.isEmpty ? s.firstName : tr("{0} files", s.fileCount)
     }
 }

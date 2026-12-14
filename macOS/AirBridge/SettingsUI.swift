@@ -43,7 +43,7 @@ struct SettingToggleRow: View {
         .onHover { h in withAnimation(.easeOut(duration: 0.12)) { hovering = h } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
-        .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityValue(isOn ? tr("On") : tr("Off"))
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -135,10 +135,10 @@ enum SettingsTab: String, CaseIterable {
     case general, computers, phone, screenTime
     var title: String {
         switch self {
-        case .general: "General"
-        case .computers: "Computers"
-        case .phone: "Phone"
-        case .screenTime: "Screen time"
+        case .general: tr("General")
+        case .computers: tr("Computers")
+        case .phone: tr("Phone")
+        case .screenTime: tr("Screen time")
         }
     }
 }
@@ -187,11 +187,11 @@ struct TransferCornerRow: View {
             }
             .frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Transfer cards").font(.callout)
-                Text("Swipe one away to keep it in the menu bar").font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                Text(tr("Transfer cards")).font(.callout)
+                Text(tr("Swipe one away to keep it in the menu bar")).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(minLength: 8)
-            Picker("Transfer cards", selection: $corner) {
+            Picker(tr("Transfer cards"), selection: $corner) {
                 ForEach(HUDCorner.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
             }
             .labelsHidden()

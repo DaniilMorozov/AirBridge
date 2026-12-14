@@ -33,7 +33,7 @@ namespace AirBridge.Drop
 
         public bool IsFinished => FinishedUtc != null;
         public bool IsDone => Stage == HudStage.Transfer && Status?.State == TransferState.Done;
-        public string? Failure => Stage == HudStage.Transfer && Status?.State == TransferState.Failed ? Status.Error ?? "Failed" : null;
+        public string? Failure => Stage == HudStage.Transfer && Status?.State == TransferState.Failed ? Status.Error ?? Words.T("Failed") : null;
         public bool WasCancelledHere => Failure == TransferView.CancelledMessage;
         public bool CanRetry => !Incoming && Failure != null && !WasCancelledHere && Files.Count > 0 && !RetryUnavailable;
     }
@@ -189,7 +189,7 @@ namespace AirBridge.Drop
         public void Expire(DateTime nowUtc, bool autoHide)
         {
             foreach (var c in _cards.Where(c => c.Stage == HudStage.Launching && nowUtc - c.DeadlineUtc >= LaunchTimeout).ToList())
-                Fail(c.Id, "The transfer did not start", nowUtc);
+                Fail(c.Id, Words.T("The transfer did not start"), nowUtc);
             foreach (var c in _cards.ToList())
             {
                 if (c.FinishedUtc is not DateTime end) continue;

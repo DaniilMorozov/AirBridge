@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cg_title">तुमचा फोन, या कीबोर्डवरून</string>
+    <string name="cg_intro">मजकुराच्या जागेवर टॅप करा आणि लिहा. बाकी सर्व:</string>
+    <string name="cg_mac">Mac कीबोर्ड</string>
+    <string name="cg_windows">Windows कीबोर्ड</string>
+    <string name="cg_done">समजले</string>
+    <string name="cg_around">इकडे-तिकडे जा</string>
+    <string name="cg_home">होम</string>
+    <string name="cg_back">मागे</string>
+    <string name="cg_open_apps">उघडी ॲप्स</string>
+    <string name="cg_not_typing">तुम्ही लिहीत नसताना</string>
+    <string name="cg_last_app">आधीचे ॲप</string>
+    <string name="cg_all_apps">सर्व ॲप्स</string>
+    <string name="cg_notifs">सूचना</string>
+    <string name="cg_shade">पुन्हा दाबल्यास झटपट सेटिंग्ज</string>
+    <string name="cg_hand">ट्रॅकपॅड किंवा माउस</string>
+    <string name="cg_scroll">स्क्रोल, पान बदलणे</string>
+    <string name="cg_scroll_how">दोन बोटे किंवा व्हील. झटका दिला की पुढे सरकत राहते.</string>
+    <string name="cg_hold">दाबून धरणे</string>
+    <string name="cg_hold_how">किंवा राइट क्लिक</string>
+    <string name="cg_drag">ओढणे</string>
+    <string name="cg_drag_how">किंवा बटण दाबून ठेवा</string>
+    <string name="cg_go_home">संगणकावर परत</string>
+    <string name="cg_go_home_how">ज्या बाजूने आलात तिथूनच बाहेर ढकला</string>
+    <string name="cg_sound">आवाज आणि प्रकाश</string>
+    <string name="cg_volume">आवाज</string>
+    <string name="cg_brightness">चमक</string>
+    <string name="cg_music">मागील, चालू, पुढील</string>
+    <string name="cg_dnd">व्यत्यय नको</string>
+    <string name="cg_write">लिहिणे</string>
+    <string name="cg_word">शब्द पुसा</string>
+    <string name="cg_line">ओळ पुसा</string>
+    <string name="cg_copy">कॉपी, पेस्ट</string>
+    <string name="cg_undo">पूर्ववत करा</string>
+    <string name="cg_settings">कीबोर्ड शॉर्टकट</string>
+    <string name="cg_settings_sub">संगणकाच्या की आणि ट्रॅकपॅड या फोनवर काय करतात</string>
+</resources>

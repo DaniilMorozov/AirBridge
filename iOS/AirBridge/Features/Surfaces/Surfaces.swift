@@ -36,7 +36,7 @@ import WidgetKit
     static func peersChanged() { update() }
 
     static func received(_ text: String, from peerId: String) {
-        glance.add(text, from: AppModel.shared.devices.first { $0.id == peerId }?.name ?? "another device")
+        glance.add(text, from: AppModel.shared.devices.first { $0.id == peerId }?.name ?? tr("another device"))
         glance.save()
     }
 

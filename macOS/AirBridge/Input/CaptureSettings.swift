@@ -8,9 +8,9 @@ nonisolated enum CaptureStrength: Int, CaseIterable, Identifiable, Sendable {
     var id: Int { rawValue }
     var label: String {
         switch self {
-        case .easy: return "Easy"
-        case .normal: return "Normal"
-        case .firm: return "Firm"
+        case .easy: return tr("Easy")
+        case .normal: return tr("Normal")
+        case .firm: return tr("Firm")
         }
     }
 }

@@ -58,6 +58,32 @@ thread_local! {
     static WINDOWS: std::cell::RefCell<HashMap<String, ViewerWindow>> = std::cell::RefCell::new(HashMap::new());
 }
 
+/// The size asked for: what the picture takes on this screen, in real pixels. Any thread.
+#[derive(Clone, Default)]
+struct Want(Arc<std::sync::Mutex<(u32, u32)>>);
+
+impl Want {
+    /// Before anything is drawn: the window's own size, room left for either shape.
+    fn fit(&self, win: &ViewerWindow) {
+        let (sw, sh) = platform::window::screen_size().map_or((1920, 1200), |(w, h)| (w as u32, h as u32));
+        let size = win.window().size();
+        *self.0.lock().unwrap() = (size.width.clamp(640, sw.max(640)), size.height.clamp(640, sh.max(640)));
+    }
+    /// True when it is another size (a pixel or two of rounding is the same one).
+    fn set(&self, w: u32, h: u32) -> bool {
+        let mut n = self.0.lock().unwrap();
+        if w < 50 || h < 50 || (n.0.abs_diff(w) <= 3 && n.1.abs_diff(h) <= 3) {
+            return false;
+        }
+        *n = (w, h);
+        true
+    }
+    fn start(&self) -> Value {
+        let n = *self.0.lock().unwrap();
+        view::start(n.0, n.1)
+    }
+}
+
 /// A device offers its screen (`mirror_offer`): its window opens, or starts over when it is still open from before.
 pub fn offered(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Command>) {
     let was_open = WINDOWS.with(|ws| ws.borrow().get(peer).map(|w| w.as_weak()));
@@ -77,6 +103,7 @@ pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Comman
         }
     }
     let Ok(win) = ViewerWindow::new() else { return };
+    words!(win);
     let computer = !matches!(plat, "android" | "ios");
     win.set_device_name(name.into());
     win.set_computer(computer);
@@ -97,6 +124,8 @@ pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Comman
             let _ = c.send(Command::Send { peer: p.clone(), msg: m });
         }
     };
+    let want = Want::default();
+    want.fit(&win);
     #[cfg(target_os = "linux")]
     let pro = plat == "android" && crate::promirror::wanted(peer);
     #[cfg(not(target_os = "linux"))]
@@ -104,14 +133,14 @@ pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Comman
     if pro {
         #[cfg(target_os = "linux")]
         {
-            let (c, p) = (commands.clone(), peer.to_string());
+            let (c, p, want) = (commands.clone(), peer.to_string(), want.clone());
             crate::promirror::start(peer, name, crate::promirror::ip_of(peer), move || {
                 // adb couldn't reach the phone: normal mirroring instead.
-                let _ = c.send(Command::Send { peer: p, msg: view::start(1920, 1200) });
+                let _ = c.send(Command::Send { peer: p, msg: want.start() });
             });
         }
     } else {
-        send(view::start(1920, 1200));
+        send(want.start());
     }
     spawn_decoder(win.as_weak(), rx, send.clone(), device.clone(), computer);
 
@@ -151,11 +180,22 @@ pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Comman
     }
     let grab: Rc<std::cell::RefCell<Option<Capture>>> = Rc::default();
     let wayland_release = Rc::new(std::cell::RefCell::new(CtrlAlt::default()));
+    let wl_escapes = std::cell::RefCell::new(Escapes::default());
     {
         let (s, i) = (send.clone(), input.clone());
         let (wl_grab, wl_release, wl_win) = (grab.clone(), wayland_release.clone(), win.as_weak());
         win.on_key(move |text, down, repeat| {
             let Some(hid) = keys::hid(&text) else { return };
+            // Out of full screen, with or without the keyboard captured. (X11's capture takes the keys before they get here.)
+            if !repeat && wl_escapes.borrow_mut().key(hid, down) {
+                if let Some(w) = wl_win.upgrade().filter(|w| w.get_full()) {
+                    for m in i.borrow_mut().release_all() {
+                        s(m);
+                    }
+                    w.invoke_toggle_full();
+                    return;
+                }
+            }
             if wl_grab.borrow().as_ref().is_some_and(|c| c.is_wayland()) && wl_release.borrow_mut().key(hid, down) {
                 if let Some(w) = wl_win.upgrade() {
                     for m in i.borrow_mut().release_all() {
@@ -187,14 +227,18 @@ pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Comman
                 #[cfg(target_os = "linux")]
                 if let Some(c) = wayland_inhibit(&w) {
                     *grab.borrow_mut() = Some(c);
-                    flash(&w, "Keyboard captured: every shortcut goes there. Press Ctrl+Alt to give it back");
+                    flash(&w, &tr!("Keyboard captured: every shortcut goes there. Esc three times leaves full screen"));
                     return;
                 }
                 let (s2, weak) = (s.clone(), w.as_weak());
                 let mut chords = Input::new_chords(&i.borrow().plat);
-                let mut ctrl_alt = CtrlAlt::default();
+                let (mut ctrl_alt, mut escapes) = (CtrlAlt::default(), Escapes::default());
                 let g = platform::window::KeyboardGrab::start(&name, move |evdev, down| {
                     let Some(hid) = keys::from_evdev(evdev) else { return };
+                    if escapes.key(hid, down) {
+                        let _ = weak.upgrade_in_event_loop(|w| if w.get_full() { w.invoke_toggle_full() });
+                        return;
+                    }
                     let out = match &mut chords {
                         Some(c) => c.key(hid, down).into_iter().map(|(h, d)| json!({"t":"key","hid":h,"down":d,"mods":c.mods()})).collect(),
                         None => vec![json!({"t":"key","hid":hid,"down":down,"mods":0})],
@@ -214,11 +258,11 @@ pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Comman
                 match g {
                     Some(g) => {
                         *grab.borrow_mut() = Some(Capture::X11(g));
-                        flash(&w, "Keyboard captured: every shortcut goes there. Press Ctrl+Alt to give it back");
+                        flash(&w, &tr!("Keyboard captured: every shortcut goes there. Esc three times leaves full screen"));
                     }
                     None => {
                         eprintln!("airbridge: no keyboard capture on this desktop");
-                        flash(&w, "This desktop doesn't let apps capture the keyboard; shortcuts stay here")
+                        flash(&w, &tr!("This desktop doesn't let apps capture the keyboard; shortcuts stay here"))
                     }
                 }
             } else if !want && have {
@@ -232,7 +276,7 @@ pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Comman
             suspended.set(true);
             u();
             if let Some(w) = w.upgrade() {
-                flash(&w, "Keyboard given back. Click the screen to capture it again");
+                flash(&w, &tr!("Keyboard given back. Click the screen to capture it again"));
             }
         });
     }
@@ -257,8 +301,24 @@ pub fn open(peer: &str, name: &str, plat: &str, commands: UnboundedSender<Comman
         });
     }
     {
-        let s = send.clone();
-        win.on_retry(move || s(view::start(1920, 1200)));
+        let (s, want) = (send.clone(), want.clone());
+        win.on_retry(move || s(want.start()));
+    }
+    // The picture exactly as large as it is shown, pixel for pixel: asked for again once a new size has settled.
+    {
+        let (s, want, w) = (send.clone(), want.clone(), win.as_weak());
+        let settle = Rc::new(slint::Timer::default());
+        win.on_resized(move || {
+            let (s, want, w) = (s.clone(), want.clone(), w.clone());
+            settle.start(slint::TimerMode::SingleShot, Duration::from_millis(350), move || {
+                let Some(w) = w.upgrade() else { return };
+                let sf = w.window().scale_factor();
+                let (pw, ph) = ((w.get_pic_width() * sf).round() as u32, (w.get_pic_height() * sf).round() as u32);
+                if want.set(pw, ph) && w.get_streaming() && !pro {
+                    s(want.start());
+                }
+            });
+        });
     }
     // Closing (the bar's button or the desktop): stop the stream, give every key back.
     let close = {
@@ -403,6 +463,25 @@ fn flash(w: &ViewerWindow, text: &str) {
             }
         }
     });
+}
+
+/// Esc three times within a second: out of full screen, keyboard and mouse back here. The first two still go over.
+#[derive(Default)]
+struct Escapes(Vec<Instant>);
+
+impl Escapes {
+    fn key(&mut self, hid: u32, down: bool) -> bool {
+        if hid != 0x29 || !down {
+            return false;
+        }
+        self.0.retain(|t| t.elapsed() < Duration::from_millis(900));
+        self.0.push(Instant::now());
+        let out = self.0.len() >= 3;
+        if out {
+            self.0.clear();
+        }
+        out
+    }
 }
 
 /// Ctrl+Alt pressed and released with nothing else: give the keyboard back.
@@ -596,14 +675,14 @@ fn apply_view(w: &ViewerWindow, v: &View) {
     match &v.phase {
         Phase::Connecting => {
             w.set_streaming(false);
-            w.set_status_title("Connecting…".into());
+            w.set_status_title(tr!("Connecting…").into());
             w.set_status_sub("".into());
             w.set_can_retry(false);
         }
         Phase::Waiting => {
             w.set_streaming(false);
-            w.set_status_title("Allow on your phone".into());
-            w.set_status_sub("Tap Start now on the phone to show its screen here.".into());
+            w.set_status_title(tr!("Allow on your phone").into());
+            w.set_status_sub(tr!("Tap Start now on the phone to show its screen here.").into());
             w.set_can_retry(false);
         }
         Phase::Streaming => {

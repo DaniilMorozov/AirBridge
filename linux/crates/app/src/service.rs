@@ -146,6 +146,12 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
     // §8.1: this computer's mouse can cross an edge to another device.
     if crate::control::can_lead() {
         caps.push(caps::CTL_SOURCE.into());
+        // §8.6: follows its pointer on from one device to the next, and lets others pass through here.
+        caps.push("ctl_pass".into());
+        // §8.6 "Any keyboard": X11 lets go of only the keyboard; Wayland lends it together with the pointer or not at all.
+        if std::env::var_os("WAYLAND_DISPLAY").is_none() {
+            caps.push("kb_guest".into());
+        }
     }
     // §8.7: share this screen with mirror sinks, when it can be grabbed here.
     if crate::mirror::available() {
@@ -192,7 +198,7 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
                 let r = net::host::dial(&host, port, cfg, tx, sessions).await;
                 dialing.lock().unwrap().remove(&key);
                 if let (Err(e), true) = (r, by_user) {
-                    notify(Notice::ConnectFailed { text: format!("Couldn't connect to {key}: {e}") });
+                    notify(Notice::ConnectFailed { text: tr!("Couldn't connect to {0}: {1}", key, e) });
                 }
             });
         }
@@ -242,6 +248,8 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
     let (to_bat, bat_rx) = mpsc::unbounded_channel();
     tokio::spawn(crate::batteryshare::run(sessions.clone(), bat_rx));
     let (to_st, st_rx) = mpsc::unbounded_channel();
+    #[cfg(target_os = "linux")]
+    tokio::spawn(crate::preview::serve());
     tokio::spawn(crate::screentime::run(sessions.clone(), notify.clone(), st_rx));
     let (to_mirror, mirror_rx) = mpsc::unbounded_channel();
     tokio::spawn(crate::mirror::run(sessions.clone(), mirror_rx));
@@ -423,7 +431,7 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
                         let name = peer_names.lock().unwrap().get(&peer).cloned().unwrap_or_default();
                         let files = files.clone();
                         tokio::spawn(async move {
-                            let paths = platform::files::pick(&format!("Send to {name}")).await;
+                            let paths = platform::files::pick(&tr!("Send to {0}", name)).await;
                             if !paths.is_empty() {
                                 files.send(&peer, &name, paths);
                             }
@@ -449,7 +457,7 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
                     Some(Command::ProForget { peer }) => crate::promirror::forget(&peer),
                     Some(Command::Connect { addr }) => match split_addr(&addr) {
                         Some((h, p)) => dial(h, p, true),
-                        None => notify(Notice::ConnectFailed { text: "That isn't an address (try 192.168.1.20)".into() }),
+                        None => notify(Notice::ConnectFailed { text: tr!("That isn't an address (try 192.168.1.20)").into() }),
                     },
                     Some(Command::Rename { name }) => {
                         let name: String = name.trim().chars().take(64).collect();
@@ -474,7 +482,7 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
                             let name = me.lock().unwrap().name.clone();
                             airweb = crate::airweb::Session::start(name, move || { let _ = tx.send(()); }).await;
                             if airweb.is_none() {
-                                notify(Notice::ConnectFailed { text: "AirWeb couldn't start: ports 47650 to 47659 are all in use".into() });
+                                notify(Notice::ConnectFailed { text: tr!("AirWeb couldn't start: ports 47650 to 47659 are all in use").into() });
                             }
                         }
                         let _ = aw_tx.send(());

@@ -155,7 +155,7 @@ import SwiftUI
         let urls = DropItems.fileURLs(pb)
         if !urls.isEmpty { return DropItems.title(names: urls.map(\.lastPathComponent)) }
         let n = DropItems.count(pb)
-        return n == 1 ? "1 item" : "\(n) items"
+        return n == 1 ? "1 item" : tr("{0} items", n)
     }
 
     // MARK: Open / close
@@ -359,7 +359,7 @@ import SwiftUI
             guard let self else { Self.removeTemp(temp); return }
             guard !files.isEmpty else {
                 Self.removeTemp(temp)
-                AppModel.shared.notice(recover.isEmpty ? "Only files and folders with files in them can be sent"
+                AppModel.shared.notice(recover.isEmpty ? tr("Only files and folders with files in them can be sent")
                     : "Could not read \(recover[0].lastPathComponent): macOS removed it when you let go. Wait for the thumbnail to save, then drag the saved file.")
                 self.close()
                 return
@@ -378,7 +378,7 @@ import SwiftUI
         Self.removeTemp(heldTemp)
         heldFiles = files
         heldTemp = temp
-        model.itemTitle = files.count == 1 ? files[0].lastPathComponent : "\(files.count) files"
+        model.itemTitle = files.count == 1 ? files[0].lastPathComponent : tr("{0} files", files.count)
         model.held = true
         model.cursor = nil
         open()
@@ -410,7 +410,7 @@ import SwiftUI
         case .device(let id):
             guard let peer = model.peer(id) ?? targetsNow().first(where: { $0.id == id }) else {
                 cleanup?()
-                AppModel.shared.notice("That device is no longer connected")
+                AppModel.shared.notice(tr("That device is no longer connected"))
                 return
             }
             if targetsNow().count == 1 {

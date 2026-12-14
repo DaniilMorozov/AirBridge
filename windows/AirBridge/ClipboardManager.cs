@@ -171,12 +171,50 @@ namespace AirBridge
                 bmp.Freeze();
             }
             catch (Exception ex) { Log.Warn($"Cannot read the received picture: {ex.Message}"); return false; }
+            // Windows' clipboard history (Win+V) leaves out pictures that are too big for it: measured, 9.9 MB of pixels goes in and
+            // 15 MB doesn't, and a phone's screenshot is 10 to 30. So a copy that fits first, which Win+V keeps, then the whole one.
+            double bytes = bmp.PixelWidth * (double)bmp.PixelHeight * 4;
+            if (bytes > HistoryBytes && SetImage(Smaller(path, bmp.PixelHeight * Math.Sqrt(HistoryBytes / bytes))))
+            {
+                uint mine = GetClipboardSequenceNumber();
+                var later = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
+                later.Tick += (_, _) =>
+                {
+                    later.Stop();
+                    if (GetClipboardSequenceNumber() == mine && SetImage(bmp)) Log.Info($"clipboard: picture {bmp.PixelWidth}x{bmp.PixelHeight} ready to paste, a smaller copy in Win+V");
+                };
+                later.Start();
+                return true;
+            }
+            if (SetImage(bmp)) { Log.Info($"clipboard: picture {bmp.PixelWidth}x{bmp.PixelHeight} ready to paste"); return true; }
+            Log.Warn("Could not put the received picture on the clipboard");
+            return false;
+        }
+
+        private const double HistoryBytes = 9.0 * 1024 * 1024;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint GetClipboardSequenceNumber();
+
+        private static BitmapSource Smaller(string path, double height)
+        {
+            var b = new BitmapImage();
+            b.BeginInit();
+            b.CacheOption = BitmapCacheOption.OnLoad;
+            b.DecodePixelHeight = Math.Max(1, (int)height);
+            b.UriSource = new Uri(path);
+            b.EndInit();
+            b.Freeze();
+            return b;
+        }
+
+        private static bool SetImage(BitmapSource picture)
+        {
             for (int i = 0; i < 10; i++)
             {
-                try { Put(d => d.SetImage(bmp)); return true; }
+                try { Put(d => d.SetImage(picture)); return true; }
                 catch (Exception) { Thread.Sleep(30); }
             }
-            Log.Warn("Could not put the received picture on the clipboard");
             return false;
         }
 

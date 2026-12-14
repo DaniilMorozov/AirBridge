@@ -28,19 +28,20 @@ class ControlLeaseTest {
         assertNull(l.onEnter("A", 10))
     }
 
-    @Test fun inputFromNonHolderIsDroppedWithThrottledBusy() {
+    @Test fun twoDevicesWorkTogether() {
         l.onEnter("A", 0)
-        assertEquals(Drop("B"), l.onInput("B", 100))
-        assertEquals(Drop(null), l.onInput("B", 1500))
-        assertEquals(Drop("B"), l.onInput("B", 2100))
-        assertEquals(Accept(false), l.onInput("A", 2200))
+        assertEquals(Accept(false), l.onInput("B", 100))
+        assertEquals(Accept(false), l.onInput("A", 200))
+        assertEquals("A", l.holder) // B only helps: A's pointer is the one that came in by an edge
+        assertFalse(l.onLeave("B"))
+        assertEquals("A", l.holder)
     }
 
     @Test fun implicitLeaseExpiresAfter1500ms() {
         assertEquals(Accept(true), l.onInput("A", 0))
         assertFalse(l.explicit)
-        assertEquals(Drop("B"), l.onInput("B", 1000))
-        assertEquals(Accept(false), l.onInput("A", 1400)) // refreshes
+        assertEquals(Accept(false), l.onInput("B", 1000))
+        assertEquals(Accept(false), l.onInput("B", 1400)) // either one keeps it going
         assertEquals(1400L + 1500L, l.nextExpiry())
         assertNull(l.expire(2800))
         assertEquals("A", l.expire(2900))

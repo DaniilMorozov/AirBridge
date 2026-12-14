@@ -56,7 +56,7 @@ import CryptoKit
         if h == lastReceivedHash || h == lastSentHash { return }
         guard ClipboardSync.passesFilters(text) else { return }
         guard text.utf8.count <= Proto.clipMaxBytes else {
-            AppModel.shared.notice("Clipboard too large to sync (over 512 KB)")
+            AppModel.shared.notice(tr("Clipboard too large to sync (over 512 KB)"))
             return
         }
         lastSentHash = h
@@ -116,11 +116,11 @@ import CryptoKit
             else if v?.isDirectory == true { folders += 1 }
         }
         guard !files.isEmpty else {
-            if folders > 0 { notice("Folders can't go through the clipboard yet. Send them with AirBridge instead.") }
+            if folders > 0 { notice(tr("Folders can't go through the clipboard yet. Send them with AirBridge instead.")) }
             return
         }
         guard files.count <= Proto.clipFilesMaxCount, total <= Int64(Proto.clipFilesMaxBytes) else {
-            notice("Copied files are too big to sync (over 100 MB or 20 files)")
+            notice(tr("Copied files are too big to sync (over 100 MB or 20 files)"))
             return
         }
         let key = urls.map { u -> String in
@@ -141,7 +141,7 @@ import CryptoKit
             if data == nil, let tiff { data = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) }
             guard let data, !data.isEmpty else { return }
             guard data.count <= Proto.clipImageMaxBytes else {
-                await MainActor.run { ClipboardSync.shared.notice("That image is too big to sync (over 25 MB)") }
+                await MainActor.run { ClipboardSync.shared.notice(tr("That image is too big to sync (over 25 MB)")) }
                 return
             }
             let h = Data(SHA256.hash(data: data))

@@ -51,7 +51,7 @@ namespace AirBridge.Net
         public static void SetOwn(JsonObject? msg)
         {
             if (msg == null) return;
-            lock (Gate) Board.Apply(OwnId, "This PC", "windows", msg, DateTime.UtcNow);
+            lock (Gate) Board.Apply(OwnId, Words.T("This PC"), "windows", msg, DateTime.UtcNow);
         }
 
         public static void Forget(string id)

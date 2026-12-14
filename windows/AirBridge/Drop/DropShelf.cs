@@ -112,11 +112,11 @@ namespace AirBridge.Drop
                     Width = PillWidth, Height = PillHeight, CornerRadius = new CornerRadius(PillHeight / 2),
                     Background = DropUi.Card, BorderBrush = DropUi.CardBorder, BorderThickness = new Thickness(1),
                     HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
-                    Margin = new Thickness(Gutter), Opacity = 0.72, ToolTip = "Drop files here to send them with AirBridge",
+                    Margin = new Thickness(Gutter), Opacity = 0.72, ToolTip = Words.T("Drop files here to send them with AirBridge"),
                 };
                 var pillContent = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
                 pillContent.Children.Add(DropUi.Glyph(DropUi.GDrop, 12, DropUi.Muted));
-                var pillText = DropUi.Text("Drop", 12, DropUi.Muted, FontWeights.SemiBold);
+                var pillText = DropUi.Text(Words.T("Drop"), 12, DropUi.Muted, FontWeights.SemiBold);
                 pillText.Margin = new Thickness(7, 0, 0, 1);
                 pillContent.Children.Add(pillText);
                 _pill.Child = pillContent;
@@ -124,7 +124,7 @@ namespace AirBridge.Drop
                 _pill.MouseEnter += (_, _) => DropUi.Animate(_pill, OpacityProperty, 1, 150);
                 _pill.MouseLeave += (_, _) => { if (!_expanded) DropUi.Animate(_pill, OpacityProperty, 0.72, 200); };
                 var menu = new ContextMenu();
-                var hide = new MenuItem { Header = "Hide drop shelf" };
+                var hide = new MenuItem { Header = Words.T("Hide drop shelf") };
                 hide.Click += (_, _) => DropSettings.ShelfEnabled = false;
                 menu.Items.Add(hide);
                 _pill.ContextMenu = menu;
@@ -132,9 +132,9 @@ namespace AirBridge.Drop
                 _headerClose = new Border
                 {
                     Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Background = DropUi.PillBg, Cursor = Cursors.Hand,
-                    Child = DropUi.Glyph(DropUi.GClose, 7, DropUi.Muted), Visibility = Visibility.Collapsed, ToolTip = "Cancel",
+                    Child = DropUi.Glyph(DropUi.GClose, 7, DropUi.Muted), Visibility = Visibility.Collapsed, ToolTip = Words.T("Cancel"),
                 };
-                System.Windows.Automation.AutomationProperties.SetName(_headerClose, "Cancel");
+                System.Windows.Automation.AutomationProperties.SetName(_headerClose, Words.T("Cancel"));
                 _headerClose.MouseLeftButtonUp += (_, e) => { e.Handled = true; DropHeld(); };
 
                 _dock = new Border
@@ -145,7 +145,7 @@ namespace AirBridge.Drop
                     RenderTransformOrigin = new Point(1, 1), RenderTransform = _dockScale,
                     Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 5, Direction = 270, Opacity = 0.4 },
                 };
-                System.Windows.Automation.AutomationProperties.SetName(_dock, "Send with AirBridge");
+                System.Windows.Automation.AutomationProperties.SetName(_dock, Words.T("Send with AirBridge"));
                 _root.Children.Add(_dock);
                 _root.Children.Add(_pill);
 
@@ -201,8 +201,8 @@ namespace AirBridge.Drop
                 if (_layout.Mode == DockMode.None)
                 {
                     var hint = new StackPanel { Width = _layout.Width - 2 * DockLayout.Padding };
-                    var t1 = DropUi.Text("No devices connected", 13.5, null, FontWeights.SemiBold);
-                    var t2 = DropUi.Text("Pair one from the AirBridge tray menu.", 12, DropUi.Muted);
+                    var t1 = DropUi.Text(Words.T("No devices connected"), 13.5, null, FontWeights.SemiBold);
+                    var t2 = DropUi.Text(Words.T("Pair one from the AirBridge tray menu."), 12, DropUi.Muted);
                     t1.HorizontalAlignment = t2.HorizontalAlignment = HorizontalAlignment.Center;
                     hint.Children.Add(t1);
                     hint.Children.Add(t2);
@@ -233,7 +233,7 @@ namespace AirBridge.Drop
                 _collapse.Stop();
                 if (!HasFiles(e)) { e.Effects = DragDropEffects.None; e.Handled = true; return; }
                 if (e.Data.GetData(DataFormats.FileDrop) is string[] paths)
-                    _itemTitle = paths.Length == 1 ? System.IO.Path.GetFileName(paths[0]) : $"{paths.Length} items";
+                    _itemTitle = paths.Length == 1 ? System.IO.Path.GetFileName(paths[0]) : Words.T("{0} items", paths.Length);
                 if (!_expanded) Expand();
                 OnDragOver(sender, e);
             }
@@ -272,7 +272,7 @@ namespace AirBridge.Drop
                     if (files.Count == 0)
                     {
                         _held = null;
-                        App.Notify("AirBridge", "Only files and folders with files in them can be sent.");
+                        App.Notify("AirBridge", Words.T("Only files and folders with files in them can be sent."));
                         Collapse();
                         return;
                     }
@@ -361,11 +361,11 @@ namespace AirBridge.Drop
                 foreach (var b in _bubbles) b.Update(cx, cy, hot == b.Slot, clickable: _held is { Count: > 0 });
                 _headerClose.Visibility = _held != null ? Visibility.Visible : Visibility.Collapsed;
                 string what = string.IsNullOrEmpty(_itemTitle) ? "files" : _itemTitle;
-                _header.Text = _held is { Count: > 0 } ? $"Choose where to send {what}"
-                             : hot != null ? $"Send {what} to {_targets.FirstOrDefault(t => t.Id == hot.PeerId)?.Name}"
-                             : _layout.Mode == DockMode.Single ? $"Drop to send to {_targets[0].Name}"
+                _header.Text = _held is { Count: > 0 } ? Words.T("Choose where to send {0}", what)
+                             : hot != null ? Words.T("Send {0} to {1}", what, _targets.FirstOrDefault(t => t.Id == hot.PeerId)?.Name)
+                             : _layout.Mode == DockMode.Single ? Words.T("Drop to send to {0}", _targets[0].Name)
                              : _layout.Mode == DockMode.None ? "AirBridge"
-                             : $"Send {what}";
+                             : Words.T("Send {0}", what);
             }
         }
 
@@ -407,7 +407,7 @@ namespace AirBridge.Drop
 
                 Background = null;
                 Width = 0; Height = 0;
-                System.Windows.Automation.AutomationProperties.SetName(this, $"Send to {peer.Name}");
+                System.Windows.Automation.AutomationProperties.SetName(this, Words.T("Send to {0}", peer.Name));
                 _disc.Cursor = Cursors.Hand;
                 _disc.MouseLeftButtonUp += (_, e) => { if (_clickable) { e.Handled = true; Clicked?.Invoke(); } };
                 _disc.MouseEnter += (_, _) => { if (_clickable) Grow(1.08); };

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text.Json.Nodes;
+using System.Threading;
 
 namespace AirBridge.Input
 {
@@ -44,7 +45,23 @@ namespace AirBridge.Input
 
         public PhoneMirrorState State { get { lock (_lock) return _state; } }
 
-        public void Start(int maxSide = 2400)
+        private int _wantW = 1280, _wantH = 1280;
+
+        /// <summary>The picture's real pixels on this PC. A bigger one would only be shrunk again here, blurred and decoded for
+        /// nothing: a small old PC fell behind on it and the source cut the quality until the picture broke into squares.</summary>
+        public void Want(int w, int h)
+        {
+            w = Math.Clamp(w, 320, 3840) & ~1; h = Math.Clamp(h, 240, 3840) & ~1;
+            lock (_lock)
+            {
+                if (Math.Abs(w - _wantW) < 8 && Math.Abs(h - _wantH) < 8) return;
+                _wantW = w; _wantH = h;
+                if (!_active || _state.Phase != PhoneMirrorPhase.Streaming) return;
+            }
+            if (ProActive?.Invoke(Peer) != true) SendStart();
+        }
+
+        public void Start()
         {
             lock (_lock)
             {
@@ -54,17 +71,19 @@ namespace AirBridge.Input
                 var p = PeerDirectory.Find(Peer);
                 Set(new PhoneMirrorState { Control = p?.Caps.Contains("ctl_target") == true, Typing = p?.Caps.Contains("type_target") == true });
             }
-            if (ProStart?.Invoke(this, () => SendStart(maxSide)) == true) return;
-            SendStart(maxSide);
+            if (ProStart?.Invoke(this, SendStart) == true) return;
+            SendStart();
         }
 
-        private void SendStart(int maxSide)
+        private void SendStart()
         {
+            int w, h;
+            lock (_lock) { w = _wantW; h = _wantH; }
             PeerBus.Send(Peer, new JsonObject
             {
                 ["t"] = "mirror_start",
                 ["codecs"] = new JsonArray("h264", "hevc"),
-                ["maxW"] = maxSide, ["maxH"] = maxSide, ["fps"] = 60, ["bitrate"] = 30_000_000, ["ackEvery"] = MirrorAckPolicy.Every,
+                ["maxW"] = w, ["maxH"] = h, ["fps"] = 60, ["bitrate"] = 30_000_000, ["ackEvery"] = MirrorAckPolicy.Every,
             });
         }
 
@@ -127,22 +146,72 @@ namespace AirBridge.Input
         public void OnFrame(ReadOnlyMemory<byte> frame, bool pro)
         {
             if (!MirrorFrame.TryParse(frame.Span, out ulong pts, out bool key, out _)) return;
-            IMirrorVideoDecoder? dec;
-            bool ack;
-            lock (_lock)
+            lock (_lock) { if (!_active) return; }
+            // Decoded on a thread of its own: this one brings everything else from the device as well, the pointer included.
+            var copy = frame.ToArray();
+            int waiting;
+            lock (_queue) { _queue.Enqueue((copy, pts, key, pro)); waiting = _queue.Count; Monitor.Pulse(_queue); }
+            if (_worker == null) StartWorker();
+            if (waiting > 45) // hopelessly behind: go on from the next whole picture
             {
-                if (!_active) return;
-                dec = _decoder;
-                ack = _acks.OnFrame(Environment.TickCount64);
+                lock (_queue) _queue.Clear();
+                RequestKeyframe(force: false);
             }
-            // §8.7: acks are independent of decoding.
-            if (ack && !pro) PeerBus.Send(Peer, new JsonObject { ["t"] = "mirror_ack", ["pts"] = (long)pts });
-            if (dec == null) return;
-            bool ok;
-            try { ok = dec.Decode(frame.Span[10..], pts, key); }
-            catch (Exception ex) { Debug.WriteLine($"mirror decode: {ex.Message}"); ok = false; }
-            if (!ok) RequestKeyframe(force: false);
         }
+
+        private readonly Queue<(byte[] Data, ulong Pts, bool Key, bool Pro)> _queue = new();
+        private Thread? _worker;
+
+        private void StartWorker()
+        {
+            lock (_queue)
+            {
+                if (_worker != null) return;
+                _worker = new Thread(Work) { IsBackground = true, Name = "mirror decode" };
+                _worker.Start();
+            }
+        }
+
+        private void Work()
+        {
+            int n = 0, most = 0; double busy = 0; long since = Environment.TickCount64, bytes = 0;
+            while (true)
+            {
+                (byte[] Data, ulong Pts, bool Key, bool Pro) f;
+                lock (_queue)
+                {
+                    while (_queue.Count == 0)
+                        if (!Monitor.Wait(_queue, 5000) && _queue.Count == 0) { _worker = null; return; } // the window closed or nothing comes
+                    most = Math.Max(most, _queue.Count);
+                    f = _queue.Dequeue();
+                }
+                IMirrorVideoDecoder? dec;
+                bool ack;
+                lock (_lock)
+                {
+                    if (!_active) continue;
+                    dec = _decoder;
+                    ack = _acks.OnFrame(Environment.TickCount64);
+                }
+                long t = Stopwatch.GetTimestamp();
+                bool ok = dec == null;
+                if (dec != null)
+                    try { ok = dec.Decode(f.Data.AsSpan(10), f.Pts, f.Key); }
+                    catch (Exception ex) { Debug.WriteLine($"mirror decode: {ex.Message}"); ok = false; }
+                busy += Stopwatch.GetElapsedTime(t).TotalMilliseconds; n++; bytes += f.Data.Length;
+                // §8.7: told once it is done, so the source goes as fast as this PC can show it and no faster.
+                if (ack && !f.Pro) PeerBus.Send(Peer, new JsonObject { ["t"] = "mirror_ack", ["pts"] = (long)f.Pts });
+                if (!ok) RequestKeyframe(force: false);
+                long now = Environment.TickCount64;
+                if (now - since >= 10_000)
+                {
+                    AirBridge.Net.Log.Info($"mirror: showing {_shownW}x{_shownH}, {n * 1000.0 / (now - since):0} pictures a second, {busy / n:0.0} ms each, {bytes * 8 / (now - since)} kbit/s, up to {most} waiting");
+                    n = 0; busy = 0; bytes = 0; most = 0; since = now;
+                }
+            }
+        }
+
+        private int _shownW, _shownH;
 
         public void RequestKeyframe(bool force)
         {
@@ -158,6 +227,7 @@ namespace AirBridge.Input
 
         private void OnDecoded(int w, int h, int stride, byte[] px)
         {
+            _shownW = w; _shownH = h;
             bool first;
             lock (_lock)
             {

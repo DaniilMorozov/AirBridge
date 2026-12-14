@@ -58,6 +58,35 @@ pub struct Settings {
     /// Calls answered here use this computer's speakers and microphone over Bluetooth (§13.4).
     #[serde(default = "yes")]
     pub talk_here: bool,
+    /// Look for a new version at the start.
+    #[serde(default = "yes")]
+    pub update_check: bool,
+    /// The app's language (`words::CHOICES`), "" = the desktop's.
+    #[serde(default)]
+    pub language: String,
+    /// The tips opened by themselves once (or never will: see [`decide_tips`]).
+    #[serde(default)]
+    pub tips_seen: bool,
+    #[serde(default)]
+    pub tips_decided: bool,
+    /// Alt has to be held to cross an edge.
+    #[serde(default)]
+    pub alt_cross: bool,
+    /// Space in the file manager looks inside the selected file.
+    #[serde(default = "yes")]
+    pub preview_space: bool,
+}
+
+/// Once, at the first start of a version that opens the tips by itself: whoever had devices paired before doesn't need them,
+/// and an update is no reason to explain it again.
+pub fn decide_tips(used_before: bool) {
+    let dir = net::store::default_dir();
+    let mut s = load(&dir);
+    if !s.tips_decided {
+        s.tips_decided = true;
+        s.tips_seen |= used_before;
+        save(&dir, &s);
+    }
 }
 
 impl Settings {
@@ -77,6 +106,9 @@ impl Settings {
             "capture_keyboard" => &mut self.capture_keyboard,
             "home_shortcuts" => &mut self.home_shortcuts,
             "talk_here" => &mut self.talk_here,
+            "update_check" => &mut self.update_check,
+            "alt_cross" => &mut self.alt_cross,
+            "preview_space" => &mut self.preview_space,
             _ => return false,
         };
         *f = on;
@@ -114,6 +146,12 @@ impl Default for Settings {
             desktop_widgets: false,
             call_ring: 0,
             talk_here: true,
+            update_check: true,
+            language: String::new(),
+            tips_seen: false,
+            tips_decided: false,
+            alt_cross: false,
+            preview_space: true,
         }
     }
 }

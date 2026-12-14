@@ -172,6 +172,7 @@ namespace AirBridge.Input
             _stopping = false;
             RebuildPortals();
             Layout.Changed += RebuildPortals;
+            Layout.Changed += Layout.TellPhones;
 
             _sender = new Thread(SenderMain) { IsBackground = true, Name = "AirBridge input sender", Priority = ThreadPriority.AboveNormal };
             _sender.Start();
@@ -185,6 +186,7 @@ namespace AirBridge.Input
         public void Stop()
         {
             Layout.Changed -= RebuildPortals;
+            Layout.Changed -= Layout.TellPhones;
             var t = _hookThread;
             if (t != null)
             {
@@ -224,8 +226,8 @@ namespace AirBridge.Input
         /// <summary>ctl_busy from a target: stop forwarding, give the cursor back, tell the user (§8.6).</summary>
         public void OnCtlBusy(string peerId, JsonObject msg)
         {
-            string holder = Msg.Str(msg, "holder") is { Length: > 0 } h ? h : "another device";
-            ControlState.Notice($"{ControlState.NameOf(peerId)} is being controlled by {holder}");
+            string holder = Msg.Str(msg, "holder") is { Length: > 0 } h ? h : Words.T("another device");
+            ControlState.Notice(Words.T("{0} is being controlled by {1}", ControlState.NameOf(peerId), holder));
             Post(() =>
             {
                 if (!_remote || _portal?.PeerId != peerId) return;
@@ -247,6 +249,7 @@ namespace AirBridge.Input
             if (why != CaptureEnd.Other) rel = null; // a refusal carries no position: back where we entered
             string? to = Msg.Str(msg, "to");
             bool home = Msg.Bool(msg, "home") == true;
+            double? across = Msg.Num(msg, "across");
             var edge = EdgeExt.Parse(Msg.Str(msg, "edge"));
             Post(() =>
             {
@@ -260,19 +263,20 @@ namespace AirBridge.Input
                     else
                     {
                         // The device beyond that edge isn't connected to this PC: stay where we were.
-                        ControlState.Notice("The device on that side isn't connected to this PC");
+                        ControlState.Notice(Words.T("The device on that side isn't connected to this PC"));
                         Hop(peerId, e.Opposite(), rel ?? 0.5, sendLeave: false, again: true);
                     }
                 }
                 else if (!home && _back is { } b) Hop(b.Peer, b.Out, rel ?? _hopRel, sendLeave: false);
-                else DoReturn(rel, sendLeave: false, why: why);
+                else DoReturn(rel, sendLeave: false, why: why, across: home && edge is Edge by && across is double far ? (by.Opposite(), far) : null);
             });
         }
 
         /// <summary>ctl_ack from the target (§8.1): its cursor is up and it injects; now hide ours.</summary>
-        public void OnCtlAck(string peerId)
+        public void OnCtlAck(string peerId, bool shared = false)
         {
             if (_activePeer != peerId) return;
+            if (shared) { Post(() => { if (_remote && _portal?.PeerId == peerId && _esc != null) _esc.Shared = true; }); return; }
             Post(() => Acked(peerId));
         }
 
@@ -1087,7 +1091,7 @@ namespace AirBridge.Input
                 if (!up && !_lendTold)
                 {
                     _lendTold = true;
-                    CaptureHud.ShowNotice($"Typing on {ControlState.NameOf(_lend!.To)}. Move this PC's mouse to type here.", null, 3500);
+                    CaptureHud.ShowNotice(Words.T("Typing on {0}. Move this PC's mouse to type here.", ControlState.NameOf(_lend!.To)), null, 3500);
                 }
             }
 
@@ -1098,7 +1102,9 @@ namespace AirBridge.Input
                 if (lend) EndLend(); else DoReturn(null, sendLeave: true);
                 return true;
             }
-            if (!up && vk == KeyMap.VK_ESCAPE && !_remoteHeld[id])
+            // Not while only the keyboard is lent: pressing Esc a few times to back out of things would quietly end the loan, and the
+            // next ones would land here. This PC's own mouse ends it.
+            if (!lend && !up && vk == KeyMap.VK_ESCAPE && !_remoteHeld[id])
             {
                 // Esc three times, as on the Mac and Linux. The first two still reach the other device: it may need them.
                 long at = Environment.TickCount64;
@@ -1108,7 +1114,7 @@ namespace AirBridge.Input
                 {
                     _escDowns.Clear();
                     _suppressUp[id] = true;
-                    if (lend) EndLend(); else DoReturn(null, sendLeave: true);
+                    DoReturn(null, sendLeave: true);
                     return true;
                 }
             }
@@ -1164,7 +1170,7 @@ namespace AirBridge.Input
 
         /// <summary>Hook thread only. rel = position along the edge reported by the target (null = the entry point
         /// plus the sideways travel sent since entry).</summary>
-        private void DoReturn(double? rel, bool sendLeave, bool restoreCursor = true, CaptureEnd why = CaptureEnd.Other)
+        private void DoReturn(double? rel, bool sendLeave, bool restoreCursor = true, CaptureEnd why = CaptureEnd.Other, (Edge Side, double Rel)? across = null)
         {
             if (!_remote) return;
             var p = _portal!;
@@ -1199,7 +1205,16 @@ namespace AirBridge.Input
                 double along = rel is double r
                     ? p.SpanStart + Math.Clamp(r, 0, 1) * (p.SpanEnd - p.SpanStart)
                     : CaptureEscape.ReturnAlong(_entryAlong, _hopped ? 0 : esc?.Lateral ?? 0, p.SpanStart, p.SpanEnd);
-                var (x, y) = ReturnPoint(p, along);
+                // Round the ring: it left that device by another edge than it came in by, so it arrives on the side of this PC where
+                // that device sits, not where it once went out (from there one more push would lead round again).
+                var at = p;
+                if (across is { } a && _map.Portals.FirstOrDefault(q => q.PeerId == p.PeerId && q.PcEdge == a.Side) is { } side)
+                {
+                    at = side;
+                    along = side.SpanStart + Math.Clamp(a.Rel, 0, 1) * (side.SpanEnd - side.SpanStart);
+                    _noCaptureUntil[(int)a.Side] = now + ReturnCooldownMs;
+                }
+                var (x, y) = ReturnPoint(at, along);
                 NativeMethods.SetCursorPos(x, y);
             }
             Enqueue(new Ev(K.Leave, p.PeerId, F: sendLeave, I: (int)why));

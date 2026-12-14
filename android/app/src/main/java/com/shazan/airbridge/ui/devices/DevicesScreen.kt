@@ -3,19 +3,15 @@ package com.shazan.airbridge.ui.devices
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.QrCode2
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,8 +50,7 @@ import com.shazan.airbridge.ui.theme.AbScaffold
 import com.shazan.airbridge.ui.theme.AbTheme
 import com.shazan.airbridge.ui.theme.Dimens
 import com.shazan.airbridge.ui.theme.EmptyState
-import com.shazan.airbridge.ui.theme.PrimaryButton
-import com.shazan.airbridge.ui.theme.SecondaryButton
+import com.shazan.airbridge.ui.theme.LocalBarRoom
 import com.shazan.airbridge.ui.theme.SectionHeader
 
 // ---- Devices ----
@@ -63,8 +58,6 @@ import com.shazan.airbridge.ui.theme.SectionHeader
 @Composable
 internal fun DevicesScreen(
     paired: List<PairedPeer>,
-    onOpenSettings: () -> Unit,
-    onAddDevice: () -> Unit,
     onForget: (PairedPeer) -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -97,18 +90,11 @@ internal fun DevicesScreen(
 
     AbScaffold(
         title = stringResource(R.string.app_brand),
-        actions = { IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings)) } },
-        bottomBar = {
-            val ctx = LocalContext.current
-            Row(Modifier.navigationBarsPadding().padding(Dimens.md), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                // AirWeb: send or receive with a device that doesn't have AirBridge, through its browser.
-                SecondaryButton(stringResource(R.string.airweb), icon = Icons.Outlined.QrCode2, modifier = Modifier.weight(1f),
-                    onClick = { ctx.startActivity(AirWebActivity.intent(ctx, emptyList())) })
-                PrimaryButton(stringResource(R.string.add_device), icon = Icons.Outlined.Add, modifier = Modifier.weight(1f), onClick = onAddDevice)
-            }
-        },
+        // AirWeb: send or receive with a device that doesn't have AirBridge, through its browser.
+        actions = { IconButton(onClick = { ctx.startActivity(AirWebActivity.intent(ctx, emptyList())) }) { Icon(Icons.Outlined.QrCode2, contentDescription = stringResource(R.string.airweb)) } },
     ) {
-        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalBarRoom.current), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+            item(key = "update") { com.shazan.airbridge.update.UpdateCard() }
             // Only nag when a computer is paired: phone-to-phone file transfer never needs remote control
             // (it is still in Settings for anyone who wants one phone to drive another).
             if (accessibilityOff && !setupDismissed && paired.any { it.plat != "android" }) item(key = "a11y") {

@@ -59,6 +59,72 @@ namespace AirBridge
             }
             AirBridge.AirWeb.AirWebHost.StateChanged += QueueRefresh;
             App.PairRequestsChanged += QueueRefresh;
+            Update.Updater.Changed += QueueUpdate;
+            UpdateSwitch.IsChecked = UiSettings.UpdateCheck;
+            LanguageNow.Text = LanguageName(Words.Chosen);
+            UpdateSwitch.Click += (_, _) =>
+            {
+                UiSettings.UpdateCheck = UpdateSwitch.IsChecked == true;
+                if (UiSettings.UpdateCheck) _ = Update.Updater.Look(); else Update.Updater.Later();
+            };
+            ShowUpdate();
+        }
+
+        private static string LanguageName(string code) => code.Length == 0 ? Words.T("Same as Windows") : Words.Choices.First(x => x.Code == code).Name;
+
+        private void ChangeLanguage_Click(object sender, RoutedEventArgs e)
+        {
+            var menu = new ContextMenu { PlacementTarget = LanguageButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            foreach (var (code, _) in Words.Choices)
+            {
+                var m = new MenuItem { Header = LanguageName(code), IsCheckable = true, IsChecked = Words.Chosen == code };
+                m.Checked += (_, _) => { menu.IsOpen = false; Dispatcher.BeginInvoke(new Action(() => Words.Chosen = code)); }; // a click, the keyboard and a screen reader alike
+                menu.Items.Add(m);
+            }
+            menu.IsOpen = true;
+        }
+
+        private void QueueUpdate() => Dispatcher.BeginInvoke(new Action(ShowUpdate));
+
+        private ProgressBar? _updateBar;
+
+        /// <summary>"AirBridge 3.5 is ready": a small card above everything else, gone with its ✕ until the next start.</summary>
+        private void ShowUpdate()
+        {
+            var s = Update.Updater.Now;
+            if (s.Phase == Update.Updater.Phase.Loading && _updateBar != null) { _updateBar.Value = s.Part; return; }
+            _updateBar = null;
+            if (s.Phase == Update.Updater.Phase.None || s.Release == null) { UpdatePanel.Content = null; return; }
+            var sp = new StackPanel();
+            var head = new DockPanel();
+            var x = new Button { Content = "\uE711", Style = St("AB.Button.Icon"), FontSize = 10, Width = 26, Height = 26, MinHeight = 26, Margin = new Thickness(6, -6, -8, -4), ToolTip = "Not now" };
+            System.Windows.Automation.AutomationProperties.SetName(x, Words.T("Not now"));
+            x.Click += (_, _) => Update.Updater.Later();
+            DockPanel.SetDock(x, Dock.Right);
+            if (s.Phase != Update.Updater.Phase.Installing) head.Children.Add(x);
+            head.Children.Add(new TextBlock
+            {
+                Style = St("AB.Text"), FontWeight = FontWeights.SemiBold,
+                Text = s.Phase switch
+                {
+                    Update.Updater.Phase.Loading => Words.T("Getting AirBridge {0}", s.Release.Version),
+                    Update.Updater.Phase.Installing => Words.T("Installing AirBridge {0}. It opens again by itself.", s.Release.Version),
+                    Update.Updater.Phase.Failed => Words.T("The update didn't work"),
+                    _ => Words.T("AirBridge {0} is ready", s.Release.Version),
+                },
+            });
+            sp.Children.Add(head);
+            string text = s.Phase == Update.Updater.Phase.Failed ? s.Why : s.Phase == Update.Updater.Phase.Ready ? s.Release.Notes : "";
+            if (text.Length > 0) sp.Children.Add(new TextBlock { Text = text, Style = St("AB.Text.Caption"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+            if (s.Phase == Update.Updater.Phase.Loading)
+                sp.Children.Add(_updateBar = new ProgressBar { Style = St("AB.Progress"), Maximum = 1, Value = s.Part, Margin = new Thickness(0, 10, 0, 2) });
+            else if (s.Phase != Update.Updater.Phase.Installing)
+            {
+                var go = new Button { Content = s.Phase == Update.Updater.Phase.Failed ? "Try again" : $"Update ({s.Release.Size / 1048576} MB)", Style = St("AB.Button.Primary"), MinHeight = 30, Padding = new Thickness(14, 0, 14, 0), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+                go.Click += (_, _) => _ = Update.Updater.Update();
+                sp.Children.Add(go);
+            }
+            UpdatePanel.Content = new Border { Background = Res("AB.Fill"), BorderBrush = Res("AB.Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 12, 14, 14), Margin = new Thickness(0, 0, 0, 12), Child = sp };
         }
 
         /// <summary>Lets go of the services' events, so a thrown-away popup can be freed (it is built on demand).</summary>
@@ -67,6 +133,7 @@ namespace AirBridge
             if (App.Peers != null) { App.Peers.StateChanged -= QueueRefresh; App.Peers.TransfersChanged -= QueueRefresh; }
             AirBridge.AirWeb.AirWebHost.StateChanged -= QueueRefresh;
             App.PairRequestsChanged -= QueueRefresh;
+            Update.Updater.Changed -= QueueUpdate;
         }
 
         /// <summary>Any thread: coalesces bursts into one refresh on the dispatcher.</summary>
@@ -97,17 +164,17 @@ namespace AirBridge
             if (!IsLoaded && !IsVisible) { /* first paint happens in Loaded */ }
 
             bool online = peers.Port != 0 && peers.BestAddress != null;
-            DeviceNameText.Text = online ? $"{peers.BestAddress}:{peers.Port}" : peers.Port == 0 ? "Starting…" : "No network";
+            DeviceNameText.Text = online ? $"{peers.BestAddress}:{peers.Port}" : peers.Port == 0 ? Words.T("Starting…") : Words.T("No network");
             NetGlyph.Visibility = online ? Visibility.Visible : Visibility.Collapsed;
             MirrorTile.IsEnabled = MirrorablePhones().Count > 0;
-            MirrorTile.ToolTip = MirrorTile.IsEnabled ? "Show your phone's screen in a window" : "Connect a phone to mirror it";
+            MirrorTile.ToolTip = MirrorTile.IsEnabled ? Words.T("Show your phone's screen in a window") : Words.T("Connect a phone to mirror it");
             if (RenameEdit.Visibility != Visibility.Visible) RenameName.Text = peers.Identity.Name;
             var aw = AirBridge.AirWeb.AirWebHost.Session;
             AirWebRow.Visibility = aw != null ? Visibility.Visible : Visibility.Collapsed;
-            if (aw != null) { int n = aw.Peers.Count; AirWebRowSub.Text = n == 0 ? "No one connected yet" : n == 1 ? "1 device connected" : $"{n} devices connected"; }
+            if (aw != null) { int n = aw.Peers.Count; AirWebRowSub.Text = n == 0 ? Words.T("No one connected yet") : n == 1 ? "1 device connected" : Words.T("{0} devices connected", n); }
             int unseen = Phone.PhoneNotifHub.Unseen;
             bool anyPhoneNotifs = Phone.PhoneNotifHub.SourcePhones().Count > 0 || Phone.PhoneNotifHub.Store.Count > 0;
-            PhoneNotifsText.Text = unseen > 0 ? $"{unseen} new" : "Notifications";
+            PhoneNotifsText.Text = unseen > 0 ? Words.T("{0} new", unseen) : Words.T("Notifications");
             PhoneNotifsButton.IsEnabled = anyPhoneNotifs;
             AirWebDot.Visibility = AirBridge.AirWeb.AirWebHost.IsOn ? Visibility.Visible : Visibility.Collapsed;
 
@@ -118,9 +185,9 @@ namespace AirBridge
             CallsSwitch.IsChecked = Phone.PhoneSettings.ShowCalls;
             RingModeText.Text = Phone.PhoneSettings.RingMode switch
             {
-                Phone.RingMode.Always => "Always",
-                Phone.RingMode.Never => "Never",
-                _ => "Smart",
+                Phone.RingMode.Always => Words.T("Always"),
+                Phone.RingMode.Never => Words.T("Never"),
+                _ => Words.T("Smart"),
             };
             RingRow.Visibility = Phone.PhoneSettings.ShowCalls ? Visibility.Visible : Visibility.Collapsed;
             TalkSwitch.IsChecked = Phone.PhoneSettings.TalkHere;
@@ -162,7 +229,7 @@ namespace AirBridge
                 {
                     QrCodeImage.Source = null;
                     _qrData = null;
-                    QrPlaceholder.Text = peers.Port == 0 ? "Starting…" : "No network connection";
+                    QrPlaceholder.Text = peers.Port == 0 ? Words.T("Starting…") : Words.T("No network connection");
                     QrPlaceholder.Visibility = Visibility.Visible;
                 }
                 else if (uri != _qrData)
@@ -204,7 +271,7 @@ namespace AirBridge
 
             if (p.Connected) _connecting.Remove(p.Id);
             bool trying = _connecting.TryGetValue(p.Id, out var since) && DateTime.UtcNow - since < TimeSpan.FromSeconds(12);
-            string state = p.Connected ? "Connected" : trying ? "Connecting…" : "Not connected";
+            string state = p.Connected ? Words.T("Connected") : trying ? Words.T("Connecting…") : Words.T("Not connected");
             string battery = p.Connected && DeviceBatteryStore.Get(p.Id) is { } b ? $" · {b.Pct}%{(b.Charging ? " charging" : "")}" : "";
             string lease = hasLease ? " · Under control" : "";
             bool linkShown = link.Phase != LinkPhase.Off; // a fast link is only worth a word while there is one
@@ -219,7 +286,7 @@ namespace AirBridge
             Grid.SetColumn(text, 1);
             grid.Children.Add(text);
 
-            var more = IconButton("\uE712", $"Options for {p.Name}");
+            var more = IconButton("\uE712", Words.T("Options for {0}", p.Name));
             more.VerticalAlignment = VerticalAlignment.Center;
             more.Click += (_, _) =>
             {
@@ -263,7 +330,7 @@ namespace AirBridge
             sp.Children.Add(new TextBlock { Text = $"Accept if {a.PeerName} shows the same code.", Style = St("AB.Text.Caption"), Margin = new Thickness(0, 0, 0, 10) });
             var yes = new Button { Content = "Accept", Style = St("AB.Button.Primary"), MinHeight = 30, Padding = new Thickness(14, 0, 14, 0) };
             var no = new Button { Content = "Reject", Style = St("AB.Button.Secondary"), MinHeight = 30, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(8, 0, 0, 0) };
-            yes.Click += (_, _) => { a.Decide(true); yes.IsEnabled = no.IsEnabled = false; yes.Content = "Accepted"; };
+            yes.Click += (_, _) => { a.Decide(true); yes.IsEnabled = no.IsEnabled = false; yes.Content = Words.T("Accepted"); };
             no.Click += (_, _) => a.Decide(false);
             sp.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { yes, no } });
             return new Border { Background = Res("AB.Fill"), BorderBrush = Res("AB.Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 12, 14, 14), Margin = new Thickness(0, 0, 0, 12), Child = sp };
@@ -276,27 +343,27 @@ namespace AirBridge
             void Line() { if (menu.Items.Count > 0 && menu.Items[^1] is not Separator) menu.Items.Add(new Separator()); }
             var peer = p.Connected ? PeerDirectory.Find(p.Id) : null;
             if (peer != null && (PhoneMirrorHub.CanMirror(peer) || PhoneMirrorHub.CanShowScreen(peer)))
-                Add(PhoneMirrorHub.IsComputer(peer) ? "Show Screen" : "Mirror Screen", () => { ClosePopup(); PhoneMirrorWindows.Show(peer); });
-            if (peer != null) Add("Send Files…", PickFiles);
+                Add(PhoneMirrorHub.IsComputer(peer) ? Words.T("Show Screen") : Words.T("Mirror Screen"), () => { ClosePopup(); PhoneMirrorWindows.Show(peer); });
+            if (peer != null) Add(Words.T("Send Files…"), PickFiles);
             // Pro mirroring (8.9) for phones: set it up, or turn it on/off and forget it.
             if (peer is { Platform: "android" } || (!p.Connected && Phone.ProMirror.Get(p.Id) != null))
             {
                 Line();
                 string? ip = App.Peers?.ReadySessions().FirstOrDefault(x => x.PeerId == p.Id)?.RemoteAddress?.Replace("::ffff:", "");
-                if (Phone.ProMirror.Get(p.Id) is not Phone.ProMirror.Record r) Add("Set Up Pro Mirroring…", () => Phone.ProMirrorSetupWindow.Open(p.Id, p.Name, ip));
+                if (Phone.ProMirror.Get(p.Id) is not Phone.ProMirror.Record r) Add(Words.T("Set Up Pro Mirroring…"), () => Phone.ProMirrorSetupWindow.Open(p.Id, p.Name, ip));
                 else
                 {
-                    var toggle = new MenuItem { Header = "Use Pro Mirroring", IsCheckable = true, IsChecked = r.Enabled };
+                    var toggle = new MenuItem { Header = Words.T("Use Pro Mirroring"), IsCheckable = true, IsChecked = r.Enabled };
                     toggle.Click += (_, _) => Phone.ProMirror.SetEnabled(p.Id, toggle.IsChecked);
                     menu.Items.Add(toggle);
-                    Add("Set Up Again…", () => Phone.ProMirrorSetupWindow.Open(p.Id, p.Name, ip));
-                    Add("Forget Pro Mirroring", () => Phone.ProMirror.Forget(p.Id));
+                    Add(Words.T("Set Up Again…"), () => Phone.ProMirrorSetupWindow.Open(p.Id, p.Name, ip));
+                    Add(Words.T("Forget Pro Mirroring"), () => Phone.ProMirror.Forget(p.Id));
                 }
             }
             Line();
-            if (p.Connected) Add("Disconnect", () => App.Peers?.Disconnect(p.Id));
-            else Add("Connect", () => { _connecting[p.Id] = DateTime.UtcNow; App.Peers?.ConnectNow(p.Id); Refresh(); });
-            Add("Forget Device…", () => { _forgetting = p.Id; Refresh(); }); // asked in the panel itself: a message box would close it
+            if (p.Connected) Add(Words.T("Disconnect"), () => App.Peers?.Disconnect(p.Id));
+            else Add(Words.T("Connect"), () => { _connecting[p.Id] = DateTime.UtcNow; App.Peers?.ConnectNow(p.Id); Refresh(); });
+            Add(Words.T("Forget Device…"), () => { _forgetting = p.Id; Refresh(); }); // asked in the panel itself: a message box would close it
             return menu;
         }
 
@@ -309,7 +376,7 @@ namespace AirBridge
             {
                 Text = offer.Ids.Count == 1
                     ? $"1 older entry named “{offer.Name}” may be an earlier install of this device."
-                    : $"{offer.Ids.Count} older entries named “{offer.Name}” may be earlier installs of this device.",
+                    : Words.T("{0} older entries named “{1}” may be earlier installs of this device.", offer.Ids.Count, offer.Name),
                 Style = St("AB.Text.Caption"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6),
             });
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
@@ -321,24 +388,24 @@ namespace AirBridge
             buttons.Children.Add(keep);
             sp.Children.Add(buttons);
             box.Child = sp;
-            AutomationProperties.SetName(box, "Older entries of a device that is connected now");
+            AutomationProperties.SetName(box, Words.T("Older entries of a device that is connected now"));
             return box;
         }
 
         /// <summary>User-facing text for §10.1 link_fail reasons.</summary>
         public static string LinkFailText(string? reason) => reason switch
         {
-            LinkWire.Reason.HotspotActive => "Turn off Mobile Hotspot on this PC to use a fast link.",
+            LinkWire.Reason.HotspotActive => Words.T("Turn off Mobile Hotspot on this PC to use a fast link."),
             LinkWire.Reason.NoGoSupport => "This PC's Wi-Fi adapter could not start a Wi-Fi Direct group.",
-            LinkWire.Reason.RadioOff => "Wi-Fi is off on this PC.",
+            LinkWire.Reason.RadioOff => Words.T("Wi-Fi is off on this PC."),
             LinkWire.Reason.NoIp => "The Wi-Fi Direct adapter got no address.",
             LinkWire.Reason.JoinFailed => "The phone could not join the PC's Wi-Fi Direct network.",
-            LinkWire.Reason.ApprovalDenied => "The connection request was declined on the phone.",
-            LinkWire.Reason.Vpn => "A VPN is blocking the local connection.",
-            LinkWire.Reason.ApiLevel => "The phone's Android version cannot join (Android 10 or later needed).",
-            LinkWire.Reason.Timeout => "The fast link did not come up in time.",
-            LinkWire.Reason.Busy => "A fast link or transfer is already running.",
-            LinkWire.Reason.User => "Cancelled.",
+            LinkWire.Reason.ApprovalDenied => Words.T("The connection request was declined on the phone."),
+            LinkWire.Reason.Vpn => Words.T("A VPN is blocking the local connection."),
+            LinkWire.Reason.ApiLevel => Words.T("The phone's Android version cannot join (Android 10 or later needed)."),
+            LinkWire.Reason.Timeout => Words.T("The fast link did not come up in time."),
+            LinkWire.Reason.Busy => Words.T("A fast link or transfer is already running."),
+            LinkWire.Reason.User => Words.T("Cancelled."),
             _ => $"Fast link failed ({reason}).",
         };
 
@@ -384,8 +451,8 @@ namespace AirBridge
 
             string right = t.State switch
             {
-                TransferState.Done => "Done",
-                TransferState.Failed => "Failed",
+                TransferState.Done => Words.T("Done"),
+                TransferState.Failed => Words.T("Failed"),
                 _ => $"{(int)(t.Fraction * 100)}%",
             };
             var pct = new TextBlock { Text = right, Style = St("AB.Text.Caption"), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top, TextWrapping = TextWrapping.NoWrap };
@@ -396,7 +463,7 @@ namespace AirBridge
             if (AirBridge.Drop.TransferHud.Backgrounded.Any(c => c.TransferKey == t.Key))
             {
                 row.Cursor = System.Windows.Input.Cursors.Hand;
-                row.ToolTip = "Show the card again";
+                row.ToolTip = Words.T("Show the card again");
                 row.MouseLeftButtonUp += (_, e) => { e.Handled = true; if (AirBridge.Drop.TransferHud.BringBackTransfer(t.Key)) ClosePopup(); };
             }
             return row;
@@ -469,7 +536,7 @@ namespace AirBridge
 
         private void PickFiles()
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "Choose files to send" };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = Words.T("Choose files to send") };
             ClosePopup();
             if (dlg.ShowDialog() == true && dlg.FileNames.Length > 0) App.ShowSendWindow(dlg.FileNames);
         }

@@ -45,7 +45,7 @@ private struct GlobeKey: UIViewRepresentable {
         let b = UIButton(type: .system)
         b.setImage(UIImage(systemName: "globe"), for: .normal)
         b.tintColor = .label
-        b.accessibilityLabel = "Next keyboard"
+        b.accessibilityLabel = tr("Next keyboard")
         if let controller { b.addTarget(controller, action: #selector(UIInputViewController.handleInputModeList(from:with:)), for: .allTouchEvents) }
         return b
     }
@@ -104,7 +104,7 @@ private struct GlobeKey: UIViewRepresentable {
 
     private func received(_ text: String, from peer: String) {
         var g = Glance.load()
-        g.add(text, from: g.devices.first { $0.id == peer }?.name ?? "another device")
+        g.add(text, from: g.devices.first { $0.id == peer }?.name ?? tr("another device"))
         g.save()
         glance = g
     }
@@ -112,7 +112,7 @@ private struct GlobeKey: UIViewRepresentable {
     func sendClipboard() {
         guard let text = UIPasteboard.general.string ?? UIPasteboard.general.url?.absoluteString, !text.isEmpty else { status = "Nothing to send"; return }
         let to = connected.filter { $0.caps.contains("clip") }
-        guard !to.isEmpty else { status = Glance.appIsActive ? "Send it from AirBridge" : "No device is connected"; return }
+        guard !to.isEmpty else { status = Glance.appIsActive ? "Send it from AirBridge" : tr("No device is connected"); return }
         PeerManager.shared.broadcastClip(["t": "clip", "kind": "text", "text": String(text.prefix(Proto.clipMaxBytes / 4)), "ts": Proto.nowMs()])
         status = to.count == 1 ? "Sent to \(to[0].name)" : "Sent to \(to.count) devices"
     }
@@ -130,7 +130,7 @@ struct KeyboardView: View {
                 Text(line).font(.system(size: 13)).foregroundStyle(Color.secondary).lineLimit(1)
                 Spacer()
                 Button { state.sendClipboard() } label: {
-                    Label("Send clipboard", systemImage: "arrow.up.doc.on.clipboard").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(uiColor: .systemBackground))
+                    Label(tr("Send clipboard"), systemImage: "arrow.up.doc.on.clipboard").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(uiColor: .systemBackground))
                         .padding(.horizontal, 13).frame(height: 36).background(Color.primary, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 }
                 .disabled(!state.fullAccess).opacity(state.fullAccess ? 1 : 0.4)
@@ -139,8 +139,8 @@ struct KeyboardView: View {
             HStack(spacing: 6) {
                 if state.needsGlobe { globe().frame(width: 50, height: 42).background(Self.keyFill, in: RoundedRectangle(cornerRadius: 9, style: .continuous)) }
                 key { Text("space").font(.system(size: 15)) } action: { state.insert(" ") }.frame(maxWidth: .infinity)
-                key { Image(systemName: "return") } action: { state.insert("\n") }.frame(width: 66).accessibilityLabel("Return")
-                key { Image(systemName: "delete.left") } action: { state.delete() }.frame(width: 50).buttonRepeatBehavior(.enabled).accessibilityLabel("Delete")
+                key { Image(systemName: "return") } action: { state.insert("\n") }.frame(width: 66).accessibilityLabel(tr("Return"))
+                key { Image(systemName: "delete.left") } action: { state.delete() }.frame(width: 50).buttonRepeatBehavior(.enabled).accessibilityLabel(tr("Delete"))
             }
         }
         .padding(.horizontal, 8).padding(.vertical, 9)
@@ -150,9 +150,9 @@ struct KeyboardView: View {
         if let s = state.status { return s }
         if !state.fullAccess { return "AirBridge" }
         switch state.connected.count {
-        case 0: return Glance.appIsActive ? "AirBridge" : "Looking for your devices…"
+        case 0: return Glance.appIsActive ? "AirBridge" : tr("Looking for your devices…")
         case 1: return state.connected[0].name
-        default: return "\(state.connected.count) devices"
+        default: return tr("{0} devices", state.connected.count)
         }
     }
 
@@ -160,7 +160,7 @@ struct KeyboardView: View {
         if !state.fullAccess {
             message("Turn on Allow Full Access to show what your devices copied", "Settings › General › Keyboard › Keyboards › AirBridge. This keyboard only ever sends your clipboard, when you press Send.")
         } else if state.glance.clips.isEmpty {
-            message("Nothing copied yet", "Text you copy on your other devices shows here, ready to insert.")
+            message(tr("Nothing copied yet"), tr("Text you copy on your other devices shows here, ready to insert."))
         } else {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {

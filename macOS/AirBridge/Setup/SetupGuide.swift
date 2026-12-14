@@ -30,7 +30,7 @@ import UserNotifications
             host.sizingOptions = []
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 560),
                              styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
-            w.title = "Set Up AirBridge"
+            w.title = tr("Set Up AirBridge")
             w.titleVisibility = .hidden
             w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false
@@ -70,36 +70,36 @@ struct SetupStep: Identifiable {
     private var shareOn = false
     private var bluetooth: CBCentralManager?
 
-    static let slides: [(String, String, String)] = [
-        ("rectangle.on.rectangle", "Your Mac and phone, one desk", "Copy on one, paste on the other. Drop files across at full Wi-Fi speed. No cables, no accounts."),
-        ("cursorarrow.motionlines", "One keyboard and mouse", "Push the cursor off the edge of the screen and it carries on on your phone, typing included."),
-        ("phone.and.waveform", "Calls and notifications", "Your phone's notifications and calls show up here, to answer, reply or clear."),
-        ("iphone.gen3", "Your phone in a window", "Mirror the phone, use AirWeb for any browser, and see everything at a glance in the widgets."),
-    ]
+    static var slides: [(String, String, String)] { [
+        ("rectangle.on.rectangle", tr("Your computer and phone, one desk"), tr("Copy on one, paste on the other. Drop files across at full Wi-Fi speed. No cables, no accounts.")),
+        ("cursorarrow.motionlines", tr("One keyboard and mouse"), tr("Push the cursor off the edge of the screen and it carries on on your phone or another computer, typing included.")),
+        ("phone.and.waveform", tr("Calls and notifications"), tr("Your phone's notifications and calls show up here, to answer, reply or clear.")),
+        ("iphone.gen3", tr("Screens in a window"), tr("See and control your phone or another computer in a window, use AirWeb for any browser, and see batteries and screen time in the desktop widgets.")),
+    ] }
 
     var steps: [SetupStep] {
         [
-            SetupStep(id: "ax", symbol: "keyboard", title: "Accessibility",
-                      why: "Lets AirBridge move the cursor and type on your phone, and take the keyboard and mouse back.",
-                      without: "The cursor stops at the screen edge; keyboard and mouse sharing don't work.",
-                      action: "Open Accessibility Settings",
+            SetupStep(id: "ax", symbol: "keyboard", title: tr("Accessibility"),
+                      why: tr("Lets AirBridge move the cursor and type on your phone, and take the keyboard and mouse back."),
+                      without: tr("The cursor stops at the screen edge; keyboard and mouse sharing don't work."),
+                      action: tr("Open Accessibility Settings"),
                       state: { AXIsProcessTrusted() ? .done : .todo },
                       run: {
                           _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
                           Self.open("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
                       }),
-            SetupStep(id: "screen", symbol: "rectangle.dashed.badge.record", title: "Screen Recording",
-                      why: "Lets this Mac show its screen on your phone.",
-                      without: "Your phone can't show or control this Mac's screen. Mirroring the phone here still works.",
-                      action: "Allow Screen Recording",
+            SetupStep(id: "screen", symbol: "rectangle.dashed.badge.record", title: tr("Screen Recording"),
+                      why: tr("Lets this Mac show its screen on your phone."),
+                      without: tr("Your phone can't show or control this Mac's screen. Mirroring the phone here still works."),
+                      action: tr("Allow Screen Recording"),
                       state: { CGPreflightScreenCaptureAccess() ? .done : .todo },
                       run: {
                           if !CGRequestScreenCaptureAccess() { Self.open("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") }
                       }),
-            SetupStep(id: "notif", symbol: "bell.badge", title: "Notifications",
-                      why: "Shows your phone's notifications and calls, and finished transfers, as banners on this Mac.",
-                      without: "Nothing pops up; phone notifications are only in the Notifications list.",
-                      action: "Allow Notifications",
+            SetupStep(id: "notif", symbol: "bell.badge", title: tr("Notifications"),
+                      why: tr("Shows your phone's notifications and calls, and finished transfers, as banners on this Mac."),
+                      without: tr("Nothing pops up; phone notifications are only in the Notifications list."),
+                      action: tr("Allow Notifications"),
                       state: { [weak self] in self?.notifAllowed == true ? .done : .todo },
                       run: { [weak self] in
                           UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
@@ -108,9 +108,9 @@ struct SetupStep: Identifiable {
                           }
                       }),
             SetupStep(id: "bt", symbol: "dot.radiowaves.left.and.right", title: "Bluetooth",
-                      why: "Tells whether your phone is next to this Mac, so a call rings where you are.",
-                      without: "Calls ring on both, or by the setting you choose, instead of where you are.",
-                      action: "Allow Bluetooth",
+                      why: tr("Tells whether your phone is next to this Mac, so a call rings where you are."),
+                      without: tr("Calls ring on both, or by the setting you choose, instead of where you are."),
+                      action: tr("Allow Bluetooth"),
                       state: { CBManager.authorization == .allowedAlways ? .done : .todo },
                       run: { [weak self] in
                           if CBManager.authorization == .notDetermined { self?.bluetooth = CBCentralManager(delegate: nil, queue: .main) }
@@ -118,8 +118,8 @@ struct SetupStep: Identifiable {
                       }),
             SetupStep(id: "focus", symbol: "moon", title: "Focus",
                       why: "During a Focus or DND, phone calls still show on this Mac but don't ring.",
-                      without: "Calls ring on this Mac even during a Focus or DND.",
-                      action: "Allow Focus Status",
+                      without: tr("Calls ring on this Mac even during a Focus or DND."),
+                      action: tr("Allow Focus Status"),
                       state: {
                           switch INFocusStatusCenter.default.authorizationStatus {
                           case .authorized: return .done
@@ -130,33 +130,33 @@ struct SetupStep: Identifiable {
                           if INFocusStatusCenter.default.authorizationStatus == .notDetermined { INFocusStatusCenter.default.requestAuthorization { _ in } }
                           else { Self.open("x-apple.systempreferences:com.apple.preference.security?Privacy_Focus") }
                       }),
-            SetupStep(id: "fda", symbol: "externaldrive", title: "Full Disk Access",
+            SetupStep(id: "fda", symbol: "externaldrive", title: tr("Full Disk Access"),
                       why: "Reads this Mac's own app usage history, so the Screen Time widget has the whole day, and the notifications Notification Center holds, so they show on your other computers too.",
                       without: "The Screen Time widget only counts from when AirBridge was opened, and your other computers don't see this Mac's notifications.",
                       action: "Open Full Disk Access Settings",
                       state: { MacUsageHistory.canRead() ? .done : .todo },
                       run: { Self.open("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") }),
-            SetupStep(id: "net", symbol: "network", title: "Local Network",
-                      why: "Finds your phone and other computers on this Wi-Fi and connects to them.",
+            SetupStep(id: "net", symbol: "network", title: tr("Local Network"),
+                      why: tr("Lets your phone and other computers find this computer and connect to it."),
                       without: "No device can connect. If macOS asked and you chose Don't Allow, turn AirBridge on here.",
-                      action: "Open Local Network Settings",
+                      action: tr("Open Local Network Settings"),
                       state: { AppModel.shared.readyPeers.isEmpty ? .unknown : .done },
                       run: { Self.open("x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork") }),
-            SetupStep(id: "share", symbol: "square.and.arrow.up", title: "Share menu",
-                      why: "Puts AirBridge in the Share menu, so anything you can share goes straight to your phone.",
-                      without: "Files go across by drag and drop or the menu bar only.",
-                      action: "Open Extensions Settings",
+            SetupStep(id: "share", symbol: "square.and.arrow.up", title: tr("Share menu"),
+                      why: tr("Puts AirBridge in the Share menu, so anything you can share goes straight to your phone."),
+                      without: tr("Files go across by drag and drop or the menu bar only."),
+                      action: tr("Open Extensions Settings"),
                       state: { [weak self] in self?.shareOn == true ? .done : .todo },
                       run: { Self.open("x-apple.systempreferences:com.apple.ExtensionsPreferences?extensionPointIdentifier=com.apple.share-services") }),
-            SetupStep(id: "login", symbol: "power", title: "Open at login",
-                      why: "AirBridge starts with your Mac, so devices reconnect by themselves and screen time counts from the start of the day.",
-                      without: "Nothing connects until you open AirBridge.",
-                      action: "Turn On",
+            SetupStep(id: "login", symbol: "power", title: tr("Open at login"),
+                      why: tr("AirBridge starts with your computer, so devices reconnect by themselves."),
+                      without: tr("Nothing connects until you open AirBridge."),
+                      action: tr("Turn On"),
                       state: { LoginItem.isOn ? .done : .todo },
                       run: { [weak self] in LoginItem.set(true); self?.refreshAsync() }),
-            SetupStep(id: "widgets", symbol: "square.grid.2x2", title: "Widgets",
+            SetupStep(id: "widgets", symbol: "square.grid.2x2", title: tr("Widgets"),
                       why: "The Batteries widget shows your phone's battery next to your Mac's; the AirBridge widget shows screen time for all your devices.",
-                      without: "Nothing breaks; you just don't see them at a glance.",
+                      without: tr("Nothing breaks; you just don't see them at a glance."),
                       action: "",
                       state: { .unknown },
                       run: {}),
@@ -248,7 +248,7 @@ struct SetupGuideView: View {
         let state = s.state()
         let n = model.page - slideCount + 1
         return VStack(alignment: .leading, spacing: 16) {
-            Eyebrow(text: "Step \(n) of \(steps.count)")
+            Eyebrow(text: tr("Step {0} of {1}", n, steps.count))
             HStack(spacing: 14) {
                 Image(systemName: s.symbol).font(.system(size: 26, weight: .light)).foregroundStyle(Ink.secondary).frame(width: 36)
                 Text(s.title).font(.system(size: 26, weight: .semibold)).tracking(-0.3)
@@ -257,7 +257,7 @@ struct SetupGuideView: View {
             }
             VStack(alignment: .leading, spacing: 10) {
                 Text(s.why).font(.system(size: 15))
-                Text("Without it: \(s.without)").font(.system(size: 13.5)).foregroundStyle(Ink.secondary)
+                Text(tr("Without it: {0}", s.without)).font(.system(size: 13.5)).foregroundStyle(Ink.secondary)
             }
             .fixedSize(horizontal: false, vertical: true)
             if s.id == "widgets" {
@@ -281,20 +281,20 @@ struct SetupGuideView: View {
     private var pairPage: some View {
         let phones = app.readyPeers.filter { $0.platform == "android" }
         return VStack(spacing: 14) {
-            Eyebrow(text: "Last step")
-            Text(phones.isEmpty ? "Pair your phone" : "Paired with \(phones.map(\.name).joined(separator: ", "))")
+            Eyebrow(text: tr("Last step"))
+            Text(phones.isEmpty ? tr("Pair your phone") : tr("Paired with {0}", phones.map(\.name).joined(separator: ", ")))
                 .font(.system(size: 26, weight: .semibold)).tracking(-0.3)
             if phones.isEmpty {
                 if let qr = app.qrImage {
                     Image(nsImage: qr).interpolation(.high).resizable().frame(width: 210, height: 210)
                         .padding(10).background(RoundedRectangle(cornerRadius: Ink.radius).fill(.white))
-                        .accessibilityLabel("Pairing QR code")
+                        .accessibilityLabel(tr("Pairing QR code"))
                 }
-                Text("Open AirBridge on your phone, tap Add device and scan this code. Both screens then show the same 6 digits to confirm.")
+                Text(tr("Open AirBridge on your phone, tap Add device and scan this code. Both screens then show the same 6 digits to confirm."))
                     .font(.system(size: 13.5)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center).frame(maxWidth: 440)
             } else {
                 Image(systemName: "checkmark.circle").font(.system(size: 48, weight: .light)).foregroundStyle(Ink.secondary)
-                Text("You're all set. Everything here is also in AirBridge's menu bar and Settings.")
+                Text(tr("You're all set. Everything here is also in AirBridge's tray menu and its Settings."))
                     .font(.system(size: 14)).foregroundStyle(Ink.secondary)
             }
             Spacer()
@@ -306,7 +306,7 @@ struct SetupGuideView: View {
     private var footer: some View {
         HStack {
             if model.page > 0 {
-                Button("Back") { model.page -= 1 }.buttonStyle(SetupQuietStyle())
+                Button(tr("Back")) { model.page -= 1 }.buttonStyle(SetupQuietStyle())
             }
             Spacer()
             // Page dots for the slides; a count for the steps.
@@ -319,15 +319,15 @@ struct SetupGuideView: View {
             }
             Spacer()
             if model.page < slideCount {
-                Button("Skip intro") { model.page = slideCount }.buttonStyle(SetupQuietStyle())
-                Button(model.page == slideCount - 1 ? "Set up AirBridge" : "Next") { model.page += 1 }.buttonStyle(SetupPrimaryStyle())
+                Button(tr("Skip intro")) { model.page = slideCount }.buttonStyle(SetupQuietStyle())
+                Button(model.page == slideCount - 1 ? tr("Set up AirBridge") : tr("Next")) { model.page += 1 }.buttonStyle(SetupPrimaryStyle())
             } else if model.page < pageCount - 1 {
                 let s = steps[model.page - slideCount]
-                Button(s.state() == .done ? "Next" : "Skip") { model.page += 1 }
+                Button(s.state() == .done ? tr("Next") : tr("Skip")) { model.page += 1 }
                     .buttonStyle(s.state() == .done ? AnyButtonStyle(SetupPrimaryStyle()) : AnyButtonStyle(SetupQuietStyle()))
             } else {
-                Button("Tips and shortcuts") { close(); TipsWindow.shared.show() }.buttonStyle(SetupQuietStyle())
-                Button("Done") { close() }.buttonStyle(SetupPrimaryStyle())
+                Button(tr("Tips and shortcuts")) { close(); TipsWindow.shared.show() }.buttonStyle(SetupQuietStyle())
+                Button(tr("Done")) { close() }.buttonStyle(SetupPrimaryStyle())
             }
         }
         .padding(.top, 12)
@@ -338,8 +338,8 @@ private struct StatusChip: View {
     let state: SetupStep.State
     var body: some View {
         let (text, symbol): (String, String) = switch state {
-        case .done: ("Done", "checkmark")
-        case .todo: ("Not yet", "circle")
+        case .done: (tr("Done"), "checkmark")
+        case .todo: (tr("Not yet"), "circle")
         case .unknown: ("Optional", "minus")
         }
         HStack(spacing: 5) {

@@ -14,6 +14,11 @@ namespace AirBridge
             public bool Glass { get; set; } = true;
             /// <summary>Space in Explorer shows the selected file (Preview/QuickPreview.cs).</summary>
             public bool SpacePreview { get; set; } = true;
+            /// <summary>Tips and shortcuts have opened by themselves once (GuideWindow).</summary>
+            public bool GuideSeen { get; set; }
+            public bool GuideDecided { get; set; }
+            public bool UpdateCheck { get; set; } = true;
+            public string Language { get; set; } = "";
             /// <summary>The first-run setup (SetupWindow) has been shown once.</summary>
             public bool SetupShown { get; set; }
             /// <summary>Full screen on another computer's screen takes the whole keyboard (Windows key, Alt+Tab).</summary>
@@ -54,6 +59,39 @@ namespace AirBridge
         {
             get { lock (Gate) return Load().Glass; }
             set { lock (Gate) { Load().Glass = value; Save(); } }
+        }
+
+        /// <summary>The chosen language (Words.Choices), "" = as Windows is set.</summary>
+        public static string Language
+        {
+            get { lock (Gate) return Load().Language ?? ""; }
+            set { lock (Gate) { Load().Language = value; Save(); } }
+        }
+
+        /// <summary>Look for a new version at the start (Update/Updater.cs).</summary>
+        public static bool UpdateCheck
+        {
+            get { lock (Gate) return Load().UpdateCheck; }
+            set { lock (Gate) { Load().UpdateCheck = value; Save(); } }
+        }
+
+        /// <summary>Once, at the first start of a version that opens the tips by itself: whoever had devices paired before doesn't
+        /// need them, and an update is no reason to explain it again.</summary>
+        public static void DecideGuide(bool usedBefore)
+        {
+            lock (Gate)
+            {
+                if (Load().GuideDecided) return;
+                Load().GuideDecided = true;
+                if (usedBefore) Load().GuideSeen = true;
+                Save();
+            }
+        }
+
+        public static bool GuideSeen
+        {
+            get { lock (Gate) return Load().GuideSeen; }
+            set { lock (Gate) { Load().GuideSeen = value; Save(); } }
         }
 
         public static bool SpacePreview

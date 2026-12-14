@@ -1,7 +1,7 @@
 // AirBridge for Linux: another device's screen (a phone, a Mac, a PC) in a window. The picture keeps its own shape on
 // black; your own pointer takes the other computer's cursor shape over it. F11 or the bar's button: full screen.
 
-import { Ink, Pill, IconButton } from "theme.slint";
+import { W, Ink, Btn } from "theme.slint";
 
 /// A round button of the bar.
 component BarButton inherits Rectangle {
@@ -11,7 +11,7 @@ component BarButton inherits Rectangle {
     width: 30px;
     height: 30px;
     y: 5px;
-    border-radius: 15px;
+    border-radius: 6px;
     background: area.has-hover ? #ffffff26 : transparent;
     accessible-role: button;
     accessible-label: label;
@@ -26,6 +26,7 @@ export component ViewerWindow inherits Window {
     // Like the Mac's mirror window: no title bar, AirBridge's own bar above the picture, nothing around it.
     no-frame: true;
     background: root.full ? #000000 : transparent;
+    default-font-family: "Inter";
     preferred-width: 1100px;
     preferred-height: 720px;
     min-width: 320px;
@@ -36,7 +37,7 @@ export component ViewerWindow inherits Window {
     in property <image> frame;
     in property <float> aspect: 1.6;
     in property <bool> streaming;
-    in property <string> status-title: "Connecting…";
+    in property <string> status-title;
     in property <string> status-sub;
     in property <bool> can-retry;
     in property <string> cursor-shape: "arrow";
@@ -51,6 +52,11 @@ export component ViewerWindow inherits Window {
     in property <bool> big;
     /// The bar and the gap under it (not in full screen).
     out property <length> chrome: root.full ? 0px : 46px;
+    out property <length> pic-width: pic.width;
+    out property <length> pic-height: pic.height;
+    callback resized();
+    changed pic-width => { root.resized(); }
+    changed pic-height => { root.resized(); }
     callback close-window();
     callback minimize();
     callback maximize();
@@ -135,9 +141,10 @@ export component ViewerWindow inherits Window {
         y: 0;
         height: 40px;
         x: (parent.width - self.width) / 2;
-        width: min(parent.width, 420px);
-        border-radius: 20px;
-        background: #2a2a2ce6;
+        // Over a computer's picture as wide as it, like a title bar; over a phone's never narrower than its buttons.
+        width: root.computer ? min(parent.width, pic.width) : min(parent.width, 420px);
+        border-radius: 9px;
+        background: #202024;
         border-width: 1px;
         border-color: #ffffff1f;
         drag := TouchArea {
@@ -148,17 +155,17 @@ export component ViewerWindow inherits Window {
             padding-left: 6px;
             padding-right: 6px;
             spacing: 2px;
-            BarButton { icon: @image-url("../assets/close.svg"); label: "Close"; clicked => { root.close-window(); } }
-            BarButton { icon: @image-url("../assets/minimize.svg"); label: "Minimise"; clicked => { root.minimize(); } }
+            BarButton { icon: @image-url("../assets/close.svg"); label: W.t("Close"); clicked => { root.close-window(); } }
+            BarButton { icon: @image-url("../assets/minimize.svg"); label: W.t("Minimise"); clicked => { root.minimize(); } }
             BarButton {
                 icon: root.big ? @image-url("../assets/restore.svg") : @image-url("../assets/maximize.svg");
-                label: root.computer ? "Full screen" : root.big ? "Restore size" : "Maximise";
+                label: root.computer ? W.t("Full screen") : root.big ? W.t("Restore size") : W.t("Maximise");
                 clicked => { root.maximize(); }
             }
             Text { text: root.device-name; color: #b0b0b5; font-size: 12px; font-weight: 500; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            if !root.computer && !root.view-only: BarButton { icon: @image-url("../assets/nav-back.svg"); label: "Back"; clicked => { root.action("back"); } }
-            if !root.computer && !root.view-only: BarButton { icon: @image-url("../assets/nav-home.svg"); label: "Home"; clicked => { root.action("home"); } }
-            if !root.computer && !root.view-only: BarButton { icon: @image-url("../assets/nav-recents.svg"); label: "Recent apps"; clicked => { root.action("recents"); } }
+            if !root.computer && !root.view-only: BarButton { icon: @image-url("../assets/nav-back.svg"); label: W.t("Back"); clicked => { root.action("back"); } }
+            if !root.computer && !root.view-only: BarButton { icon: @image-url("../assets/nav-home.svg"); label: W.t("Home"); clicked => { root.action("home"); } }
+            if !root.computer && !root.view-only: BarButton { icon: @image-url("../assets/nav-recents.svg"); label: W.t("Recent apps"); clicked => { root.action("recents"); } }
             if root.computer: Rectangle { width: 3 * 30px; } // keeps the name centred
         }
     }
@@ -171,7 +178,7 @@ export component ViewerWindow inherits Window {
         spacing: 8px;
         Text { text: root.status-title; color: Ink.text; font-size: 16px; font-weight: 600; horizontal-alignment: center; }
         if root.status-sub != "": Text { text: root.status-sub; color: Ink.secondary; font-size: 13px; horizontal-alignment: center; wrap: word-wrap; }
-        if root.can-retry: HorizontalLayout { alignment: center; Pill { label: "Try again"; clicked => { root.retry(); } } }
+        if root.can-retry: HorizontalLayout { alignment: center; Btn { label: W.t("Try again"); clicked => { root.retry(); } } }
     }
 
     // Near the top edge: the way out of full screen (and in), like a full-screen app's own bar.
@@ -184,9 +191,9 @@ export component ViewerWindow inherits Window {
         visible: root.full && (top-zone.has-hover || bar-area.has-hover);
         y: 4px;
         x: (parent.width - self.width) / 2;
-        width: 230px;
-        height: 40px;
-        border-radius: 20px;
+        width: 300px;
+        height: 42px;
+        border-radius: 9px;
         background: #1c1c1ee6;
         border-width: 1px;
         border-color: Ink.hairline;
@@ -198,7 +205,7 @@ export component ViewerWindow inherits Window {
             Text { text: root.device-name; color: Ink.text; font-size: 13px; vertical-alignment: center; overflow: elide; }
             VerticalLayout {
                 alignment: center;
-                Pill { label: root.full ? "Exit full screen" : "Full screen"; clicked => { root.toggle-full(); } }
+                Btn { height: 28px; label: root.full ? W.t("Exit full screen") : W.t("Full screen"); clicked => { root.toggle-full(); } }
             }
         }
     }
@@ -208,9 +215,11 @@ export component ViewerWindow inherits Window {
         y: parent.height - self.height - 24px;
         x: (parent.width - self.width) / 2;
         width: min(parent.width - 40px, hint-text.preferred-width + 28px);
-        height: 34px;
-        border-radius: 17px;
-        background: #000000b3;
+        height: 36px;
+        border-radius: 8px;
+        background: #17171ae6;
+        border-width: 1px;
+        border-color: Ink.line;
         hint-text := Text { text: root.hint; color: Ink.text; font-size: 12.5px; horizontal-alignment: center; vertical-alignment: center; }
     }
 }

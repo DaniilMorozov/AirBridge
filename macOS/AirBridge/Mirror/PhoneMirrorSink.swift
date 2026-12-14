@@ -42,6 +42,7 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
     private var decoder: MirrorDecoder?
     private var state = PhoneMirrorState()
     private var active = false
+    private var wanted = (w: 1920, h: 1920)
     private var received = 0
     private var lastAck = 0.0
     private var lastKeyReq = 0.0
@@ -62,9 +63,28 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
 
     // MARK: control (any thread)
 
-    /// Ask for the stream. `maxSide` caps both sides (the phone fits its screen inside, never upscales).
-    /// 1920 keeps text sharp in the window while encoding/decoding faster than full 2400-px phone panels.
-    func start(maxSide: Int = 1920) {
+    /// The picture's real pixels on this Mac: exactly that is asked for, so every letter is as sharp as on the device itself.
+    /// A larger one would only be shrunk again here.
+    func want(_ w: Int, _ h: Int) {
+        queue.async { [self] in
+            let w = min(max(w, 320), 3840) & ~1, h = min(max(h, 240), 3840) & ~1
+            guard abs(w - wanted.w) >= 8 || abs(h - wanted.h) >= 8 else { return }
+            // The size that would come (the device fits its screen in, never enlarged) is the one that comes already.
+            let k = min(1, Double(w) / Double(max(1, state.displayW)), Double(h) / Double(max(1, state.displayH)))
+            let own = state.displayW > 0 && abs(Double(state.displayW) * k - Double(state.streamW)) < 8
+            wanted = (w, h)
+            if active, state.phase == .streaming, !own { ask() }
+        }
+    }
+
+    private func ask() {
+        // H.264 first: every Android encoder does it with low latency; HEVC is only taken when listed first.
+        PeerBus.shared.send(to: peer, ["t": "mirror_start", "codecs": ["h264", "hevc"], "maxW": wanted.w, "maxH": wanted.h,
+                                       "fps": 60, "bitrate": 30_000_000, "ackEvery": Self.ackEvery])
+    }
+
+    /// Ask for the stream, as large as the picture is shown.
+    func start() {
         queue.async { [self] in
             guard PeerBus.shared.peers().contains(where: { $0.id == peer }) else {
                 active = false
@@ -80,9 +100,7 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
                 s = PhoneMirrorState()
                 if let p = PeerBus.shared.peers().first(where: { $0.id == peer }) { s.control = p.caps.contains("ctl_target"); s.typing = p.caps.contains("type_target") }
             }
-            // H.264 first: every Android encoder does it with low latency; HEVC is only taken when listed first.
-            PeerBus.shared.send(to: peer, ["t": "mirror_start", "codecs": ["h264", "hevc"], "maxW": maxSide, "maxH": maxSide,
-                                           "fps": 60, "bitrate": 30_000_000, "ackEvery": Self.ackEvery])
+            ask()
             startWatchdog()
         }
     }
@@ -153,7 +171,7 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
                 switch code {
                 case "mirror_permission": text = reason == "timeout" ? "Nobody allowed it on the phone" : "Not allowed on the phone"
                 case "mirror_codec": text = "The phone can't encode video for this Mac"
-                default: text = "The phone stopped sharing its screen"
+                default: text = tr("The phone stopped sharing its screen")
                 }
                 update { $0.phase = .stopped(text) }
             default:
@@ -168,7 +186,7 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
         case "locked": return "Phone is locked"
         case "replaced": return "Another computer is showing this phone"
         case "no ack": return "The connection was too slow"
-        default: return "Stopped"
+        default: return tr("Stopped")
         }
     }
 

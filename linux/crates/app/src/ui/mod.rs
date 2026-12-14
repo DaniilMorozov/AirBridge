@@ -15,7 +15,9 @@ use tokio::sync::mpsc;
 slint::include_modules!();
 
 pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> Result<(), Box<dyn std::error::Error>> {
+    crate::words::choose(&crate::settings::load(&net::store::default_dir()).language);
     let window = MainWindow::new()?;
+    crate::words!(window);
     // Its windows carry the app's id (Wayland app_id, X11 WM_CLASS), so docks show AirBridge's icon and this
     // computer's screen time counts it like any app; set before any window is shown.
     let _ = slint::set_xdg_app_id("airbridge");
@@ -35,8 +37,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
     if std::env::var_os("AIRBRIDGE_DEMO_PRO").is_some() {
         state.lock().unwrap().pro_setup = Some(crate::promirror::SetupView {
             peer: "demo".into(),
-            name: "Pixel".into(),
-            text: "Enter the 6-digit Wi-Fi pairing code Pixel shows.".into(),
+            name: tr!("Pixel").into(),
+            text: tr!("Enter the 6-digit Wi-Fi pairing code Pixel shows.").into(),
             need_code: true,
             ..Default::default()
         });
@@ -48,14 +50,14 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
         let item = |key: &str, app: &str, title: &str, body: &str, ago: u64, reply: bool, acts: &[&str], status: bool| crate::notif::Item {
             peer: "demo".into(),
             key: key.into(),
-            device: "Phone".into(),
+            device: tr!("Phone").into(),
             app: app.into(),
             title: title.into(),
             body: body.into(),
             ts: now - ago,
             icon: String::new(),
             reply,
-            reply_label: "Reply".into(),
+            reply_label: tr!("Reply").into(),
             acts: acts.iter().enumerate().map(|(i, a)| (i as u64, a.to_string())).collect(),
             status,
         };
@@ -69,8 +71,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             let can: Vec<String> = if st == "ringing" { vec!["answer".into(), "decline".into()] } else { vec!["end".into(), "mute".into(), "speaker".into()] };
             state.lock().unwrap().call = Some(crate::notif::CallItem {
                 peer: "demo".into(),
-                device: "Phone".into(),
-                call: features::call::Call { id: "c1".into(), state: st, name: "Asha Kapoor".into(), number: "+91 98765 43210".into(), label: "Mobile".into(), since: Some(now - 42_000), muted: false, speaker: true, can },
+                device: tr!("Phone").into(),
+                call: features::call::Call { id: "c1".into(), state: st, name: tr!("Asha Kapoor").into(), number: "+91 98765 43210".into(), label: tr!("Mobile").into(), since: Some(now - 42_000), muted: false, speaker: true, can },
                 photo: String::new(),
             });
         }
@@ -112,14 +114,6 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
                 let (id, name, plat) = (d.id.clone(), d.name.clone(), d.plat.clone());
                 drop(st);
                 crate::viewer::open(&id, &name, &plat, c.clone());
-            }
-        });
-        // The panel is as tall as what it shows: Settings or Add a device opening make it taller.
-        let w = window.as_weak();
-        window.on_fit(move || {
-            if let Some(w) = w.upgrade() {
-                let size = w.window().size().to_logical(w.window().scale_factor());
-                w.window().set_size(slint::LogicalSize::new(size.width, w.get_content_height()));
             }
         });
         window.on_quit(|| {
@@ -172,9 +166,17 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
                 });
             }
             let weak = weak.clone();
+            let from_computer = matches!(&n, Notice::Controlled { by: Some(by) } if snapshot.devices.iter().any(|d| d.name == *by && matches!(d.plat.as_str(), "macos" | "windows" | "linux")));
+            if let Notice::Started { paired, .. } = &n {
+                crate::settings::decide_tips(!paired.is_empty());
+            }
             let _ = slint::invoke_from_event_loop(move || {
                 if let Some(w) = weak.upgrade() {
                     draw(&w, &snapshot);
+                }
+                // The first time another computer's pointer comes here: what it can do.
+                if from_computer {
+                    crate::tips::first_time();
                 }
             });
         };
@@ -192,36 +194,26 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
         guide.show();
     }
     guide.watch(&window);
-    // The drop dock: a drag starting anywhere brings the panel out to drop on (X11); it goes again if nothing lands.
+    // The drop shelf: a drag starting anywhere brings it out (X11, and GNOME through AirBridge's Shell extension).
+    {
+        let (w, c) = (window.as_weak(), commands.clone());
+        crate::shelf::setup(
+            move || {
+                use slint::Model;
+                if !SWITCHES.with(|s| s.borrow().drop_dock) {
+                    return vec![];
+                }
+                w.upgrade().map_or(vec![], |w| w.get_devices().iter().filter(|d| d.connected && d.can_send).map(|d| ShelfTarget { id: d.id, name: d.name, plat: d.plat }).collect())
+            },
+            move |peer, paths| {
+                let _ = c.send(Command::SendPaths { peer: peer.into(), paths });
+            },
+        );
+    }
     #[cfg(target_os = "linux")]
     {
-        let weak = window.as_weak();
-        let on_drag = std::sync::Arc::new(move |started: bool| {
-            let weak = weak.clone();
-            let _ = slint::invoke_from_event_loop(move || {
-                let Some(w) = weak.upgrade() else { return };
-                let (on, anchor) = PANEL.with(|p| (p.borrow().on, p.borrow().anchor));
-                if !on || !SWITCHES.with(|s| s.borrow().drop_dock) {
-                    return;
-                }
-                if started {
-                    if !w.window().is_visible() {
-                        PANEL.with(|p| p.borrow_mut().for_drop = true);
-                        let (x, y) = anchor.unwrap_or((0, 0));
-                        panel_show(&w, x, y);
-                    }
-                } else {
-                    let weak = w.as_weak();
-                    slint::Timer::single_shot(std::time::Duration::from_millis(500), move || {
-                        let Some(w) = weak.upgrade() else { return };
-                        w.set_drop_hover(false);
-                        let shown_for_drop = PANEL.with(|p| std::mem::take(&mut p.borrow_mut().for_drop));
-                        if shown_for_drop && w.get_drop_label().is_empty() && !PENDING_DROP.with(|p| p.get()) {
-                            let _ = w.hide();
-                        }
-                    });
-                }
-            });
+        let on_drag = std::sync::Arc::new(|started: bool| {
+            let _ = slint::invoke_from_event_loop(move || crate::shelf::drag(started));
         });
         let h = on_drag.clone();
         platform::window::watch_drags(move |s| h(s));
@@ -247,7 +239,7 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             if let Some(w) = weak.upgrade() {
                 w.set_setup_needed(!g.complete());
                 // Tidy up: finished transfers leave the list once their 5 seconds are over.
-                let st = s.lock().unwrap();
+                let st = s.lock().unwrap().clone();
                 // The widgets follow this computer's battery too.
                 #[cfg(target_os = "linux")]
                 crate::widgets::write(&st);
@@ -260,17 +252,49 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
     }
     {
         let (w, s, c) = (window.as_weak(), state.clone(), commands.clone());
-        window.on_st_opened(move || {
-            let _ = c.send(Command::ScreenTimeLooking);
-            if let Some(w) = w.upgrade() {
-                draw_screen_time(&w, &s.lock().unwrap());
+        window.on_opened(move |page| {
+            let Some(w) = w.upgrade() else { return };
+            match page.as_str() {
+                "time" => {
+                    let _ = c.send(Command::ScreenTimeLooking);
+                    let now = s.lock().unwrap().clone();
+                    draw_screen_time(&w, &now);
+                }
+                "settings" | "displays" | "clipboard" => w.invoke_open_settings(),
+                _ => {}
             }
         });
+        // The app's language: at once, in every window.
+        let names: Vec<LangRow> = crate::words::CHOICES.iter().map(|(c, n)| LangRow { code: (*c).into(), name: if c.is_empty() { crate::tr!("Same as the system") } else { n.to_string() }.into() }).collect();
+        window.set_languages(ModelRc::new(VecModel::from(names)));
+        show_language(&window);
+        let (w, s2) = (window.as_weak(), state.clone());
+        window.on_choose_language(move |code| {
+            let dir = net::store::default_dir();
+            let mut st = crate::settings::load(&dir);
+            st.language = code.into();
+            crate::settings::save(&dir, &st);
+            crate::words::choose(&st.language);
+            crate::words::changed();
+            // The widgets are a process of their own: they start again in the new language.
+            #[cfg(target_os = "linux")]
+            if st.desktop_widgets {
+                crate::widgets::set_shown(false);
+                crate::widgets::set_shown(true);
+            }
+            if let Some(w) = w.upgrade() {
+                show_language(&w);
+                let now = s2.lock().unwrap().clone();
+                draw(&w, &now);
+            }
+        });
+        window.on_open_tips(crate::tips::show);
         let (w, s) = (window.as_weak(), state.clone());
         window.on_st_pick(move |i| {
             ST_SEL.with(|c| c.set((i.max(0) as usize, 0)));
             if let Some(w) = w.upgrade() {
-                draw_screen_time(&w, &s.lock().unwrap());
+                let now = s.lock().unwrap().clone();
+                draw_screen_time(&w, &now);
             }
         });
         let (w, s) = (window.as_weak(), state.clone());
@@ -280,7 +304,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
                 c.set((p, b + d as i64));
             });
             if let Some(w) = w.upgrade() {
-                draw_screen_time(&w, &s.lock().unwrap());
+                let now = s.lock().unwrap().clone();
+                draw_screen_time(&w, &now);
             }
         });
     }
@@ -322,7 +347,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             crate::promirror::set_enabled(&peer, on);
             let _ = c.send(Command::ProEnable { peer: peer.into(), on });
             if let Some(w) = w.upgrade() {
-                draw(&w, &s.lock().unwrap());
+                let now = s.lock().unwrap().clone();
+                draw(&w, &now);
             }
         });
         let (c, w, s) = (commands.clone(), window.as_weak(), state.clone());
@@ -330,7 +356,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             crate::promirror::forget(&peer);
             let _ = c.send(Command::ProForget { peer: peer.into() });
             if let Some(w) = w.upgrade() {
-                draw(&w, &s.lock().unwrap());
+                let now = s.lock().unwrap().clone();
+                draw(&w, &now);
             }
         });
     }
@@ -407,7 +434,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             w.set_capture_keyboard(st.capture_keyboard);
             w.set_home_shortcuts(st.home_shortcuts);
             draw_switches(&w, &st);
-            draw_displays(&w, &s.lock().unwrap());
+            let now = s.lock().unwrap().clone();
+            draw_displays(&w, &now);
         });
         // Settings › Phone › Ring on this computer.
         let (w, c) = (window.as_weak(), commands.clone());
@@ -423,6 +451,10 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
         });
         // Any Settings switch by name, and the clipboard filters.
         let (w, s, c) = (window.as_weak(), state.clone(), commands.clone());
+        let updates = crate::update::Updater::start(window.as_weak());
+        let (go, later) = (updates.clone(), updates.clone());
+        window.on_update_go(move || go.update());
+        window.on_update_later(move || later.later());
         window.on_set_flag(move |name, on| {
             let dir = net::store::default_dir();
             let mut st = crate::settings::load(&dir);
@@ -434,9 +466,13 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             if name == "desktop_widgets" {
                 crate::widgets::set_shown(on);
             }
+            if name == "update_check" {
+                if on { updates.look_now() } else { updates.later() }
+            }
             if let Some(w) = w.upgrade() {
                 draw_switches(&w, &st);
-                draw(&w, &s.lock().unwrap());
+                let now = s.lock().unwrap().clone();
+                draw(&w, &now);
             }
         });
         let (w, c) = (window.as_weak(), commands.clone());
@@ -485,21 +521,59 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
                 w.set_drop_label("".into());
             }
         });
-        // Settings › Displays: where each device sits and how hard to push.
+        // Displays: a device dropped on an edge (its middle at `at`), an end pulled, or a tenth more or less of the edge.
+        // What is pulled shows at once and is kept when the hand lets go.
+        thread_local! { static PULLED: std::cell::RefCell<Option<Layout>> = const { std::cell::RefCell::new(None) }; }
         let (w, s, c) = (window.as_weak(), state.clone(), commands.clone());
-        window.on_set_placement(move |id, edge, span| {
+        let change: Rc<dyn Fn(&str, &dyn Fn(&mut Layout), bool)> = Rc::new(move |id, how, keep| {
             let dir = net::store::default_dir();
             let mut st = crate::settings::load(&dir);
-            let mut layout = Layout::from_json(&st.layout);
-            let name = layout.map.get(id.as_str()).map(|p| p.name.clone()).unwrap_or_default();
-            let (a, b) = SPANS[span.clamp(0, 3) as usize];
-            layout.set(&id, EDGES[edge.clamp(0, 4) as usize], a, b, &name);
-            st.layout = layout.to_json();
-            crate::settings::save(&dir, &st);
-            let _ = c.send(Command::ControlSettings);
-            if let Some(w) = w.upgrade() {
-                draw_displays(&w, &s.lock().unwrap());
+            let mut layout = PULLED.with(|p| p.borrow_mut().take()).unwrap_or_else(|| Layout::from_json(&st.layout));
+            if layout.map.contains_key(id) {
+                how(&mut layout);
             }
+            if keep {
+                st.layout = layout.to_json();
+                crate::settings::save(&dir, &st);
+                let _ = c.send(Command::ControlSettings);
+            } else {
+                PULLED.with(|p| *p.borrow_mut() = Some(layout.clone()));
+            }
+            if let Some(w) = w.upgrade() {
+                let now = s.lock().unwrap().clone();
+                draw_layout(&w, &now, &layout);
+            }
+        });
+        let f = change.clone();
+        window.on_place(move |id, edge, at| {
+            f(&id, &|l| {
+                let p = l.map[id.as_str()].clone();
+                let size = if p.edge.is_some() { p.end - p.start } else { 1.0 };
+                let edge = EDGES[edge.clamp(0, 4) as usize];
+                // Where it goes decides the order when others are there; alone it takes as much as it had.
+                let a = (at as f64 - size / 2.0).clamp(0.0, 1.0 - size);
+                l.set(&id, edge, a, a + size, &p.name);
+            }, true)
+        });
+        let f = change.clone();
+        window.on_resize(move |id, a, b, done| {
+            f(&id, &|l| {
+                let name = l.map[id.as_str()].name.clone();
+                let edge = l.map[id.as_str()].edge;
+                let (a, b) = ((a as f64).clamp(0.0, 1.0), (b as f64).clamp(0.0, 1.0));
+                if !done && b - a >= 0.1 {
+                    l.set(&id, edge, a, b, &name);
+                }
+            }, done)
+        });
+        window.on_step(move |id, by| {
+            change(&id, &|l| {
+                let p = l.map[id.as_str()].clone();
+                let size = ((p.end - p.start) * 10.0 + by as f64).round().clamp(1.0, 10.0) / 10.0;
+                // It grows towards the free side, and from the end when both are free.
+                let a = p.start.min(1.0 - size);
+                l.set(&id, p.edge, a, a + size, &p.name);
+            }, true)
         });
         let (w, s, c) = (window.as_weak(), state.clone(), commands.clone());
         window.on_set_push(move |i| {
@@ -509,7 +583,8 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             crate::settings::save(&dir, &st);
             let _ = c.send(Command::ControlSettings);
             if let Some(w) = w.upgrade() {
-                draw_displays(&w, &s.lock().unwrap());
+                let now = s.lock().unwrap().clone();
+                draw_displays(&w, &now);
             }
         });
         window.on_set_autostart(|on| {
@@ -556,21 +631,20 @@ pub fn run(addr: service::LinkHint, background: bool, show: Option<String>) -> R
             slint::CloseRequestResponse::KeepWindowShown
         });
     }
-    draw(&window, &state.lock().unwrap().clone());
-    panel_setup(&window);
-    {
-        let w = window.as_weak();
-        window.on_dismiss(move || {
-            if let Some(w) = w.upgrade() {
-                let _ = w.hide();
-            }
-        });
-    }
+    let now = state.lock().unwrap().clone();
+    draw(&window, &now);
+    drops_setup(&window);
+    w_first(&window);
     if !background {
         window.show()?;
     }
     slint::run_event_loop_until_quit()?;
     Ok(())
+}
+
+/// Settings is the page it opens with: its switches are read before it shows.
+fn w_first(w: &MainWindow) {
+    w.invoke_open_settings();
 }
 
 thread_local! {
@@ -664,38 +738,38 @@ fn notif_row(n: &crate::notif::Item, now: u64) -> NotifRow {
     }
 }
 
-/// Settings › Displays choices, by index: edges (0 = parked), spans, push strengths.
+/// Displays choices, by index: edges (0 = not used), push strengths.
 const EDGES: [Option<Edge>; 5] = [None, Some(Edge::Left), Some(Edge::Right), Some(Edge::Top), Some(Edge::Bottom)];
-const SPANS: [(f64, f64); 4] = [(0.0, 1.0), (0.25, 0.75), (0.0, 0.5), (0.5, 1.0)];
 const PUSHES: [u32; 3] = [60, 100, 160];
 
-/// Settings › Displays from the saved layout: every device that can sit on an edge, online or not.
+/// Displays from the saved layout: every device that can sit on an edge, online or not.
 fn draw_displays(w: &MainWindow, s: &AppState) {
     let st = crate::settings::load(&net::store::default_dir());
-    let layout = Layout::from_json(&st.layout);
+    draw_layout(w, s, &Layout::from_json(&st.layout));
+    w.set_push(PUSHES.iter().position(|p| *p >= st.push).unwrap_or(1) as i32);
+    w.set_alt_cross(st.alt_cross);
+    w.set_can_lead(crate::control::can_lead());
+    w.set_wayland(std::env::var_os("WAYLAND_DISPLAY").is_some());
+    w.set_st_hint(crate::screentime::own_hint().into());
+    w.set_screen_label(platform::window::screen_size().map_or("".into(), |(sw, sh)| format!("{sw} × {sh}")).into());
+}
+
+fn draw_layout(w: &MainWindow, s: &AppState, layout: &Layout) {
     let mut rows: Vec<PlacementRow> = layout
         .map
         .iter()
         .map(|(id, p)| {
             let edge = EDGES.iter().position(|e| *e == p.edge).unwrap_or(0) as i32;
-            // The nearest of the four spans (the Mac may have saved a custom one).
-            let span = SPANS
-                .iter()
-                .enumerate()
-                .min_by(|x, y| ((x.1 .0 - p.start).abs() + (x.1 .1 - p.end).abs()).total_cmp(&((y.1 .0 - p.start).abs() + (y.1 .1 - p.end).abs())))
-                .map_or(0, |(i, _)| i as i32);
             let online = s.devices.iter().any(|d| d.id == *id && d.connected);
             let name = s.devices.iter().find(|d| d.id == *id).map_or(p.name.clone(), |d| d.name.clone());
-            PlacementRow { id: id.as_str().into(), name: name.into(), online, edge, span }
+            PlacementRow { id: id.as_str().into(), name: name.into(), online, edge, start: p.start as f32, end: p.end as f32, parked: 0 }
         })
         .collect();
     rows.sort_by(|a, b| b.online.cmp(&a.online).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
-    w.set_placements(ModelRc::from(Rc::new(VecModel::from(rows))));
-    w.set_push(PUSHES.iter().position(|p| *p >= st.push).unwrap_or(1) as i32);
-    w.set_can_lead(crate::control::can_lead());
-    w.set_wayland(std::env::var_os("WAYLAND_DISPLAY").is_some());
-    w.set_st_hint(crate::screentime::own_hint().into());
-    w.set_screen_label(platform::window::screen_size().map_or("".into(), |(sw, sh)| format!("{sw} × {sh}")).into());
+    for (i, r) in rows.iter_mut().filter(|r| r.edge == 0).enumerate() {
+        r.parked = i as i32;
+    }
+    rows!(w, get_placements, set_placements, rows);
 }
 
 thread_local! {
@@ -704,7 +778,7 @@ thread_local! {
 }
 
 /// "2.4 MB", "820 KB".
-fn size_text(n: u64) -> String {
+pub fn size_text(n: u64) -> String {
     match n {
         0..=999 => format!("{n} B"),
         1000..=999_999 => format!("{:.0} KB", n as f64 / 1e3),
@@ -730,12 +804,12 @@ fn draw_airweb(w: &MainWindow, s: &AppState) {
     w.set_aw_qr(qr);
     w.set_aw_short(v.short.as_ref().map_or(String::new(), |(code, ttl)| format!("{}/j/{code} · {} min", v.base.trim_start_matches("http://"), ttl.div_ceil(60))).into());
     let mut who = match v.peers.len() {
-        0 => "Nobody connected yet.".to_string(),
-        1 => format!("1 device connected: {}", v.peers[0]),
-        n => format!("{n} devices connected: {}", v.peers.join(" · ")),
+        0 => tr!("Nobody connected yet.").to_string(),
+        1 => tr!("1 device connected: {0}", v.peers[0]),
+        n => tr!("{0} devices connected: {1}", n, v.peers.join(" · ")),
     };
     for (name, done, total) in &v.incoming {
-        who.push_str(&format!("\nReceiving {name} · {}%", if *total > 0 { done * 100 / total } else { 0 }));
+        who.push_str(&format!("\n{}", tr!("Receiving {0} · {1}%", name, if *total > 0 { done * 100 / total } else { 0 })));
     }
     w.set_aw_who(who.into());
     let files: Vec<AirFile> = v
@@ -761,11 +835,15 @@ thread_local! {
 fn draw_switches(w: &MainWindow, st: &crate::settings::Settings) {
     w.set_drop_dock(st.drop_dock);
     w.set_tidy(st.tidy);
+    w.set_update_check(st.update_check);
     w.set_phone_notifs(st.phone_notifs);
     w.set_phone_calls(st.phone_calls);
     w.set_iphone_alerts(st.iphone_alerts);
     w.set_share_notifs(st.share_notifs);
     w.set_desktop_widgets(st.desktop_widgets);
+    w.set_preview_space(st.preview_space);
+    #[cfg(target_os = "linux")]
+    w.set_can_preview(crate::preview::possible());
     w.set_call_ring(st.call_ring as i32);
     w.set_phone_sounds(st.phone_sounds);
     w.set_talk_here(st.talk_here);
@@ -781,7 +859,7 @@ fn draw_switches(w: &MainWindow, st: &crate::settings::Settings) {
 
 /// The drop dock: files arrived on the window. One device that takes files gets them; with several, the panel asks.
 fn dropped(w: &MainWindow, paths: Vec<std::path::PathBuf>) {
-    if paths.is_empty() || !SWITCHES.with(|s| s.borrow().drop_dock) {
+    if paths.is_empty() {
         return;
     }
     let label = match paths.len() {
@@ -797,7 +875,10 @@ fn dropped(w: &MainWindow, paths: Vec<std::path::PathBuf>) {
             crate::xfer::desktop_notice("AirBridge", "No device that takes files is connected");
         }
         1 => w.invoke_drop_send(targets[0].id.clone()),
-        _ => w.set_drop_label(label.into()),
+        _ => {
+            w.set_drop_label(label.into());
+            w.invoke_show("send".into());
+        }
     }
 }
 
@@ -814,9 +895,15 @@ fn pro_state(id: &str) -> i32 {
 #[cfg(target_os = "linux")]
 fn draw_pro(w: &MainWindow, s: &AppState) {
     let Some(v) = s.pro_setup.as_ref() else {
+        if w.get_pro_open() && w.get_page() == "pro" {
+            w.invoke_show("settings".into());
+        }
         w.set_pro_open(false);
         return;
     };
+    if !w.get_pro_open() {
+        w.invoke_show("pro".into());
+    }
     w.set_pro_open(true);
     w.set_pro_name(v.name.as_str().into());
     w.set_pro_text(v.text.as_str().into());
@@ -827,6 +914,7 @@ fn draw_pro(w: &MainWindow, s: &AppState) {
     w.set_pro_done(v.done);
 }
 
+/// `s` is a copy, never the locked state: drawing can open a page, and that reads the state again.
 fn draw(w: &MainWindow, s: &AppState) {
     #[cfg(target_os = "linux")]
     crate::widgets::write(s);
@@ -834,7 +922,7 @@ fn draw(w: &MainWindow, s: &AppState) {
     draw_pro(w, s);
     draw_airweb(w, s);
     w.set_connect_error(s.connect_error.as_str().into());
-    if w.get_settings_open() && w.get_settings_tab() == 2 {
+    if w.get_page() == "displays" {
         draw_displays(w, s);
     }
     w.set_address(local_address(s.port).into());
@@ -857,13 +945,14 @@ fn draw(w: &MainWindow, s: &AppState) {
             pro: pro_state(&d.id),
         })
         .collect();
-    w.set_devices(ModelRc::from(Rc::new(VecModel::from(rows))));
+    w.set_can_send(rows.iter().any(|d| d.connected && d.can_send));
+    rows!(w, get_devices, set_devices, rows);
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
     let notifs: Vec<NotifRow> = s.notifs.iter().map(|n| notif_row(n, now)).collect();
     w.set_unread(s.notifs.iter().filter(|n| !n.status).count() as i32);
-    w.set_notifs(ModelRc::from(Rc::new(VecModel::from(notifs))));
+    rows!(w, get_notifs, set_notifs, notifs);
     draw_call(w, s.call.as_ref(), now);
-    if w.get_st_open() {
+    if w.get_page() == "time" {
         draw_screen_time(w, s);
     }
     let tidy = SWITCHES.with(|x| x.borrow().tidy);
@@ -873,7 +962,7 @@ fn draw(w: &MainWindow, s: &AppState) {
         .filter(|t| !tidy || t.state != crate::xfer::State::Done || s.finished.get(&t.key).is_none_or(|at| at.elapsed() < std::time::Duration::from_secs(5)))
         .map(transfer_row)
         .collect();
-    w.set_transfers(ModelRc::from(Rc::new(VecModel::from(transfers))));
+    rows!(w, get_transfers, set_transfers, transfers);
     if w.get_link() != s.link.as_str() {
         w.set_link(s.link.as_str().into());
         if let Some(img) = qr::image(&s.link) {
@@ -883,7 +972,7 @@ fn draw(w: &MainWindow, s: &AppState) {
     match s.prompt() {
         Some(p) => {
             w.set_prompt_conn(p.conn as i32);
-            w.set_prompt_title(format!("{} ({}) wants to pair", p.name, plat_label(&p.plat)).into());
+            w.set_prompt_title(tr!("{0} ({1}) wants to pair", p.name, plat_label(&p.plat)).into());
             w.set_prompt_digits(format!("{} {}", &p.digits[..3.min(p.digits.len())], &p.digits[3.min(p.digits.len())..]).into());
             w.set_prompt_visible(true);
         }
@@ -891,70 +980,38 @@ fn draw(w: &MainWindow, s: &AppState) {
     }
 }
 
-// ------------------------------------------------------------------------------------------------ the tray panel
+// --------------------------------------------------------------------------------- files dropped on the window, the tray
 
 use std::cell::RefCell;
-use std::time::Instant;
 
 thread_local! {
-    static PANEL: RefCell<Panel> = RefCell::new(Panel::default());
-}
-
-/// The main window as the tray's panel (like a menu bar app's): no title bar, out of the taskbar, under the tray icon,
-/// gone when it loses focus.
-#[derive(Default)]
-struct Panel {
-    win: Option<slint::Weak<MainWindow>>,
-    on: bool,
-    /// When focus loss last hid it: the click on the tray icon that caused that must not reopen it.
-    hidden_at: Option<Instant>,
-    /// It has had focus since it was shown (a new window reports "not focused" before it ever was).
-    had_focus: bool,
-    /// Where the tray icon was last clicked (the panel opens there).
-    anchor: Option<(i32, i32)>,
-    /// The drop dock brought it out for a drag (it goes again if nothing is dropped).
-    for_drop: bool,
-}
-
-thread_local! {
+    /// The main window, for the tray.
+    static WINDOW: RefCell<Option<slint::Weak<MainWindow>>> = const { RefCell::new(None) };
     /// A drop is being gathered (its files arrive one event each).
     static PENDING_DROP: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// Remembers the main window and closes the panel when it loses focus. UI thread, once.
-fn panel_setup(w: &MainWindow) {
+/// Files dragged over and dropped on the window. UI thread, once.
+fn drops_setup(w: &MainWindow) {
     use slint::winit_030::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
-    PANEL.with(|p| p.borrow_mut().win = Some(w.as_weak()));
+    WINDOW.with(|p| *p.borrow_mut() = Some(w.as_weak()));
     let weak = w.as_weak();
-    let drop_win = w.as_weak();
     w.window().on_winit_window_event(move |_, ev| {
-        // The drop dock: files dragged over and dropped on the window (one event per file, gathered for a moment).
         match ev {
             WindowEvent::HoveredFile(_) => {
-                if SWITCHES.with(|s| s.borrow().drop_dock) {
-                    if let Some(w) = drop_win.upgrade() {
-                        w.set_drop_hover(true);
-                    }
+                if let Some(w) = weak.upgrade() {
+                    w.set_drop_hover(true);
                 }
             }
             WindowEvent::HoveredFileCancelled => {
-                if let Some(w) = drop_win.upgrade() {
+                if let Some(w) = weak.upgrade() {
                     w.set_drop_hover(false);
                 }
             }
             WindowEvent::DroppedFile(path) => {
-                let first = DROPS.with(|d| {
-                    let mut d = d.borrow_mut();
-                    let first = d.is_empty() || !PENDING_DROP.with(|p| p.get());
-                    if first {
-                        d.clear();
-                    }
-                    d.push(path.clone());
-                    first
-                });
-                if first {
-                    PENDING_DROP.with(|p| p.set(true));
-                    let weak = drop_win.clone();
+                if !PENDING_DROP.with(|p| p.replace(true)) {
+                    DROPS.with(|d| d.borrow_mut().clear());
+                    let weak = weak.clone();
                     slint::Timer::single_shot(std::time::Duration::from_millis(150), move || {
                         PENDING_DROP.with(|p| p.set(false));
                         if let Some(w) = weak.upgrade() {
@@ -964,112 +1021,78 @@ fn panel_setup(w: &MainWindow) {
                         }
                     });
                 }
+                DROPS.with(|d| d.borrow_mut().push(path.clone()));
             }
             _ => {}
-        }
-        if let WindowEvent::Focused(true) = ev {
-            PANEL.with(|p| p.borrow_mut().had_focus = true);
-        }
-        if let WindowEvent::Focused(false) = ev {
-            let (on, had) = PANEL.with(|p| {
-                let p = p.borrow();
-                (p.on, p.had_focus)
-            });
-            if on && had {
-                PANEL.with(|p| p.borrow_mut().had_focus = false);
-                if let Some(w) = weak.upgrade() {
-                    let _ = w.hide();
-                }
-                PANEL.with(|p| p.borrow_mut().hidden_at = Some(Instant::now()));
-            }
         }
         EventResult::Propagate
     });
 }
 
-/// The tray is there: the window becomes its panel. UI thread.
+/// The tray icon was clicked: the window comes forward, or goes away when it is there. UI thread.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))] // the tray is Linux-only
-pub fn panel_mode() {
-    PANEL.with(|p| {
-        let mut p = p.borrow_mut();
-        p.on = true;
-        if let Some(w) = p.win.as_ref().and_then(|w| w.upgrade()) {
-            w.set_panel(true);
-        }
-    });
-}
-
-/// The tray icon was clicked at `(x, y)` (screen pixels; 0, 0 when the desktop doesn't say): open or close the panel.
-/// UI thread.
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))] // the tray is Linux-only
-pub fn panel_toggle(x: i32, y: i32) {
-    let (win, on, recently_hidden) = PANEL.with(|p| {
-        p.borrow_mut().anchor = Some((x, y));
-        let p = p.borrow();
-        (p.win.clone(), p.on, p.hidden_at.is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(400)))
-    });
-    let Some(w) = win.and_then(|w| w.upgrade()) else { return };
-    if on && w.window().is_visible() && !w.window().is_minimized() {
+pub fn toggle() {
+    let Some(w) = WINDOW.with(|w| w.borrow().clone()).and_then(|w| w.upgrade()) else { return };
+    if w.window().is_visible() && !w.window().is_minimized() {
         let _ = w.hide();
-        return;
+    } else {
+        bring(&w);
     }
-    if on && recently_hidden {
-        return; // that click is what took focus away and closed it
-    }
-    panel_show(&w, x, y);
 }
 
-/// Shows the panel (or the window, without a tray), under the tray icon when the desktop says where that is.
+/// Shows the window and brings it forward.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))] // the tray is Linux-only
-pub fn panel_show(w: &MainWindow, x: i32, y: i32) {
-    let on = PANEL.with(|p| {
-        let mut p = p.borrow_mut();
-        p.had_focus = false;
-        p.on
-    });
+pub fn bring(w: &MainWindow) {
     let _ = w.show();
     w.window().set_minimized(false);
-    if on {
-        if let Some((sw, sh)) = platform::window::screen_size() {
-            let sf = w.window().scale_factor();
-            let size = w.window().size();
-            let (pw, ph) = (size.width.max((340.0 * sf) as u32) as i32, size.height as i32);
-            let (px, py) = panel_position((x, y), (pw, ph), (sw, sh));
-            w.window().set_position(slint::PhysicalPosition::new(px, py));
-        }
-        // Out of the taskbar and kept above, once the window manager has it.
-        slint::Timer::single_shot(std::time::Duration::from_millis(80), || {
-            platform::window::skip_taskbar("AirBridge");
-        });
-    }
     platform::window::activate_own("AirBridge");
-    w.invoke_focus_keys();
 }
 
-/// Where the panel goes: centred under (or above, for a bottom panel) the tray icon, kept on screen; top right when
-/// the click position is unknown.
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))] // the tray is Linux-only
-fn panel_position(click: (i32, i32), size: (i32, i32), screen: (i32, i32)) -> (i32, i32) {
-    let ((cx, cy), (pw, ph), (sw, sh)) = (click, size, screen);
-    let margin = 8;
-    if cx == 0 && cy == 0 {
-        return ((sw - pw - margin).max(0), 36);
+/// A model that keeps its rows: what changed is changed in place, so nothing under the pointer jumps or flickers.
+fn keep<T: Clone + PartialEq + 'static>(now: ModelRc<T>, rows: Vec<T>) -> Option<ModelRc<T>> {
+    use slint::Model;
+    let Some(m) = now.as_any().downcast_ref::<VecModel<T>>() else { return Some(ModelRc::new(VecModel::from(rows))) };
+    for (i, r) in rows.iter().enumerate() {
+        match m.row_data(i) {
+            Some(old) if old == *r => {}
+            Some(_) => m.set_row_data(i, r.clone()),
+            None => m.push(r.clone()),
+        }
     }
-    let x = (cx - pw / 2).clamp(margin, (sw - pw - margin).max(margin));
-    let y = if cy < sh / 2 { cy + 24 } else { cy - ph - 24 };
-    (x, y.clamp(margin, (sh - ph - margin).max(margin)))
+    while m.row_count() > rows.len() {
+        m.remove(m.row_count() - 1);
+    }
+    None
+}
+
+macro_rules! rows {
+    ($w:expr, $get:ident, $set:ident, $rows:expr) => {
+        if let Some(m) = keep($w.$get(), $rows) {
+            $w.$set(m);
+        }
+    };
+}
+use rows;
+
+fn show_language(w: &MainWindow) {
+    let code = crate::settings::load(&net::store::default_dir()).language;
+    let name = crate::words::CHOICES.iter().find(|(c, _)| *c == code).map_or("", |x| x.1);
+    let first = crate::tr!("Same as the system");
+    w.set_language(if name.is_empty() { first.clone() } else { name.to_string() }.into());
+    use slint::Model;
+    w.get_languages().set_row_data(0, LangRow { code: "".into(), name: first.into() });
 }
 
 /// A transfer as the Transfers list shows it: "12 MB of 40 MB · from Pixel", "Saved · from Pixel · Show", "Declined".
 fn transfer_row(t: &crate::xfer::Transfer) -> TransferRow {
     use crate::xfer::State;
     let mb = |b: u64| if b >= 1 << 30 { format!("{:.1} GB", b as f64 / (1u64 << 30) as f64) } else if b >= 1 << 20 { format!("{:.0} MB", b as f64 / (1u64 << 20) as f64) } else { format!("{} KB", b.div_ceil(1024)) };
-    let who = if t.incoming { format!("from {}", t.device) } else { format!("to {}", t.device) };
+    let who = if t.incoming { tr!("from {0}", t.device) } else { format!("to {}", t.device) };
     let (detail, progress) = match &t.state {
-        State::Waiting => (format!("Waiting for {}…", t.device), -1.0),
+        State::Waiting => (tr!("Waiting for {0}…", t.device), -1.0),
         State::Moving => (format!("{} of {} · {who}", mb(t.done), mb(t.total)), if t.total == 0 { 1.0 } else { t.done as f32 / t.total as f32 }),
-        State::Done if t.incoming => (format!("Saved · {who} · Show"), 1.0),
-        State::Done => (format!("Sent · {who}"), 1.0),
+        State::Done if t.incoming => (tr!("Saved · {0} · Show", who), 1.0),
+        State::Done => (tr!("Sent · {0}", who), 1.0),
         State::Failed(why) => (format!("{why} · {who}"), 0.0),
     };
     TransferRow {
@@ -1092,16 +1115,6 @@ fn local_address(port: u16) -> String {
     let ip = std::net::UdpSocket::bind("0.0.0.0:0").and_then(|s| s.connect("192.0.2.1:9").and_then(|_| s.local_addr())).map(|a| a.ip().to_string());
     match ip {
         Ok(ip) => format!("{ip}:{port}"),
-        Err(_) => format!("port {port}"),
-    }
-}
-
-#[cfg(test)]
-mod panel_tests {
-    #[test]
-    fn the_panel_sits_under_the_tray_icon_and_on_screen() {
-        assert_eq!(super::panel_position((1776, 14), (440, 680), (1920, 1080)), (1472, 38), "top panel, right edge");
-        assert_eq!(super::panel_position((300, 1070), (440, 680), (1920, 1080)), (80, 366), "bottom panel");
-        assert_eq!(super::panel_position((0, 0), (440, 680), (1920, 1080)), (1472, 36), "unknown: top right");
+        Err(_) => tr!("port {0}", port),
     }
 }

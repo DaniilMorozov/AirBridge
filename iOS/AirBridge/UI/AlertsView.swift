@@ -21,7 +21,7 @@ struct AlertsView: View {
                                 Spacer()
                                 let mine = model.notifList(for: p.id).filter { !$0.isStatus }
                                 if mine.count > 1 {
-                                    Button("Clear all") { for n in mine { NotifCenter.dismiss(n) } }
+                                    Button(tr("Clear all")) { for n in mine { NotifCenter.dismiss(n) } }
                                         .font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.secondary)
                                 }
                             }
@@ -35,7 +35,7 @@ struct AlertsView: View {
             }
             .scrollIndicators(.hidden)
             .background(PageBackground())
-            .navigationTitle("Alerts")
+            .navigationTitle(tr("Alerts"))
         }
     }
 
@@ -43,8 +43,8 @@ struct AlertsView: View {
         Card {
             VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: "bell.slash").font(.system(size: 22, weight: .light)).foregroundStyle(Ink.tertiary)
-                Text("Nothing here").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
-                Text("Notifications and calls from your Android phone and your computers show up here while AirBridge is open.")
+                Text(tr("Nothing here")).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
+                Text(tr("Notifications and calls from your Android phone and your computers show up here while AirBridge is open."))
                     .font(.system(size: 14)).foregroundStyle(Ink.secondary)
             }
         }
@@ -91,12 +91,12 @@ struct NotifCard: View {
         .onTapGesture { withAnimation(.spring(duration: 0.25)) { expanded.toggle() } }
         .opacity(notif.isStatus ? 0.7 : 1)
         .contextMenu {
-            if !notif.isStatus { Button { NotifCenter.dismiss(notif) } label: { Label("Clear", systemImage: "xmark") } }
-            Button { NotifCenter.open(notif) } label: { Label("Open on \(notif.peerName)", systemImage: "arrow.up.forward.app") }
+            if !notif.isStatus { Button { NotifCenter.dismiss(notif) } label: { Label(tr("Clear"), systemImage: "xmark") } }
+            Button { NotifCenter.open(notif) } label: { Label(tr("Open on {0}", notif.peerName), systemImage: "arrow.up.forward.app") }
             Divider()
-            Button { NotifCenter.block(notif) } label: { Label("Don't Show This Again", systemImage: "eye.slash") }
+            Button { NotifCenter.block(notif) } label: { Label(tr("Don't Show This Again"), systemImage: "eye.slash") }
             Button(role: .destructive) { NotifCenter.mute(notif) } label: {
-                Label("Mute \(notif.app.isEmpty ? "This App" : notif.app)", systemImage: "bell.slash")
+                Label(tr("Mute {0}", notif.app.isEmpty ? "This App" : notif.app), systemImage: "bell.slash")
             }
         }
     }
@@ -112,7 +112,7 @@ struct NotifCard: View {
     @ViewBuilder private var actions: some View {
         if notif.reply {
             HStack(spacing: 8) {
-                TextField(notif.replyLabel ?? "Reply", text: $replyText)
+                TextField(notif.replyLabel ?? tr("Reply"), text: $replyText)
                     .font(.system(size: 14))
                     .padding(.horizontal, 12).padding(.vertical, 9)
                     .background(Ink.raised, in: Capsule())
@@ -131,7 +131,7 @@ struct NotifCard: View {
                     ForEach(notif.acts, id: \.i) { a in
                         chip(a.label) { NotifCenter.action(notif, a) }
                     }
-                    chip("Open on \(notif.peerName)") { NotifCenter.open(notif) }
+                    chip(tr("Open on {0}", notif.peerName)) { NotifCenter.open(notif) }
                 }
             }
         }
@@ -150,7 +150,7 @@ struct NotifCard: View {
     private func sendReply() {
         NotifCenter.reply(notif, text: replyText)
         replyText = ""
-        model.notice("Reply sent")
+        model.notice(tr("Reply sent"))
     }
 }
 
@@ -179,16 +179,16 @@ struct CallCard: View {
                     if call.can.contains("decline") { Button("Decline") { NotifCenter.call(call, "decline") }.buttonStyle(PillButtonStyle(filled: false)) }
                     if call.can.contains("answer") { Button("Answer") { NotifCenter.call(call, "answer") }.buttonStyle(PillButtonStyle()) }
                     if call.can.contains("mute") {
-                        Button(call.muted ? "Unmute" : "Mute") { NotifCenter.call(call, call.muted ? "unmute" : "mute") }
+                        Button(call.muted ? tr("Unmute") : tr("Mute")) { NotifCenter.call(call, call.muted ? "unmute" : "mute") }
                             .buttonStyle(PillButtonStyle(filled: false))
                     }
                     if call.can.contains("speaker") {
-                        Button(call.speaker ? "Earpiece" : "Speaker") { NotifCenter.call(call, call.speaker ? "speaker_off" : "speaker_on") }
+                        Button(call.speaker ? tr("Earpiece") : tr("Speaker")) { NotifCenter.call(call, call.speaker ? "speaker_off" : "speaker_on") }
                             .buttonStyle(PillButtonStyle(filled: false))
                     }
                     if call.can.contains("end") { Button("End") { NotifCenter.call(call, "end") }.buttonStyle(PillButtonStyle()) }
                 }
-                Text("The call's sound stays on \(call.peerName).").font(.system(size: 12)).foregroundStyle(Ink.tertiary)
+                Text(tr("The call's sound stays on {0}.", call.peerName)).font(.system(size: 12)).foregroundStyle(Ink.tertiary)
             }
         }
     }

@@ -32,6 +32,8 @@ namespace AirBridge.Input
         private const int EntryInset = 2;
         private const int SM_SWAPBUTTON = 23;
         private const double ImplicitLeaseMs = 1500;
+        /// <summary>A key held on one device while another one points.</summary>
+        private const double HeldKeyMs = 60_000;
         private const double BusyIntervalMs = 2000;
 
         private readonly BlockingCollection<Action> _q = new(new ConcurrentQueue<Action>());
@@ -160,6 +162,7 @@ namespace AirBridge.Input
             bool newHolder = _controller != peer;
             _controller = peer;
             _explicit = isExplicit;
+            _toldShared = false;
             if (isExplicit) WheelLines.Borrow(); // before the first scroll, not with it
             _lastInputMs = Now;
             _lastHeardTick = Environment.TickCount64;
@@ -199,11 +202,15 @@ namespace AirBridge.Input
 
         private void ExpireImplicitLease()
         {
-            if (_controller != null && !_explicit && Now - _lastInputMs > ImplicitLeaseMs) EndLease();
+            if (_controller != null && !_explicit && Now - _lastInputMs > (_held.TryGetValue(_controller, out var h) && h.Keys.Count > 0 ? HeldKeyMs : ImplicitLeaseMs)) EndLease();
         }
 
-        /// <summary>True if input from <paramref name="peer"/> may be applied; takes an implicit lease when free.</summary>
-        private bool Admit(string peer)
+        private bool _toldShared;
+
+        /// <summary>Every device may use its trackpad, mouse and keys here at the same time (§8.6 "Together"): one hand can point on
+        /// the phone while the other types on a computer. The lease only says whose pointer came in through an edge. The one thing
+        /// refused is input from a device this PC is driving itself.</summary>
+        private bool Admit(string peer, string type)
         {
             if (ControlGate.Shared.RefusesInputFrom(peer))
             {
@@ -219,19 +226,21 @@ namespace AirBridge.Input
             ExpireImplicitLease();
             if (_controller == null) { SetLease(peer, isExplicit: false); return true; }
             if (_controller == peer) { _lastInputMs = Now; return true; }
-
-            if (_busy.TryAcquire(peer, Now))
+            if (!_explicit) _lastInputMs = Now; // both are at it
+            else if (!_toldShared && type is "ptr_move" or "ptr_abs")
             {
-                var busy = Msg.Of("ctl_busy");
-                busy["holder"] = ControlState.NameOf(_controller);
-                Send(peer, busy);
+                // The holder reckons where its pointer is from its own moves; from now on that is wrong.
+                _toldShared = true;
+                var ack = Msg.Of("ctl_ack");
+                ack["shared"] = true;
+                Send(_controller, ack);
             }
-            return false;
+            return true;
         }
 
-        /// <summary>The holder is being pre-empted by <paramref name="newHolder"/>: an edge controller learns where
-        /// its cursor was (ctl_leave edge/rel); an implicit trackpad/mirror holder gets ctl_busy (§8.6). Release what it held.</summary>
-        private void PreemptHolder(string newHolder)
+        /// <summary>The holder is being pre-empted: an edge controller learns where its cursor was (ctl_leave edge/rel)
+        /// and what it held is released (§8.6).</summary>
+        private void PreemptHolder()
         {
             var old = _controller;
             if (old == null) return;
@@ -243,17 +252,11 @@ namespace AirBridge.Input
                 leave["edge"] = _entryEdge.ToWire();
                 leave["rel"] = Math.Round(CurrentRel(_entryEdge), 4);
                 Send(old, leave);
-            }
-            else
-            {
-                var busy = Msg.Of("ctl_busy");
-                busy["holder"] = ControlState.NameOf(newHolder);
-                Send(old, busy);
-            }
+                Release(old);
+            } // a trackpad or mirror that was in use goes on alongside
             ApplyGhost(_ghost.Leave(old));
             _controller = null;
             ControlGate.Shared.ControlledBy = null;
-            Release(old);
         }
 
         // ---------------------------------------------------------------- any keyboard (§8.6)
@@ -332,7 +335,7 @@ namespace AirBridge.Input
                         else { var off = Msg.Of("kb_here"); off["on"] = false; Send(peer, off); }
                         return;
                     }
-                    if (!Admit(peer)) return;
+                    if (!Admit(peer, t!)) return;
                     if (_guest != null && peer == _guestFor && t!.StartsWith("ptr_"))
                     {
                         // The hand is back at this pointer after a pause: so is the keyboard next to it.
@@ -396,7 +399,7 @@ namespace AirBridge.Input
                 case DragGhostState.Kind.Dropped when e.Info != null:
                     var i = e.Info;
                     string from = ControlState.NameOf(i.From);
-                    string note = i.Count == 1 && i.FirstName.Length > 0 ? $"Receiving {i.FirstName} from {from}" : $"Receiving {i.Count} items from {from}";
+                    string note = i.Count == 1 && i.FirstName.Length > 0 ? Words.T("Receiving {0} from {1}", i.FirstName, from) : Words.T("Receiving {0} items from {1}", i.Count, from);
                     DragGhost.Dropped(note, p.x, p.y);
                     break;
             }
@@ -445,7 +448,7 @@ namespace AirBridge.Input
             // We were driving it: whoever sits there took the mouse and came over. The last hand wins.
             ControlGate.Shared.EndControlling(peer);
             // A person physically pushing a cursor over always wins (§8.6).
-            if (_controller != null && _controller != peer) PreemptHolder(peer);
+            if (_controller != null && _controller != peer) PreemptHolder();
             _busy.Forget(peer);
             RefreshMonitors(force: true);
             SyncPos();
@@ -562,7 +565,7 @@ namespace AirBridge.Input
             var exit = _doors.At(e, PlacedOn(e, rel), _placements.Where(kv => kv.Value.Edge == e.ToWire()).Select(kv => kv.Key).ToList());
             if (exit.Way == Doors.Way.None) return false;
             // Dragging something (a selection, a window, a snip) to the edge is never a way out.
-            if (_held.TryGetValue(peer, out var held) && held.Buttons.Any(b => b)) return false;
+            if (_held.Values.Any(h => h.Buttons.Any(b => b))) return false;
             if (!exit.AtOnce && exit.Way == Doors.Way.Pass && PeerDirectory.Find(peer)?.Caps.Contains("ctl_pass") != true) return false;
             if (!exit.AtOnce && _ghost.Shown != null) return false; // carrying files: they go back or drop here
             {
@@ -596,7 +599,13 @@ namespace AirBridge.Input
             else
             {
                 leave["home"] = true;
-                if (e == _doors.Entry) leave["rel"] = Math.Round(rel, 4); // only the edge it came in by lines up with the controller's
+                // The edge it came in by lines up with where the controller's cursor left; any other with the side it has this PC on.
+                if (e == _doors.Entry) leave["rel"] = Math.Round(rel, 4);
+                else
+                {
+                    if (_placements.TryGetValue(peer, out var pl) && pl.Edge == e.ToWire()) rel = Math.Clamp((rel - pl.Offset) / pl.Size, 0, 1);
+                    leave["across"] = Math.Round(rel, 4);
+                }
             }
             AirBridge.Net.Log.Info($"pointer: {ControlState.NameOf(peer)}'s left by the {e.ToWire()} edge, {(exit.To is { } to ? "on to " + ControlState.NameOf(to) : "home")}");
             Send(peer, leave);

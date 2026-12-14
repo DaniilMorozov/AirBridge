@@ -32,7 +32,7 @@ object PeerBus {
 
     /** Message types that belong to the input half (routed through [controlHandler]). */
     val CONTROL_TYPES: Set<String> = setOf(
-        "ctl_enter", "ctl_leave", "ctl_ack", "ctl_busy",
+        "ctl_enter", "ctl_leave", "ctl_ack", "ctl_busy", "ctl_map",
         "ptr_move", "ptr_scroll", "ptr_btn", "ptr_click", "ptr_abs",
         "key", "key_state", "action",
         "mirror_start", "mirror_info", "mirror_key", "mirror_ack", "mirror_stop",
@@ -59,7 +59,10 @@ object PeerBus {
     @Volatile var binaryHandler: ((peerId: String, frame: ByteArray) -> Unit)? = null
     @Volatile var peersHandler: ((peers: List<PeerInfo>) -> Unit)? = null
 
-    fun send(peerId: String, msg: JSONObject): Boolean = transport?.send(peerId, msg) ?: false
+    fun send(peerId: String, msg: JSONObject): Boolean {
+        com.shazan.airbridge.transfer.InputActivity.note(msg.optString("t"))
+        return transport?.send(peerId, msg) ?: false
+    }
     fun broadcast(msg: JSONObject) { transport?.broadcast(msg) }
     fun sendBinary(peerId: String, frame: ByteArray): Boolean = transport?.sendBinary(peerId, frame) ?: false
     fun peers(): List<PeerInfo> = transport?.peers() ?: emptyList()
@@ -72,7 +75,10 @@ object PeerBus {
     /** `SystemClock.uptimeMillis()` of the last frame from [peerId], or null (§8.6 silence safety net). */
     fun lastHeard(peerId: String): Long? = heard[peerId]
 
-    fun dispatchControl(peerId: String, msg: JSONObject) { controlHandler?.invoke(peerId, msg) }
+    fun dispatchControl(peerId: String, msg: JSONObject) {
+        com.shazan.airbridge.transfer.InputActivity.note(msg.optString("t"))
+        controlHandler?.invoke(peerId, msg)
+    }
     fun dispatchBinary(peerId: String, frame: ByteArray) { binaryHandler?.invoke(peerId, frame) }
     fun notifyPeers(peers: List<PeerInfo>) { peersHandler?.invoke(peers) }
 }

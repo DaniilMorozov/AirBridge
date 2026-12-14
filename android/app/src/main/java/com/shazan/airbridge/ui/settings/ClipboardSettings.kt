@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,6 +27,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.shazan.airbridge.R
 import com.shazan.airbridge.clipboard.ClipboardSync
+import com.shazan.airbridge.clipboard.Screenshots
 import com.shazan.airbridge.ui.theme.AbCard
 import com.shazan.airbridge.ui.theme.Dimens
 import com.shazan.airbridge.ui.theme.InfoRow
@@ -70,6 +73,8 @@ fun ClipboardAutoSyncCard() {
         }
         if (auto) {
             RowDivider()
+            ScreenshotsRow()
+            RowDivider()
             Column(Modifier.padding(horizontal = Dimens.md, vertical = Dimens.sm)) {
                 Text(
                     stringResource(R.string.clip_help),
@@ -83,6 +88,23 @@ fun ClipboardAutoSyncCard() {
             }
         }
     }
+}
+
+/** "Screenshots": on = the user picked the folder they are in; off = it is let go of again. */
+@Composable
+private fun ScreenshotsRow() {
+    val ctx = LocalContext.current
+    var on by remember { mutableStateOf(Screenshots.on) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) try { Screenshots.use(tree) } catch (_: Exception) { Toast.makeText(ctx, ctx.getString(R.string.not_available), Toast.LENGTH_SHORT).show() }
+        on = Screenshots.on
+    }
+    SwitchRow(
+        stringResource(R.string.clip_shots),
+        stringResource(if (on) R.string.clip_shots_on else R.string.clip_shots_off),
+        on,
+        { want -> if (want) try { pick.launch(Screenshots.pickerStart()) } catch (_: Exception) { Toast.makeText(ctx, ctx.getString(R.string.not_available), Toast.LENGTH_SHORT).show() } else { Screenshots.forget(); on = false } },
+    )
 }
 
 /** Re-composes when the activity resumes (permission state read inside). */

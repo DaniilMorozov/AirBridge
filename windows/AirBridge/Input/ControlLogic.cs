@@ -265,8 +265,8 @@ namespace AirBridge.Input
             string hint = android ? " Turn on the AirBridge accessibility service on it." : "";
             return e switch
             {
-                CaptureEnd.NoAck => $"{name} isn't ready to be controlled.{hint}",
-                CaptureEnd.Unavailable => $"{name} can't be controlled right now.{hint}",
+                CaptureEnd.NoAck => Words.T("{0} isn't ready to be controlled.{1}", name, hint),
+                CaptureEnd.Unavailable => Words.T("{0} can't be controlled right now.{1}", name, hint),
                 CaptureEnd.Loop => $"{name} is controlling this PC, so it can't be controlled from here.",
                 _ => null,
             };
@@ -330,6 +330,9 @@ namespace AirBridge.Input
             return px > 0 ? px / gain : UnknownExtent;
         }
 
+        /// <summary>Another device moves the target's pointer too: this estimate of where it is no longer holds.</summary>
+        public bool Shared { get; set; }
+
         /// <summary>True the first time; later acks are ignored.</summary>
         public bool Ack()
         {
@@ -361,7 +364,7 @@ namespace AirBridge.Input
             Depth = Depth < 0 && d > 0 ? Math.Min(MaxDepth, d) : Math.Min(MaxDepth, Depth + d);
             if (buttonHeld && Depth < 0) Depth = 0;
             Lateral += PcEdge.IsVertical() ? dy : dx;
-            return !buttonHeld && Depth < -_slack;
+            return !buttonHeld && !Shared && Depth < -_slack;
         }
 
         /// <summary>Position along the PC edge where the cursor reappears: entry point plus sideways travel, kept inside the span.</summary>

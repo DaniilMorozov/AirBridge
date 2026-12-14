@@ -472,10 +472,10 @@ namespace AirBridge.AirWeb
                     if (req.Method != "HEAD") await s.WriteAsync(body);
                     break;
                 case AirWebShortLink.Outcome.Miss:
-                    await Html(s, 404, "Not Found", Http.NoticePage("This short link has expired or isn't right", "On a device that is already connected, open the Invite section and ask for a new short link."));
+                    await Html(s, 404, "Not Found", Http.NoticePage(Words.T("This short link has expired or isn't right"), "On a device that is already connected, open the Invite section and ask for a new short link."));
                     break;
                 default:
-                    await Html(s, 429, "Too Many Requests", Http.NoticePage("Too many wrong tries", "Wait a minute, then type the short link again."));
+                    await Html(s, 429, "Too Many Requests", Http.NoticePage(Words.T("Too many wrong tries"), Words.T("Wait a minute, then type the short link again.")));
                     break;
             }
         }

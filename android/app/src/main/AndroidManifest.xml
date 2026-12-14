@@ -72,6 +72,11 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Which app is the home screen: "all apps" and Esc work differently there. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
     </queries>
 
     <!-- Nearby Connections (Android <-> Android) -->
@@ -143,6 +148,12 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- What a computer's keys do on this phone, opened from Settings. -->
+        <activity
+            android:name=".control.target.ControlGuideActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
 
         <activity
             android:name=".clipboard.SyncActivity"

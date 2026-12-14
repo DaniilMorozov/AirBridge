@@ -77,18 +77,18 @@ namespace AirBridge.Input
 
         public static string StopText(string? reason) => reason switch
         {
-            "user" => "Stopped on the phone",
-            "locked" => "Phone is locked",
-            "replaced" => "Another computer is showing this phone",
-            "no ack" => "The connection was too slow",
-            _ => "Stopped",
+            "user" => Words.T("Stopped on the phone"),
+            "locked" => Words.T("Phone is locked"),
+            "replaced" => Words.T("Another computer is showing this phone"),
+            "no ack" => Words.T("The connection was too slow"),
+            _ => Words.T("Stopped"),
         };
 
         public static string ErrorText(string? code, string? reason) => code switch
         {
             "mirror_permission" => reason == "timeout" ? "Nobody allowed it on the phone" : "Not allowed on the phone",
-            "mirror_codec" => "The phone can't encode video for this PC",
-            _ => "The phone stopped sharing its screen",
+            "mirror_codec" => Words.T("The phone can't encode video for this PC"),
+            _ => Words.T("The phone stopped sharing its screen"),
         };
 
         /// <summary>Next state for a control message from the phone; returns the same instance when nothing changed.</summary>

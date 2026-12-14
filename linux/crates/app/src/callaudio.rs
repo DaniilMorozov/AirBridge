@@ -49,9 +49,9 @@ pub fn hostname() -> String {
 
 pub fn blocker(bt_on: Option<bool>, headset: Option<&str>, phone: &str) -> Option<String> {
     if bt_on == Some(false) {
-        return Some(format!("Bluetooth is off on {phone}."));
+        return Some(tr!("Bluetooth is off on {0}.", phone));
     }
-    headset.filter(|h| !h.is_empty()).map(|h| format!("{phone} is using {h}."))
+    headset.filter(|h| !h.is_empty()).map(|h| tr!("{0} is using {1}.", phone, h))
 }
 
 pub fn spawn(sessions: Sessions) -> mpsc::UnboundedSender<Cmd> {

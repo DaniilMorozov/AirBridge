@@ -34,21 +34,21 @@ private struct CallMenuRow: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .help(ui.call.state == .ringing ? "Show the incoming call" : "Show the call")
-        .accessibilityLabel(ui.call.state == .ringing ? "Incoming call from \(ui.title)" : "Call with \(ui.title)")
+        .help(ui.call.state == .ringing ? tr("Show the incoming call") : tr("Show the call"))
+        .accessibilityLabel(ui.call.state == .ringing ? tr("Incoming call from {0}", ui.title) : tr("Call with {0}", ui.title))
     }
 
     @ViewBuilder private var status: some View {
         switch ui.call.state {
-        case .ringing: Text("Incoming call · \(ui.phoneName)")
-        case .held: Text("On hold · \(ui.phoneName)")
+        case .ringing: Text(tr("Incoming call · {0}", ui.phoneName))
+        case .held: Text(tr("On hold · {0}", ui.phoneName))
         default:
             if let since = ui.call.since {
                 TimelineView(.periodic(from: since, by: 1)) { ctx in
                     Text("\(CallerText.duration(ctx.date.timeIntervalSince(since))) · \(ui.phoneName)").monospacedDigit()
                 }
             } else {
-                Text("On a call · \(ui.phoneName)")
+                Text(tr("On a call · {0}", ui.phoneName))
             }
         }
     }
@@ -69,7 +69,7 @@ struct RingModeSetting: View {
             }
             .frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 5) {
-                Text("Ring on this Mac").font(.callout)
+                Text(tr("Ring on this Mac")).font(.callout)
                 // Three-way switch: the highlight slides between choices.
                 HStack(spacing: 2) {
                     ForEach([RingMode.smart, .always, .never], id: \.rawValue) { m in
@@ -77,7 +77,7 @@ struct RingModeSetting: View {
                         Button {
                             withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.72)) { mode = m.rawValue }
                         } label: {
-                            Text(m == .smart ? "Smart" : (m == .always ? "Always" : "Never"))
+                            Text(m == .smart ? tr("Smart") : (m == .always ? tr("Always") : tr("Never")))
                                 .font(.caption.weight(on ? .semibold : .regular))
                                 .foregroundStyle(on ? Color(nsColor: .windowBackgroundColor) : .primary)
                                 .padding(.horizontal, 11).padding(.vertical, 4)
@@ -103,8 +103,8 @@ struct RingModeSetting: View {
     private var explanation: String {
         switch RingMode(rawValue: mode) ?? .smart {
         case .smart: "Rings here when you're using this Mac or your phone is next to it, and then your phone stays quiet. Otherwise calls show here without a sound."
-        case .always: "Every call rings here, and your phone stays quiet."
-        case .never: "Calls show here without a sound."
+        case .always: tr("Every call rings here, and your phone stays quiet.")
+        case .never: tr("Calls show here without a sound.")
         }
     }
 }

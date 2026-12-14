@@ -66,7 +66,7 @@ import UniformTypeIdentifiers
             guard let self, self.wanted != nil else { return }
             self.wanted = nil
             let name = id.flatMap { i in AppModel.shared.devices.first { $0.id == i }?.name }
-            AppModel.shared.notice(name.map { "\($0) isn't connected" } ?? "No device is connected")
+            AppModel.shared.notice(name.map { "\($0) isn't connected" } ?? tr("No device is connected"))
         }
     }
 
@@ -99,7 +99,7 @@ import UniformTypeIdentifiers
                 send(image: data, name: "clipboard.png", manual: manual, to: only)
             }
         } else if manual {
-            AppModel.shared.notice("The clipboard is empty")
+            AppModel.shared.notice(tr("The clipboard is empty"))
         }
     }
 
@@ -114,12 +114,12 @@ import UniformTypeIdentifiers
         let h = ClipboardSync.hash(Data(text.utf8))
         if !manual && (h == lastReceivedHash || h == lastSentHash) { return }
         guard text.utf8.count <= Proto.clipMaxBytes else {
-            AppModel.shared.notice("Clipboard too large to sync (over 512 KB)")
+            AppModel.shared.notice(tr("Clipboard too large to sync (over 512 KB)"))
             return
         }
         let targets = PeerManager.shared.peers().filter { $0.caps.contains("clip") && (only == nil || only == $0.id) }
         guard !targets.isEmpty else {
-            if manual { AppModel.shared.notice("No device is connected") }
+            if manual { AppModel.shared.notice(tr("No device is connected")) }
             return
         }
         lastSentHash = h
@@ -131,12 +131,12 @@ import UniformTypeIdentifiers
         let h = ClipboardSync.hash(data)
         if !manual && (h == lastReceivedHash || h == lastSentHash) { return }
         guard data.count <= Proto.clipImageMaxBytes else {
-            AppModel.shared.notice("That image is too big to sync (over 25 MB)")
+            AppModel.shared.notice(tr("That image is too big to sync (over 25 MB)"))
             return
         }
         let targets = PeerManager.shared.peers().filter { $0.caps.contains("clip_media") && (only == nil || only == $0.id) }
         guard !targets.isEmpty else {
-            if manual { AppModel.shared.notice("No connected device takes pictures from the clipboard") }
+            if manual { AppModel.shared.notice(tr("No connected device takes pictures from the clipboard")) }
             return
         }
         guard let file = ClipboardInbox.outFile(named: name, data: data) else { return }
@@ -146,7 +146,7 @@ import UniformTypeIdentifiers
     }
 
     private static func sentText(_ targets: [PeerInfo]) -> String {
-        targets.count == 1 ? "Clipboard sent to \(targets[0].name)" : "Clipboard sent to \(targets.count) devices"
+        targets.count == 1 ? tr("Clipboard sent to {0}", targets[0].name) : tr("Clipboard sent to {0} devices", targets.count)
     }
 
     // MARK: Receiving
@@ -168,7 +168,7 @@ import UniformTypeIdentifiers
             // iOS may not let an app in the background change the clipboard: keep it for the next time AirBridge opens.
             Self.dropLateFiles() // the newer copy counts
             UserDefaults.standard.set(text, forKey: Self.lateKey)
-            let name = AppModel.shared.devices.first { $0.id == peerId }?.name ?? "another device"
+            let name = AppModel.shared.devices.first { $0.id == peerId }?.name ?? tr("another device")
             LocalAlerts.post(id: "clip", title: "Copied on \(name)", body: String(text.prefix(200)), thread: "clip", sound: false)
         }
     }
@@ -209,8 +209,8 @@ import UniformTypeIdentifiers
         guard !kept.isEmpty else { return }
         UserDefaults.standard.set(kept.map(\.lastPathComponent), forKey: Self.lateFilesKey)
         let picture = kept.count == 1 && UTType(filenameExtension: kept[0].pathExtension)?.conforms(to: .image) == true
-        LocalAlerts.post(id: "clip", title: picture ? "Picture copied on another device" : "Files copied on another device",
-                         body: "Open AirBridge, then paste it anywhere.", thread: "clip", sound: false)
+        LocalAlerts.post(id: "clip", title: picture ? tr("Picture copied on another device") : tr("Files copied on another device"),
+                         body: tr("Open AirBridge, then paste it anywhere."), thread: "clip", sound: false)
     }
 
     private static let lateFilesKey = "ClipboardFilesArrivedLate"

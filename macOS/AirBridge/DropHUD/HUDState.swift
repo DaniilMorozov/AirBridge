@@ -197,7 +197,7 @@ nonisolated struct HUDState: Equatable, Sendable {
     mutating func expire(now: Date, autoHide: Bool) {
         for i in cards.indices {
             if case .launching(let since) = cards[i].stage, now.timeIntervalSince(since) >= Self.launchTimeout {
-                fail(cards[i].id, reason: "The transfer did not start", now: now)
+                fail(cards[i].id, reason: tr("The transfer did not start"), now: now)
             }
         }
         let gone = cards.filter { c in

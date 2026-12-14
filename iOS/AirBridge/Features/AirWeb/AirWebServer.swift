@@ -591,10 +591,10 @@ nonisolated final class AirWebServer: @unchecked Sendable {
             let head = AirWebHTTP.head(302, "Found", "text/plain; charset=utf-8", Int64(body.count), extra: "Location: /?t=\(token)\r\n")
             try Self.sendAll(fd, Array(head.utf8) + (req.method == "HEAD" ? [] : body))
         case .miss:
-            try html(fd, 404, "Not Found", AirWebHTTP.shortMissPage("This short link has expired or isn't right",
+            try html(fd, 404, "Not Found", AirWebHTTP.shortMissPage(tr("This short link has expired or isn't right"),
                 "On a device that is already connected, open the Invite section and ask for a new short link."))
         case .locked:
-            try html(fd, 429, "Too Many Requests", AirWebHTTP.shortMissPage("Too many wrong tries", "Wait a minute, then type the short link again."))
+            try html(fd, 429, "Too Many Requests", AirWebHTTP.shortMissPage(tr("Too many wrong tries"), tr("Wait a minute, then type the short link again.")))
         }
     }
 
@@ -1010,7 +1010,7 @@ nonisolated enum AirWebHTTP {
         }))
         let collapsed = kept.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
         let cut = collapsed.count > 40 ? String(collapsed.prefix(40)).trimmingCharacters(in: .whitespaces) : collapsed
-        return cut.isEmpty ? "Browser" : cut
+        return cut.isEmpty ? tr("Browser") : cut
     }
 
     /// A short fingerprint of the pool (ids, names, sizes, owners): the page sends it back to skip an unchanged list.

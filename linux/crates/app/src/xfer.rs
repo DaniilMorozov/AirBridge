@@ -201,14 +201,19 @@ impl Hub {
         }
         let (tx, rx) = mpsc::sync_channel(64); // bounded: the network waits if the disk is slower
         self.incoming.lock().unwrap().insert((peer.to_string(), id), In { tx });
-        self.sessions.send(peer, xfer::accept(id));
+        let every = m.get("ack").and_then(|v| v.as_u64());
+        let mut yes = xfer::accept(id);
+        if let Some(a) = every {
+            yes["ack"] = serde_json::json!(a.clamp(64 * 1024, xfer::ACK_EVERY));
+        }
+        self.sessions.send(peer, yes);
         let key = format!("{}in:{peer}:{id}", if clip { "clip:" } else { "" });
         let title = title(&names);
         let mut t = Transfer { key, incoming: true, device: device.into(), title, done: 0, total: files.iter().map(|f| f.size).sum(), state: State::Moving, folder: Some(dir.clone()) };
         self.show(t.clone());
         let (hub, peer) = (self.clone(), peer.to_string());
         let _ = std::thread::Builder::new().name("xfer-in".into()).spawn(move || {
-            let result = receive(&hub, &peer, id, &dir, &files, &names, rx, &mut t);
+            let result = receive(&hub, &peer, id, &dir, &files, &names, every, rx, &mut t);
             hub.incoming.lock().unwrap().remove(&(peer.clone(), id));
             match result {
                 Ok(true) => {
@@ -221,10 +226,10 @@ impl Hub {
                             sink(items);
                         }
                     } else {
-                        desktop_notice(&format!("From {}", t.device), &t.title);
+                        desktop_notice(&tr!("From {0}", t.device), &t.title);
                     }
                 }
-                Ok(false) => t.state = State::Failed("Cancelled".into()),
+                Ok(false) => t.state = State::Failed(tr!("Cancelled").into()),
                 Err(e) => {
                     hub.sessions.send(&peer, xfer::cancel(id, "in", "error"));
                     t.state = State::Failed(e);
@@ -300,7 +305,7 @@ fn title(names: &[String]) -> String {
 
 /// Writes one transfer. Ok(true): every file saved; Ok(false): cancelled; Err: could not write.
 #[allow(clippy::too_many_arguments)]
-fn receive(hub: &Hub, peer: &str, id: u32, dir: &Path, files: &[FileInfo], names: &[String], rx: mpsc::Receiver<Write_>, t: &mut Transfer) -> Result<bool, String> {
+fn receive(hub: &Hub, peer: &str, id: u32, dir: &Path, files: &[FileInfo], names: &[String], every: Option<u64>, rx: mpsc::Receiver<Write_>, t: &mut Transfer) -> Result<bool, String> {
     let parts: Vec<PathBuf> = names.iter().map(|n| dir.join(format!("{n}.airbridge-part"))).collect();
     let cleanup = || {
         for p in &parts {
@@ -308,7 +313,7 @@ fn receive(hub: &Hub, peer: &str, id: u32, dir: &Path, files: &[FileInfo], names
         }
     };
     let mut open: HashMap<u32, File> = HashMap::new();
-    let mut state = Incoming::new(files.to_vec());
+    let mut state = Incoming::new(files.to_vec()).asked(every);
     // Zero-size files have no chunks.
     for (i, f) in files.iter().enumerate() {
         if f.size == 0 {
@@ -330,7 +335,7 @@ fn receive(hub: &Hub, peer: &str, id: u32, dir: &Path, files: &[FileInfo], names
                 use std::io::Seek;
                 if f.seek(std::io::SeekFrom::Start(offset)).and_then(|_| f.write_all(&data)).is_err() {
                     cleanup();
-                    return Err("Couldn't save (disk full?)".into());
+                    return Err(tr!("Couldn't save (disk full?)").into());
                 }
                 if let Some(received) = state.on_chunk(file, data.len() as u64) {
                     hub.sessions.send(peer, xfer::ack(id, received));
@@ -347,7 +352,7 @@ fn receive(hub: &Hub, peer: &str, id: u32, dir: &Path, files: &[FileInfo], names
             Ok(Write_::Done) => {
                 if !state.complete() {
                     cleanup();
-                    return Err("Some files didn't arrive".into());
+                    return Err(tr!("Some files didn't arrive").into());
                 }
                 drop(open);
                 for (i, part) in parts.iter().enumerate() {
@@ -366,20 +371,25 @@ fn receive(hub: &Hub, peer: &str, id: u32, dir: &Path, files: &[FileInfo], names
 fn send_files(hub: &Hub, peer: &str, id: u32, files: &[(PathBuf, FileInfo)], rx: mpsc::Receiver<OutMsg>, t: &mut Transfer) -> Result<(), String> {
     let infos: Vec<FileInfo> = files.iter().map(|(_, f)| f.clone()).collect();
     let mut offer = xfer::offer(id, &infos);
+    offer["ack"] = serde_json::json!(xfer::Pacer::ACK_EVERY);
     if t.key.starts_with("clip:") {
         offer["clip"] = serde_json::json!(true);
     }
     hub.sessions.send(peer, offer);
     let mut flow = Outgoing::new(t.total);
+    let mut pace = xfer::Pacer::default();
+    let began = std::time::Instant::now();
+    let now = || began.elapsed().as_secs_f64();
     // Wait for the answer (a person may be asked on the other side).
     loop {
         match rx.recv_timeout(std::time::Duration::from_secs(120)) {
             Ok(OutMsg::Accepted(m)) => {
                 flow.accepted(&m);
+                pace.fine = m.get("ack").and_then(|v| v.as_u64()).is_some_and(|a| a <= xfer::Pacer::ACK_EVERY);
                 break;
             }
-            Ok(OutMsg::Rejected(r)) => return Err(if r == "disk" { "No room on the other device".into() } else { "Declined".into() }),
-            Ok(OutMsg::Cancelled) | Err(_) => return Err("Cancelled".into()),
+            Ok(OutMsg::Rejected(r)) => return Err(if r == "disk" { tr!("No room on the other device") } else { tr!("Declined") }),
+            Ok(OutMsg::Cancelled) | Err(_) => return Err(tr!("Cancelled").into()),
             Ok(_) => {}
         }
     }
@@ -391,30 +401,38 @@ fn send_files(hub: &Hub, peer: &str, id: u32, files: &[(PathBuf, FileInfo)], rx:
         let mut f = File::open(path).map_err(|e| e.to_string())?;
         let mut offset = 0u64;
         while offset < info.size {
-            let n = f.read(&mut buf).map_err(|e| e.to_string())?;
+            let piece = if crate::control::busy() { xfer::Pacer::SMALL_CHUNK } else { xfer::CHUNK };
+            let n = f.read(&mut buf[..piece]).map_err(|e| e.to_string())?;
             if n == 0 {
                 break;
             }
             // Within the window: wait for acks first.
-            while !flow.may_send(n as u64) {
+            while !flow.may_send(n as u64) || (flow.sent > flow.acked && flow.sent + n as u64 - flow.acked > pace.limit(crate::control::busy())) {
                 match rx.recv_timeout(std::time::Duration::from_secs(30)) {
-                    Ok(OutMsg::Ack(r)) => flow.on_ack(r),
+                    Ok(OutMsg::Ack(r)) => {
+                        flow.on_ack(r);
+                        pace.acked(r, now());
+                    }
                     Ok(OutMsg::Cancelled) | Err(_) => {
                         hub.sessions.send(peer, xfer::cancel(id, "out", "error"));
-                        return Err("The connection stopped".into());
+                        return Err(tr!("The connection stopped").into());
                     }
                     Ok(_) => {}
                 }
             }
             if !hub.sessions.send_binary(peer, xfer::chunk(id, info.i, offset, &buf[..n])) {
-                return Err("The connection stopped".into());
+                return Err(tr!("The connection stopped").into());
             }
             offset += n as u64;
             flow.sent += n as u64;
+            pace.sent(flow.sent, now());
             while let Ok(m) = rx.try_recv() {
                 match m {
-                    OutMsg::Ack(r) => flow.on_ack(r),
-                    OutMsg::Cancelled => return Err("Cancelled on the other device".into()),
+                    OutMsg::Ack(r) => {
+                        flow.on_ack(r);
+                        pace.acked(r, now());
+                    }
+                    OutMsg::Cancelled => return Err(tr!("Cancelled on the other device").into()),
                     _ => {}
                 }
             }
@@ -430,7 +448,7 @@ fn send_files(hub: &Hub, peer: &str, id: u32, files: &[(PathBuf, FileInfo)], rx:
         match rx.recv_timeout(std::time::Duration::from_secs(60)) {
             Ok(OutMsg::Complete) => return Ok(()),
             Ok(OutMsg::Ack(r)) => flow.on_ack(r),
-            Ok(OutMsg::Cancelled) | Err(_) => return Err("The other device didn't confirm".into()),
+            Ok(OutMsg::Cancelled) | Err(_) => return Err(tr!("The other device didn't confirm").into()),
             Ok(_) => {}
         }
     }

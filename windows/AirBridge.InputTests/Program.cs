@@ -130,6 +130,9 @@ internal static class Program
         Check(deep.Move(1, 0, false), "back by extent + slack + 1: return");
 
         // Lateral travel (along the PC edge) and the return point.
+        var two = new CaptureEscape(Edge.Right, 1000, 40, 0) { Shared = true };
+        two.Ack();
+        Check(!two.Move(-500, 0, false), "another device moves the pointer too: only the target says when it leaves");
         var lat = new CaptureEscape(Edge.Right, 1000, 40, 0);
         lat.Move(200, 50, false);
         lat.Move(-100, 30, false);

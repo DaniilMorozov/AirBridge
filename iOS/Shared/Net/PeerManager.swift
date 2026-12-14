@@ -200,7 +200,7 @@ nonisolated final class PeerManager: @unchecked Sendable {
         queue.async { [self] in
             guard let t = ready[peerId]?.transfers else {
                 cleanup?()
-                onMain { AppModel.shared.notice("That device is no longer connected") }
+                onMain { AppModel.shared.notice(tr("That device is no longer connected")) }
                 return
             }
             t.send(urls: urls, cleanup: cleanup)
@@ -384,7 +384,7 @@ nonisolated final class PeerManager: @unchecked Sendable {
         if addressPairing.removeValue(forKey: ObjectIdentifier(s)) != nil, !wasReady {
             let text: String
             switch s.clientOutcome ?? .network {
-            case .pairFailed("cancelled"): text = "Pairing cancelled"
+            case .pairFailed("cancelled"): text = tr("Pairing cancelled")
             case .pairFailed("rejected"): text = "Pairing failed: the other device declined"
             case .pairFailed("timeout"): text = "Pairing failed: nobody confirmed within a minute"
             case .pairFailed("locked"): text = "Pairing failed: too many attempts, wait a minute and try again"
@@ -590,8 +590,8 @@ nonisolated final class OutboundConnector: @unchecked Sendable {
         attempt = s
         switch pairing {
         case .confirm: status = "Confirm the code on both devices…"
-        case .qr: status = "Pairing…"
-        case nil: status = "Connecting…"
+        case .qr: status = tr("Pairing…")
+        case nil: status = tr("Connecting…")
         }
         manager.track(s)
         s.start()
@@ -620,7 +620,7 @@ nonisolated final class OutboundConnector: @unchecked Sendable {
             case .needsPairing:
                 stop("Pairing required. Pair this iPhone again", wasPairing: true)
             case .pairFailed("cancelled"):
-                stop("Pairing cancelled", wasPairing: true)
+                stop(tr("Pairing cancelled"), wasPairing: true)
             case .pairFailed(let reason):
                 let text: String
                 switch reason {
@@ -634,7 +634,7 @@ nonisolated final class OutboundConnector: @unchecked Sendable {
             case .badHost(let why):
                 if wasPairing { stop(why, wasPairing: true) } else { status = why; scheduleRetry() }
             case .busy, .network:
-                if wasPairing { stop("Could not reach the device", wasPairing: true) } else { scheduleRetry() }
+                if wasPairing { stop(tr("Could not reach that device."), wasPairing: true) } else { scheduleRetry() }
             }
             return
         }

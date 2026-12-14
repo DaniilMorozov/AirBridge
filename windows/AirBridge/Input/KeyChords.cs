@@ -174,7 +174,7 @@ namespace AirBridge.Input
                 return new()
                 {
                     ("Ctrl+C  Ctrl+V  Ctrl+Z  Ctrl+S", "⌘C  ⌘V  ⌘Z  ⌘S"),
-                    ("Alt+Tab", "⌘Tab: switch apps"),
+                    ("Alt+Tab", Words.T("⌘Tab: switch apps")),
                     ("Alt+F4", "⌘Q: quit the app"),
                     ("Windows key alone", "Spotlight"),
                     ("Windows key + a key", "⌃ + that key (⌃↑ Mission Control)"),

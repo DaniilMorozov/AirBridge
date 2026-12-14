@@ -83,7 +83,7 @@ namespace AirBridge.Drop
             Cleanups.Remove(card.Id, out var cleanup);
             if (peers == null || !peers.Peers().Any(p => p.Id == card.PeerId))
             {
-                State.Fail(card.Id, $"{card.PeerName} is not connected", DateTime.UtcNow);
+                State.Fail(card.Id, Words.T("{0} is not connected", card.PeerName), DateTime.UtcNow);
                 cleanup?.Invoke();
                 return;
             }
@@ -97,7 +97,7 @@ namespace AirBridge.Drop
                 _ui?.BeginInvoke(new Action(() =>
                 {
                     // Failures before the board knew the transfer (not connected, nothing readable) end the card here.
-                    if (!res.Ok && State.IsLaunching(id)) { State.Fail(id, res.Error ?? "Failed", DateTime.UtcNow); Changed(); }
+                    if (!res.Ok && State.IsLaunching(id)) { State.Fail(id, res.Error ?? Words.T("Failed"), DateTime.UtcNow); Changed(); }
                 }));
             });
         }
@@ -153,7 +153,7 @@ namespace AirBridge.Drop
         {
             if (!c.CanRetry) return;
             var files = c.Files.Where(File.Exists).ToList();
-            if (files.Count == 0) { State.Fail(c.Id, "The files are no longer there", DateTime.UtcNow, filesGone: true); Changed(); return; }
+            if (files.Count == 0) { State.Fail(c.Id, Words.T("The files are no longer there"), DateTime.UtcNow, filesGone: true); Changed(); return; }
             State.Relaunch(c.Id, DateTime.UtcNow);
             Launch(c, files);
             Changed();
@@ -199,13 +199,13 @@ namespace AirBridge.Drop
         {
             var m = new ContextMenu { PlacementTarget = at, Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
             void Item(string header, Action a, bool check = false) { var i = new MenuItem { Header = header, IsChecked = check }; i.Click += (_, _) => a(); m.Items.Add(i); }
-            if (c.Stage == HudStage.Countdown) Item("Undo Send", () => Undo(c));
-            else if (c.Stage == HudStage.Transfer && c.Status?.State == TransferState.Active) Item("Cancel Transfer", () => Cancel(c));
-            else if (c.IsDone && c.Incoming && c.Status?.Saved.Count > 0) { Item("Open", () => Open(c)); Item("Show in Folder", () => ShowInFolder(c)); }
-            if (c.CanRetry) Item("Retry", () => Retry(c));
+            if (c.Stage == HudStage.Countdown) Item(Words.T("Undo Send"), () => Undo(c));
+            else if (c.Stage == HudStage.Transfer && c.Status?.State == TransferState.Active) Item(Words.T("Cancel Transfer"), () => Cancel(c));
+            else if (c.IsDone && c.Incoming && c.Status?.Saved.Count > 0) { Item(Words.T("Open"), () => Open(c)); Item(Words.T("Show in Folder"), () => ShowInFolder(c)); }
+            if (c.CanRetry) Item(Words.T("Retry"), () => Retry(c));
             if (m.Items.Count > 0) m.Items.Add(new Separator());
-            Item("Hide (Keep in Tray)", () => SendToBackground(c));
-            var move = new MenuItem { Header = "Move Cards To" };
+            Item(Words.T("Hide (Keep in Tray)"), () => SendToBackground(c));
+            var move = new MenuItem { Header = Words.T("Move Cards To") };
             foreach (var corner in new[] { HudCorner.TopRight, HudCorner.TopLeft, HudCorner.BottomRight, HudCorner.BottomLeft })
             {
                 var i = new MenuItem { Header = corner.Title(), IsChecked = DropSettings.Corner == corner };
@@ -213,7 +213,7 @@ namespace AirBridge.Drop
                 move.Items.Add(i);
             }
             m.Items.Add(move);
-            if (c.IsFinished) { m.Items.Add(new Separator()); Item("Close", () => Dismiss(c)); }
+            if (c.IsFinished) { m.Items.Add(new Separator()); Item(Words.T("Close"), () => Dismiss(c)); }
             m.IsOpen = true;
         }
 
@@ -231,7 +231,7 @@ namespace AirBridge.Drop
             public HudWindow()
             {
                 DropUi.MakeOverlay(this);
-                Title = "AirBridge transfers";
+                Title = Words.T("AirBridge transfers");
                 Width = CardWidth + 24;
                 SizeToContent = SizeToContent.Height;
                 Content = new Border { Padding = new Thickness(12, 12, 12, 4), Child = _stack };
@@ -365,9 +365,9 @@ namespace AirBridge.Drop
                 {
                     Width = 20, Height = 20, CornerRadius = new CornerRadius(10), Background = DropUi.PillBg, VerticalAlignment = VerticalAlignment.Top,
                     Child = DropUi.Glyph(DropUi.GClose, 8, DropUi.Muted), Cursor = System.Windows.Input.Cursors.Hand, Opacity = 0,
-                    Margin = new Thickness(8, 0, 0, 0), ToolTip = "Close",
+                    Margin = new Thickness(8, 0, 0, 0), ToolTip = Words.T("Close"),
                 };
-                System.Windows.Automation.AutomationProperties.SetName(_close, "Close");
+                System.Windows.Automation.AutomationProperties.SetName(_close, Words.T("Close"));
                 _close.MouseLeftButtonDown += (_, e) => e.Handled = true;
                 _close.MouseLeftButtonUp += (_, e) => { e.Handled = true; if (_card != null) Close(_card); };
 
@@ -481,8 +481,8 @@ namespace AirBridge.Drop
                 _card = c;
                 var now = DateTime.UtcNow;
                 var s = c.Status;
-                _title.Text = c.Stage == HudStage.Countdown ? $"Sending {c.Title}" : c.Title;
-                _peer.Text = c.Incoming ? $"From {c.PeerName}" : $"To {c.PeerName}";
+                _title.Text = c.Stage == HudStage.Countdown ? Words.T("Sending {0}", c.Title) : c.Title;
+                _peer.Text = c.Incoming ? Words.T("From {0}", c.PeerName) : Words.T("To {0}", c.PeerName);
 
                 _count.Visibility = c.Stage == HudStage.Countdown ? Visibility.Visible : Visibility.Collapsed;
                 _glyph.Visibility = c.Stage == HudStage.Countdown ? Visibility.Collapsed : Visibility.Visible;
@@ -500,22 +500,22 @@ namespace AirBridge.Drop
                         double left = Math.Max(0, (c.DeadlineUtc - now).TotalSeconds);
                         fraction = left / total;
                         _count.Text = Math.Max(1, (int)Math.Ceiling(left)).ToString();
-                        _detail.Text = $"Starts in {Math.Max(1, (int)Math.Ceiling(left))} s";
+                        _detail.Text = Words.T("Starts in {0} s", Math.Max(1, (int)Math.Ceiling(left)));
                         break;
                     }
                     case HudStage.Launching:
                         spinning = true;
-                        _detail.Text = "Starting…";
+                        _detail.Text = Words.T("Starting…");
                         break;
                     default:
                         if (s == null) break;
                         if (s.State == TransferState.Done) { fraction = 1; _detail.Text = TransferText.Finished(s); }
-                        else if (s.State == TransferState.Failed) { fraction = 0; _detail.Text = c.Failure ?? "Failed"; }
-                        else if (s.Waiting) { spinning = true; _detail.Text = $"Waiting for {c.PeerName} to accept…"; }
+                        else if (s.State == TransferState.Failed) { fraction = 0; _detail.Text = c.Failure ?? Words.T("Failed"); }
+                        else if (s.Waiting) { spinning = true; _detail.Text = Words.T("Waiting for {0} to accept…", c.PeerName); }
                         else
                         {
                             fraction = s.Fraction;
-                            var parts = new List<string> { $"{TransferText.Bytes(s.Done)} of {TransferText.Bytes(s.Total)}" };
+                            var parts = new List<string> { Words.T("{0} of {1}", TransferText.Bytes(s.Done), TransferText.Bytes(s.Total)) };
                             if (s.BytesPerSec > 0) parts.Add(TransferText.Speed(s.BytesPerSec));
                             if (TransferText.TimeLeft(s.Total, s.Done, s.BytesPerSec) is string left) parts.Add(left);
                             _detail.Text = string.Join(" · ", parts);
@@ -539,7 +539,7 @@ namespace AirBridge.Drop
                 bool active = c.Stage == HudStage.Transfer && s?.State == TransferState.Active && !s.Waiting;
                 _bar.Width = active ? Width * s!.Fraction : 0;
                 if (c.IsFinished) _close.Opacity = 1;
-                _close.ToolTip = c.IsFinished ? "Close" : "Hide (the transfer keeps going)";
+                _close.ToolTip = c.IsFinished ? Words.T("Close") : Words.T("Hide (the transfer keeps going)");
 
                 string key = ActionsKey(c);
                 if (key != _actionsKey)
@@ -551,8 +551,8 @@ namespace AirBridge.Drop
                         case "undo": _actions.Children.Add(DropUi.Pill("Undo", () => Undo(c), prominent: true)); break;
                         case "cancel": _actions.Children.Add(DropUi.Pill("Cancel", () => { if (_card != null) Cancel(_card); })); break;
                         case "received":
-                            _actions.Children.Add(DropUi.Pill("Show in folder", () => { if (_card != null) ShowInFolder(_card); }));
-                            _actions.Children.Add(DropUi.Pill("Open", () => { if (_card != null) Open(_card); }));
+                            _actions.Children.Add(DropUi.Pill(Words.T("Show in folder"), () => { if (_card != null) ShowInFolder(_card); }));
+                            _actions.Children.Add(DropUi.Pill(Words.T("Open"), () => { if (_card != null) Open(_card); }));
                             break;
                         case "retry": _actions.Children.Add(DropUi.Pill("Retry", () => { if (_card != null) Retry(_card); })); break;
                     }

@@ -71,7 +71,7 @@ import SwiftUI
             .clipShape(RoundedRectangle(cornerRadius: Self.corner, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Self.corner, style: .continuous).strokeBorder(Ink.hairline, lineWidth: 1))
         // A plain container that follows the panel, so SwiftUI never resizes the panel to the list's height.
-        let hosting = NSHostingView(rootView: root)
+        let hosting = NSHostingView(rootView: LanguageRoot { root })
         hosting.sizingOptions = []
         let size = Self.phoneSize
         let container = NSView(frame: NSRect(origin: .zero, size: size))
@@ -88,7 +88,7 @@ import SwiftUI
         p.hidesOnDeactivate = false
         p.animationBehavior = .none
         p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle, .transient]
-        p.title = "Notifications"
+        p.title = tr("Notifications")
         p.contentView = container
         p.delegate = self
         p.onEscape = { PhoneNotifsWindow.shared.close() }
@@ -256,7 +256,7 @@ struct PhoneNotifsView: View {
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: center.store.items.keys.sorted())
         if !statusGroups.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Eyebrow(text: "Silent")
+                Eyebrow(text: tr("Silent"))
                     .padding(.leading, 4)
                     .help("Ongoing and silent notifications on the phone. They never pop up on this Mac.")
                 LazyVStack(alignment: .leading, spacing: 12) {
@@ -275,13 +275,13 @@ struct PhoneNotifsView: View {
     private var header: some View {
         HStack(alignment: .lastTextBaseline) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("Notifications").font(.system(size: 22, weight: .semibold)).tracking(-0.2)
+                Text(tr("Notifications")).font(.system(size: 22, weight: .semibold)).tracking(-0.2)
                 Text(subtitle).font(.system(size: 12.5)).foregroundStyle(Ink.secondary)
             }
             Spacer()
             if !clearable.isEmpty {
-                QuietButton(title: "Clear all") { clearable.forEach(center.dismissAll) }
-                    .help("Clear every notification here and on the phone")
+                QuietButton(title: tr("Clear all")) { clearable.forEach(center.dismissAll) }
+                    .help(tr("Clear every notification here and on the phone"))
             }
         }
     }
@@ -289,34 +289,34 @@ struct PhoneNotifsView: View {
     private var subtitle: String {
         if let d = device {
             let n = groups.reduce(0) { $0 + $1.items.count }
-            return n == 0 ? center.phoneName(d) : "\(n) from \(center.phoneName(d))"
+            return n == 0 ? center.phoneName(d) : tr("{0} from {1}", n, center.phoneName(d))
         }
         let n = center.store.count
         let phones = Set(center.store.items.values.map(\.phoneId)).map(center.phoneName).sorted()
-        if n == 0 { return center.sourcePhones.isEmpty ? "No phone connected" : "From \(center.sourcePhones.map(\.name).joined(separator: ", "))" }
-        return "\(n) from \(phones.joined(separator: ", "))"
+        if n == 0 { return center.sourcePhones.isEmpty ? tr("No phone connected") : tr("From {0}", center.sourcePhones.map(\.name).joined(separator: ", ")) }
+        return tr("{0} from {1}", n, phones.joined(separator: ", "))
     }
 
     /// Things that stop notifications from showing, each with the way to fix it.
     @ViewBuilder private var notices: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let problem = center.bannerProblem {
-                Notice(symbol: "bell.slash", text: problem, action: ("Open Settings", { center.openNotificationSettings() }))
+                Notice(symbol: "bell.slash", text: problem, action: (tr("Open Settings"), { center.openNotificationSettings() }))
             }
             ForEach(center.sourcePhones) { p in
                 if let st = center.states[p.id], !st.notifs {
                     Notice(symbol: "iphone.slash",
                            text: st.why == "no_access"
-                               ? "Allow notification access for AirBridge on \(p.name) to see its notifications here."
-                               : "Turn on “Show phone notifications on your computers” in AirBridge on \(p.name).",
+                               ? tr("Allow notification access for AirBridge on {0} to see its notifications here.", p.name)
+                               : tr("Turn on “Show phone notifications on your computers” in AirBridge on {0}.", p.name),
                            action: nil)
                 }
             }
             if !PhoneNotifSettings.showNotifs {
-                Notice(symbol: "bell.slash", text: "Phone notifications are turned off in AirBridge Settings on this Mac.", action: nil)
+                Notice(symbol: "bell.slash", text: tr("Phone notifications are turned off in AirBridge Settings on this Mac."), action: nil)
             }
             if let err = center.lastError {
-                Notice(symbol: "exclamationmark.circle", text: err, action: ("Dismiss", { center.lastError = nil }))
+                Notice(symbol: "exclamationmark.circle", text: err, action: (tr("Dismiss"), { center.lastError = nil }))
             }
         }
         .padding(.bottom, 8)
@@ -326,10 +326,10 @@ struct PhoneNotifsView: View {
         Panel(padding: 32) {
             VStack(spacing: 10) {
                 Image(systemName: "bell").font(.system(size: 24, weight: .light)).foregroundStyle(Ink.secondary)
-                Text("You're all caught up").font(.system(size: 15, weight: .semibold))
+                Text(tr("You're all caught up")).font(.system(size: 15, weight: .semibold))
                 Text(center.sourcePhones.isEmpty
-                     ? "Connect your phone and turn on notifications in AirBridge on the phone."
-                     : "New notifications from your phone show up here.")
+                     ? tr("Connect your phone and turn on notifications in AirBridge on the phone.")
+                     : tr("New notifications from your phone show up here."))
                     .font(.system(size: 12.5)).foregroundStyle(Ink.secondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 280)
@@ -348,7 +348,7 @@ private struct DevicePicker: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                chip("All devices", id: nil)
+                chip(tr("Every device together"), id: nil)
                 ForEach(center.notifDevices, id: \.id) { d in chip(d.name, id: d.id) }
             }
         }
@@ -367,7 +367,7 @@ private struct DevicePicker: View {
             .overlay(Capsule().strokeBorder(Ink.hairline, lineWidth: on ? 0 : 1))
         }
         .buttonStyle(.plain)
-        .help(id.map { center.isConnected($0) ? "Only \(title)" : "\(title) (not connected)" } ?? "Every device together")
+        .help(id.map { center.isConnected($0) ? tr("Only {0}", title) : tr("{0} (not connected)", title) } ?? tr("Every device together"))
     }
 }
 
@@ -382,7 +382,7 @@ private struct BackgroundSection: View {
     var body: some View {
         if !calls.isEmpty || !cards.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Eyebrow(text: "In the background")
+                Eyebrow(text: tr("In the background"))
                     .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 6)
                 ForEach(calls) { ui in
                     Rectangle().fill(Ink.hairline).frame(height: 1)
@@ -419,8 +419,8 @@ private struct BackgroundCallRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Show the call")
-        .accessibilityLabel("Call with \(ui.title). Show the call")
+        .help(tr("Show the call"))
+        .accessibilityLabel(tr("Call with {0}. Show the call", ui.title))
     }
 }
 
@@ -486,10 +486,10 @@ private struct GroupCard: View {
                 }
                 Spacer()
                 if connected && group.items.contains(where: \.canClear) {
-                    QuietButton(title: "Clear", small: true) { center.dismissAll(group) }
-                        .help("Clear these notifications on the phone too")
+                    QuietButton(title: tr("Clear"), small: true) { center.dismissAll(group) }
+                        .help(tr("Clear these notifications on the phone too"))
                 } else if !connected {
-                    Text("Not connected").font(.system(size: 11.5)).foregroundStyle(Ink.tertiary)
+                    Text(tr("Not connected")).font(.system(size: 11.5)).foregroundStyle(Ink.tertiary)
                 }
             }
             .padding(.horizontal, 14)
@@ -502,7 +502,7 @@ private struct GroupCard: View {
             }
             if group.items.count > 3 {
                 Button { withAnimation(.easeOut(duration: 0.2)) { expanded.toggle() } } label: {
-                    Text(expanded ? "Show less" : "Show \(group.items.count - 3) more")
+                    Text(expanded ? tr("Show less") : tr("Show {0} more", group.items.count - 3))
                         .font(.system(size: 11.5, weight: .medium)).foregroundStyle(Ink.secondary)
                 }
                 .buttonStyle(.plain)
@@ -551,8 +551,8 @@ private struct NotifRow: View {
                 }
                 .buttonStyle(.plain)
                 .opacity(hovering ? 1 : 0)
-                .help("Don't show this exact notification on this Mac again (it still shows on the phone)")
-                .accessibilityLabel("Don't show this again")
+                .help(tr("Don't show this exact notification on this Mac again (it still shows on the phone)"))
+                .accessibilityLabel(tr("Don't show this again"))
                 Button { center.dismiss(n) } label: {
                     Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.secondary)
                         .frame(width: 18, height: 18)
@@ -561,7 +561,7 @@ private struct NotifRow: View {
                 .buttonStyle(.plain)
                 .opacity(hovering && connected ? 1 : 0)
                 .disabled(!connected)
-                .accessibilityLabel("Clear")
+                .accessibilityLabel(tr("Clear"))
             }
             if n.msgs.count > 1 {
                 VStack(alignment: .leading, spacing: 3) {
@@ -581,19 +581,19 @@ private struct NotifRow: View {
             if expandable {
                 Button { withAnimation(.easeOut(duration: 0.2)) { expanded.toggle() } } label: {
                     HStack(spacing: 4) {
-                        Text(expanded ? "Show less" : "Show more").font(.system(size: 11.5, weight: .medium))
+                        Text(expanded ? tr("Show less") : tr("Show more")).font(.system(size: 11.5, weight: .medium))
                         Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
                             .rotationEffect(.degrees(expanded ? 180 : 0))
                     }
                     .foregroundStyle(Ink.secondary)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(expanded ? "Show less" : "Show the whole notification")
+                .accessibilityLabel(expanded ? tr("Show less") : tr("Show the whole notification"))
             }
             if connected && (n.canReply || !n.actions.isEmpty) && !replying {
                 HStack(spacing: 6) {
                     if n.canReply {
-                        QuietButton(title: n.replyLabel ?? "Reply", small: true) {
+                        QuietButton(title: n.replyLabel ?? tr("Reply"), small: true) {
                             text = center.draft(n.id)
                             withAnimation(.easeOut(duration: 0.2)) { replying = true }
                             DispatchQueue.main.async { focused = true }
@@ -606,7 +606,7 @@ private struct NotifRow: View {
             }
             if replying {
                 HStack(spacing: 8) {
-                    TextField("Message", text: $text, axis: .vertical)
+                    TextField(tr("Message"), text: $text, axis: .vertical)
                         .textFieldStyle(.plain)
                         .font(.system(size: 12.5))
                         .lineLimit(1...4)
@@ -625,7 +625,7 @@ private struct NotifRow: View {
                     .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
                     .opacity(text.trimmingCharacters(in: .whitespaces).isEmpty ? 0.4 : 1)
                     .keyboardShortcut(.defaultAction)
-                    .accessibilityLabel("Send")
+                    .accessibilityLabel(tr("Send"))
                     Button { withAnimation(.easeOut(duration: 0.2)) { replying = false } } label: {
                         Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Ink.secondary)
                             .frame(width: 26, height: 26)
@@ -633,7 +633,7 @@ private struct NotifRow: View {
                     }
                     .buttonStyle(.plain)
                     .keyboardShortcut(.cancelAction)
-                    .accessibilityLabel("Cancel reply")
+                    .accessibilityLabel(tr("Cancel reply"))
                 }
                 .transition(.opacity)
             }
@@ -652,12 +652,12 @@ private struct NotifRow: View {
         .onHover { hovering = $0 }
         .contextMenu {
             if connected && center.canOpen(n) {
-                Button("Open in Mirror") { center.openInMirror(n) }
-                Button("Open on Phone") { center.openOnPhone(n) }
+                Button(tr("Open in Mirror")) { center.openInMirror(n) }
+                Button(tr("Open on Phone")) { center.openOnPhone(n) }
             }
-            if connected { Button("Clear") { center.dismiss(n) } }
-            Button("Don't Show This Again") { center.block(n) }
-            Button("Copy Text") {
+            if connected { Button(tr("Clear")) { center.dismiss(n) } }
+            Button(tr("Don't Show This Again")) { center.block(n) }
+            Button(tr("Copy Text")) {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString([n.title, n.body].filter { !$0.isEmpty }.joined(separator: "\n"), forType: .string)
             }
@@ -672,7 +672,7 @@ private struct NotifRow: View {
         if s < 3600 { return "\(Int(s / 60))m" }
         let cal = Calendar.current
         if cal.isDateInToday(t) { return "\(Int(s / 3600))h" }
-        if cal.isDateInYesterday(t) { return "Yesterday" }
+        if cal.isDateInYesterday(t) { return tr("Yesterday") }
         if s < 6 * 86_400 { return t.formatted(.dateTime.weekday(.abbreviated)) }
         return t.formatted(.dateTime.day().month(.abbreviated))
     }
@@ -714,7 +714,7 @@ private struct BlockedSection: View {
                 Button { withAnimation(.easeOut(duration: 0.2)) { open.toggle() } } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "eye.slash").font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.secondary)
-                        Text("Blocked on this Mac").font(.system(size: 12.5, weight: .medium))
+                        Text(tr("Blocked on this Mac")).font(.system(size: 12.5, weight: .medium))
                         Text("\(center.blocks.count)").font(.system(size: 11, weight: .medium)).foregroundStyle(Ink.tertiary).monospacedDigit()
                         Spacer()
                         Image(systemName: "chevron.down").font(.system(size: 9.5, weight: .bold)).foregroundStyle(Ink.tertiary)
@@ -725,7 +725,7 @@ private struct BlockedSection: View {
                 }
                 .buttonStyle(.plain)
                 if open {
-                    Text("Only notifications with exactly this text are blocked. Other notifications from the same app still come through, and your phone still shows these.")
+                    Text(tr("Only notifications with exactly this text are blocked. Other notifications from the same app still come through, and your phone still shows these."))
                         .font(.system(size: 11.5)).foregroundStyle(Ink.tertiary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 14).padding(.bottom, 8)
@@ -753,5 +753,5 @@ private struct BlockedSection: View {
 
 private struct BlockedUnblockButton: View {
     let action: () -> Void
-    var body: some View { QuietButton(title: "Unblock", small: true, action: action) }
+    var body: some View { QuietButton(title: tr("Unblock"), small: true, action: action) }
 }

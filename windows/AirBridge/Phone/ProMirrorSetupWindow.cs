@@ -21,10 +21,10 @@ namespace AirBridge.Phone
         private readonly TextBlock _step = new() { FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
         private readonly TextBlock _error = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10), Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x9F, 0x9F)) };
         private readonly TextBox _code = new() { FontSize = 18, Width = 150, MaxLength = 7, Padding = new Thickness(6, 3, 6, 3) };
-        private readonly Button _pair = new() { Content = "Pair", Padding = new Thickness(16, 5, 16, 5), Margin = new Thickness(8, 0, 0, 0), IsDefault = true };
+        private readonly Button _pair = new() { Content = Words.T("Pair"), Padding = new Thickness(16, 5, 16, 5), Margin = new Thickness(8, 0, 0, 0), IsDefault = true };
         private readonly Button _download = new() { Content = "Download platform-tools", Padding = new Thickness(14, 5, 14, 5), Margin = new Thickness(0, 0, 0, 10) };
         private readonly StackPanel _codeRow = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
-        private readonly Button _close = new() { Content = "Cancel", Padding = new Thickness(18, 6, 18, 6), HorizontalAlignment = HorizontalAlignment.Right };
+        private readonly Button _close = new() { Content = Words.T("Cancel"), Padding = new Thickness(18, 6, 18, 6), HorizontalAlignment = HorizontalAlignment.Right };
         private readonly DispatcherTimer _poll = new() { Interval = TimeSpan.FromMilliseconds(1200) };
         private Scrcpy.Service? _pairing;
         private bool _busy, _done;
@@ -39,7 +39,7 @@ namespace AirBridge.Phone
         private ProMirrorSetupWindow(string peer, string name, string? ip)
         {
             _peer = peer; _name = name; _ip = ip;
-            Title = "Set Up Pro Mirroring";
+            Title = Words.T("Set Up Pro Mirroring");
             Width = 640; SizeToContent = SizeToContent.Height; MaxHeight = SystemParameters.WorkArea.Height - 24;
             UiKit.Dark(this);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -91,7 +91,7 @@ namespace AirBridge.Phone
             bool adb = ProMirror.Adb != null;
             _download.Visibility = !adb && !_busy && !_done ? Visibility.Visible : Visibility.Collapsed;
             _codeRow.Visibility = _pairing != null && !_busy && !_done ? Visibility.Visible : Visibility.Collapsed;
-            _close.Content = _done ? "Done" : "Cancel";
+            _close.Content = _done ? Words.T("Done") : Words.T("Cancel");
             if (_codeRow.Visibility == Visibility.Visible) _code.Focus();
         }
 
@@ -117,7 +117,7 @@ namespace AirBridge.Phone
             if (_pairing is not Scrcpy.Service svc || _busy) return;
             if (Scrcpy.NormalizeCode(_code.Text) is not string code) { Show(_step.Text, "That isn't a 6-digit code."); return; }
             _busy = true;
-            Show("Pairing…", "");
+            Show(Words.T("Pairing…"), "");
             var (ok, guidOrWhy) = Scrcpy.ParsePair((await ProMirror.Run(20, "pair", Scrcpy.HostPort(svc.Host, svc.Port), code)).Text);
             if (!ok)
             {

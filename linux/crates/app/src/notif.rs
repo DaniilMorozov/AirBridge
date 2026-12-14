@@ -269,12 +269,12 @@ pub async fn run(sessions: Sessions, notify: Arc<dyn Fn(Notice) + Send + Sync>, 
                                     if let (None, Some(nf)) = (banner, notifier.as_ref()) {
                                         let mut actions = Vec::new();
                                         if c.can("answer") {
-                                            actions.push(("answer".to_string(), "Answer".to_string()));
+                                            actions.push(("answer".to_string(), tr!("Answer").to_string()));
                                         }
                                         if c.can("decline") {
-                                            actions.push(("decline".to_string(), "Decline".to_string()));
+                                            actions.push(("decline".to_string(), tr!("Decline").to_string()));
                                         }
-                                        let body = [c.detail(), format!("Calling on {device}")].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n");
+                                        let body = [c.detail(), tr!("Calling on {0}", device)].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n");
                                         let icon = if photo.is_empty() { "call-start".to_string() } else { photo.clone() };
                                         let title = c.caller();
                                         // The ring is this computer's own (crate::ringer), when it rings at all; the banner only rings
@@ -332,7 +332,7 @@ pub async fn run(sessions: Sessions, notify: Arc<dyn Fn(Notice) + Send + Sync>, 
                             match c {
                                 Change::Banner(n) => {
                                     let Some(nf) = notifier.as_ref() else { continue };
-                                    let open = if computers.contains(&peer) { format!("Open on {}", names.get(&peer).map_or("that computer", |n| n.as_str())) } else { "Open on phone".into() };
+                                    let open = if computers.contains(&peer) { tr!("Open on {0}", names.get(&peer).map_or("that computer", |n| n.as_str())) } else { tr!("Open on phone").into() };
                                     let mut actions: Vec<(String, String)> = vec![("default".into(), open)];
                                     actions.extend(n.acts.iter().map(|(i, l)| (format!("a{i}"), l.clone())));
                                     let icon = icon_path(&n.pkg);

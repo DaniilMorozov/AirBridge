@@ -136,16 +136,16 @@ impl AppState {
     /// "Ready · 2 connected" style line under the name.
     pub fn status(&self) -> String {
         if let Some(by) = &self.controlled_by {
-            return format!("Controlled by {by}");
+            return tr!("Controlled by {0}", by);
         }
         if let Some(to) = &self.controlling {
-            return format!("Controlling {to}");
+            return tr!("Controlling {0}", to);
         }
         match self.devices.iter().filter(|d| d.connected).count() {
-            0 if self.devices.is_empty() => "Ready to pair".into(),
-            0 => "No device connected".into(),
-            1 => "1 device connected".into(),
-            n => format!("{n} devices connected"),
+            0 if self.devices.is_empty() => tr!("Ready to pair").into(),
+            0 => tr!("No device connected").into(),
+            1 => tr!("1 device connected"),
+            n => tr!("{0} devices connected", n),
         }
     }
 }

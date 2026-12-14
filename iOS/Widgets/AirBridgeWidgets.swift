@@ -23,7 +23,7 @@ struct GlanceProvider: TimelineProvider {
         var g = Glance()
         g.pct = 78
         g.devices = [.init(id: "1", name: "MacBook Pro", plat: "macos", connected: true, pct: 86, charging: true),
-                     .init(id: "2", name: "Pixel", plat: "android", connected: true, pct: 54),
+                     .init(id: "2", name: tr("Pixel"), plat: "android", connected: true, pct: 54),
                      .init(id: "3", name: "Windows PC", plat: "windows", connected: false, pct: nil)]
         return g
     }()
@@ -59,7 +59,7 @@ struct BatteriesWidget: Widget {
         StaticConfiguration(kind: "AirBridgeBatteries", provider: GlanceProvider()) { e in
             BatteriesView(glance: e.glance).containerBackground(Ink.page, for: .widget).widgetURL(AppLink.home)
         }
-        .configurationDisplayName("Batteries")
+        .configurationDisplayName(tr("Batteries"))
         .description("How full your devices were when AirBridge last heard from them.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
@@ -97,7 +97,7 @@ struct BatteriesView: View {
         }
     }
 
-    private var empty: some View { Text("Open AirBridge to connect your devices").font(.system(size: 13)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center) }
+    private var empty: some View { Text(tr("Open AirBridge to connect your devices")).font(.system(size: 13)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center) }
 
     private func ring(_ c: Cell, named: Bool) -> some View {
         VStack(spacing: 6) {
@@ -128,7 +128,7 @@ struct SendWidget: Widget {
         StaticConfiguration(kind: "AirBridgeSend", provider: GlanceProvider()) { e in
             SendView(glance: e.glance).containerBackground(Ink.page, for: .widget)
         }
-        .configurationDisplayName("Send clipboard")
+        .configurationDisplayName(tr("Send clipboard"))
         .description("Sends what you copied, to every device or just one.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
     }
@@ -144,7 +144,7 @@ struct SendView: View {
             ZStack { AccessoryWidgetBackground(); Image(systemName: "doc.on.clipboard").font(.system(size: 20, weight: .medium)) }.widgetURL(AppLink.send())
         case .systemMedium:
             VStack(alignment: .leading, spacing: 10) {
-                Label("Send clipboard to", systemImage: "doc.on.clipboard").font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.secondary)
+                Label(tr("Send clipboard to"), systemImage: "doc.on.clipboard").font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.secondary)
                 HStack(spacing: 8) {
                     tile("All", "square.stack.3d.up", AppLink.send())
                     ForEach(glance.devices.prefix(3)) { d in tile(d.name, Platform.symbol(d.plat), AppLink.send(to: d.id)) }
@@ -154,7 +154,7 @@ struct SendView: View {
             VStack(alignment: .leading) {
                 Image(systemName: "doc.on.clipboard").font(.system(size: 26, weight: .medium)).foregroundStyle(Ink.text)
                 Spacer()
-                Text("Send clipboard").font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
+                Text(tr("Send clipboard")).font(.system(size: 16, weight: .semibold)).foregroundStyle(Ink.text)
                 Text(glance.devices.isEmpty ? "No devices yet" : glance.devices.count == 1 ? "to \(glance.devices[0].name)" : "to \(glance.devices.count) devices")
                     .font(.system(size: 13)).foregroundStyle(Ink.secondary).lineLimit(1)
             }
@@ -180,7 +180,7 @@ struct SendView: View {
 struct SendControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "com.shazan.AirBridge.iOS.send") {
-            ControlWidgetButton(action: OpenAndSendIntent()) { Label("Send Clipboard", systemImage: "doc.on.clipboard") }
+            ControlWidgetButton(action: OpenAndSendIntent()) { Label(tr("Send Clipboard"), systemImage: "doc.on.clipboard") }
         }
         .displayName("Send Clipboard")
         .description("Sends what you copied to your devices.")
@@ -190,7 +190,7 @@ struct SendControl: ControlWidget {
 struct TrackpadControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "com.shazan.AirBridge.iOS.trackpad") {
-            ControlWidgetButton(action: OpenTrackpadIntent()) { Label("Trackpad", systemImage: "rectangle.and.hand.point.up.left") }
+            ControlWidgetButton(action: OpenTrackpadIntent()) { Label(tr("Trackpad"), systemImage: "rectangle.and.hand.point.up.left") }
         }
         .displayName("Trackpad")
         .description("This iPhone as your computer's trackpad.")
@@ -203,7 +203,7 @@ struct LiveStatusWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LiveStatus.self) { ctx in
             VStack(alignment: .leading, spacing: 11) {
-                Label("Send clipboard", systemImage: "doc.on.clipboard").font(.system(size: 14, weight: .semibold)).foregroundStyle(Ink.text)
+                Label(tr("Send clipboard"), systemImage: "doc.on.clipboard").font(.system(size: 14, weight: .semibold)).foregroundStyle(Ink.text)
                 buttons(ctx.state.devices)
             }
             .padding(15)
@@ -211,7 +211,7 @@ struct LiveStatusWidget: Widget {
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { ctx in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.center) { Text("Send clipboard").font(.system(size: 14, weight: .semibold)) }
+                DynamicIslandExpandedRegion(.center) { Text(tr("Send clipboard")).font(.system(size: 14, weight: .semibold)) }
                 DynamicIslandExpandedRegion(.bottom) { buttons(ctx.state.devices) }
             } compactLeading: {
                 Image(systemName: "doc.on.clipboard").font(.system(size: 13, weight: .medium))

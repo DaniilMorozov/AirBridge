@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cg_title">మీ ఫోన్, ఈ కీబోర్డ్ నుండి</string>
+    <string name="cg_intro">రాసే చోట నొక్కి రాయండి. మిగతావన్నీ:</string>
+    <string name="cg_mac">Mac కీబోర్డ్</string>
+    <string name="cg_windows">Windows కీబోర్డ్</string>
+    <string name="cg_done">అర్థమైంది</string>
+    <string name="cg_around">అటూ ఇటూ వెళ్లడం</string>
+    <string name="cg_home">హోమ్</string>
+    <string name="cg_back">వెనక్కి</string>
+    <string name="cg_open_apps">తెరిచిన యాప్‌లు</string>
+    <string name="cg_not_typing">మీరు రాయనప్పుడు</string>
+    <string name="cg_last_app">ముందటి యాప్</string>
+    <string name="cg_all_apps">అన్ని యాప్‌లు</string>
+    <string name="cg_notifs">నోటిఫికేషన్లు</string>
+    <string name="cg_shade">మళ్లీ నొక్కితే త్వరిత సెట్టింగ్‌లు</string>
+    <string name="cg_hand">ట్రాక్‌ప్యాడ్ లేదా మౌస్</string>
+    <string name="cg_scroll">స్క్రోల్, పేజీ మార్పు</string>
+    <string name="cg_scroll_how">రెండు వేళ్లు లేదా వీల్. విసిరితే అలా జారుతూ పోతుంది.</string>
+    <string name="cg_hold">నొక్కి పట్టుకోవడం</string>
+    <string name="cg_hold_how">లేదా రైట్ క్లిక్</string>
+    <string name="cg_drag">లాగడం</string>
+    <string name="cg_drag_how">లేదా బటన్ పట్టుకోండి</string>
+    <string name="cg_go_home">కంప్యూటర్‌కు తిరిగి</string>
+    <string name="cg_go_home_how">వచ్చిన వైపు నుండే బయటకు నెట్టండి</string>
+    <string name="cg_sound">శబ్దం, వెలుగు</string>
+    <string name="cg_volume">వాల్యూమ్</string>
+    <string name="cg_brightness">ప్రకాశం</string>
+    <string name="cg_music">వెనక, ప్లే, తర్వాత</string>
+    <string name="cg_dnd">అంతరాయం వద్దు</string>
+    <string name="cg_write">రాయడం</string>
+    <string name="cg_word">పదం తొలగించు</string>
+    <string name="cg_line">లైన్ తొలగించు</string>
+    <string name="cg_copy">కాపీ, పేస్ట్</string>
+    <string name="cg_undo">రద్దు చేయి</string>
+    <string name="cg_settings">కీబోర్డ్ షార్ట్‌కట్‌లు</string>
+    <string name="cg_settings_sub">కంప్యూటర్ కీలు, ట్రాక్‌ప్యాడ్ ఈ ఫోన్‌లో ఏం చేస్తాయి</string>
+</resources>
