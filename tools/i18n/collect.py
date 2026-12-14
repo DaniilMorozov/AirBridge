@@ -21,11 +21,12 @@ for pat, files in (
 from html import unescape
 for f in glob.glob('windows/AirBridge/**/*.xaml', recursive=True):
     for m in re.finditer(r"\{w:T '((?:[^'\\]|\\.)*)'\}", io.open(f, encoding='utf-8-sig').read()): add(unescape(m.group(1)).replace("\\'", "'").replace('\\\\', '\\'))
-# Lists looked up later: the Mac's filter names, the Linux tips, guide and screen time line.
+# Lists looked up later: the Mac's filter names, the Linux tips, guide and screen time line, and what its other crates say.
 for t in ('Starts With', 'Ends With', 'Contains'): add(t)
-for f in ('tips', 'setup', 'screentime'):
+for f in ('tips', 'setup', 'screentime', 'words'):
     s = io.open(f'linux/crates/app/src/{f}.rs', encoding='utf-8').read()
     if f == 'tips': s = s[s.index('const TOPICS'):s.index('fn keys(')]
+    if f == 'words': s = s[s.index('const SAID'):s.index('/// Such a message')]
     s = s[:s.find('#[cfg(test)]')] if '#[cfg(test)]' in s else s
     for l in s.split('\n'):
         if l.strip().startswith('//') or (f == 'screentime' and '=> "' not in l): continue

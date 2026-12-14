@@ -475,7 +475,7 @@ fn mime_of(name: &str) -> &'static str {
 /// A desktop notification (any freedesktop desktop), when `notify-send` is there.
 pub fn desktop_notice(title: &str, body: &str) {
     // Straight to the desktop's notification service (notify-send isn't installed everywhere).
-    let (title, body) = (title.to_string(), body.to_string());
+    let (title, body) = (crate::words::said(title), crate::words::said(body));
     let _ = std::thread::Builder::new().name("notice".into()).spawn(move || {
         let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() else { return };
         rt.block_on(async {

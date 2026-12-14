@@ -694,12 +694,12 @@ fn apply_view(w: &ViewerWindow, v: &View) {
                 }
             }
             if !v.control && !w.get_view_only() {
-                flash(w, "View only: turn on AirBridge Universal Control on the phone to control it");
+                flash(w, &tr!("View only: turn on AirBridge Universal Control on the phone to control it"));
             }
         }
         Phase::Stopped(text) => {
             w.set_streaming(false);
-            w.set_status_title(text.as_str().into());
+            w.set_status_title(crate::words::said(text).into());
             w.set_status_sub("".into());
             w.set_can_retry(true);
         }

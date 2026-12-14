@@ -117,7 +117,7 @@ export component DesktopWidgetsWindow inherits Window {
                         spacing: 4px;
                         Ring { level: b.pct / 100; charging: b.charging; kind: b.kind == "this" ? "computer" : b.kind; }
                         Text { text: b.pct + "%" + (b.charging ? " ⚡" : ""); color: Ink.text; font-size: 11px; horizontal-alignment: center; }
-                        Text { text: b.kind == "this" ? "This one" : b.name; color: Ink.tertiary; font-size: 9px; horizontal-alignment: center; overflow: elide; }
+                        Text { text: b.kind == "this" ? W.t("This one") : b.name; color: Ink.tertiary; font-size: 9px; horizontal-alignment: center; overflow: elide; }
                     }
                 }
                 Rectangle { vertical-stretch: 1; }
