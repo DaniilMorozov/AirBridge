@@ -43,14 +43,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DRY: ${{ github.event_name == 'push' || inputs.dry_run }}
           UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
           V=${VERSION:-$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' android/app/build.gradle.kts)}
           tools/release/check_version.sh "$V"
           echo "version=$V" >> "$GITHUB_OUTPUT"
           if [ "$DRY" = true ]; then echo "publish=false" >> "$GITHUB_OUTPUT"; echo "Dry run of $V"; exit 0; fi
-          [ -n "$UPDATE_KEY" ] && [ -n "$KEYSTORE" ] || { echo "::error::The secrets are missing: docs/releasing.md"; exit 1; }
+          # Without the Android key here, the android job takes the APK its owner signed, or stops.
+          [ -n "$UPDATE_KEY" ] || { echo "::error::The secrets are missing: docs/releasing.md"; exit 1; }
           if gh release view "v$V" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "::error::v$V is already out"; exit 1; fi
           echo "publish=true" >> "$GITHUB_OUTPUT"
 
@@ -85,8 +85,8 @@ jobs:
           if [ -z "$KEYSTORE" ] && [ "${{ needs.version.outputs.publish }}" = true ]; then
             # Signed by its owner, who keeps the key: waiting in the draft release (tools/release/signed_apk.sh).
             gh release download "v$V" -R "$GITHUB_REPOSITORY" -p AirBridge-Android.apk -D out || { echo "::error::No signed APK in the draft release v$V"; exit 1; }
-            "$T/apksigner" verify --print-certs out/AirBridge-Android.apk | grep -q "$CERT" || { echo "::error::Signed with another key than the AirBridge people have"; exit 1; }
-            "$T/aapt2" dump badging out/AirBridge-Android.apk | grep -q "versionName='$V'" || { echo "::error::The signed APK is another version"; exit 1; }
+            grep -q "$CERT" <<< "$("$T/apksigner" verify --print-certs out/AirBridge-Android.apk)" || { echo "::error::Signed with another key than the AirBridge people have"; exit 1; }
+            grep -q "versionName='$V'" <<< "$("$T/aapt2" dump badging out/AirBridge-Android.apk)" || { echo "::error::The signed APK is another version"; exit 1; }
             exit 0
           fi
           if [ -z "$KEYSTORE" ]; then
@@ -95,7 +95,7 @@ jobs:
           trap 'rm -f release.jks' EXIT
           echo "$KEYSTORE" | base64 -d > release.jks
           "$T/apksigner" sign --ks release.jks --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out out/AirBridge-Android.apk aligned.apk
-          "$T/apksigner" verify --print-certs out/AirBridge-Android.apk | grep -q "$CERT" || { echo "::error::Signed with another key than the AirBridge people have"; exit 1; }
+          grep -q "$CERT" <<< "$("$T/apksigner" verify --print-certs out/AirBridge-Android.apk)" || { echo "::error::Signed with another key than the AirBridge people have"; exit 1; }
       - uses: actions/upload-artifact@v4
         with: { name: android, path: out/, retention-days: 7 }
 
