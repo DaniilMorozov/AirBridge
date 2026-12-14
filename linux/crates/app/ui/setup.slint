@@ -75,9 +75,9 @@ export component SetupWindow inherits Window {
                         Text { text: W.t("Done"); color: Ink.text; font-size: 12.5px; font-weight: 600; vertical-alignment: center; }
                     }
                 }
-                Text { text: heading; color: Ink.text; font-size: 28px; font-weight: 700; wrap: word-wrap; }
-                Text { text: body; color: kind == 1 ? Ink.text : Ink.secondary; font-size: 15px; wrap: word-wrap; }
-                if note != "": Text { text: note; color: Ink.secondary; font-size: 13.5px; wrap: word-wrap; }
+                Text { height: self.preferred-height + W.deep; text: heading; color: Ink.text; font-size: 28px; font-weight: 700; wrap: word-wrap; }
+                Text { height: self.preferred-height + W.deep; text: body; color: kind == 1 ? Ink.text : Ink.secondary; font-size: 15px; wrap: word-wrap; }
+                if note != "": Text { height: self.preferred-height + W.deep; text: note; color: Ink.secondary; font-size: 13.5px; wrap: word-wrap; }
                 if kind == 1 && !done && action != "": HorizontalLayout {
                     alignment: start;
                     padding-top: 8px;

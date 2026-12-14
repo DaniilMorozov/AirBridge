@@ -353,7 +353,7 @@ pub async fn run(
                         g.show(side(e), 0.0, if e.vertical() { h } else { w }, level)
                     }
                 }
-                Do::Dropped { what, from } => crate::xfer::desktop_notice(&format!("Receiving {what}"), &format!("From {from}")),
+                Do::Dropped { what, from } => crate::xfer::desktop_notice(&tr!("Receiving {0}", what), &tr!("From {0}", from)),
                 Do::Status(s) => {
                     // §8.6: a computer being controlled never controls onward.
                     let outs = lead.set_controlled(s.is_some());
