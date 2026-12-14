@@ -5,7 +5,7 @@ import SwiftUI
 import UserNotifications
 
 /// New versions without leaving the app: looks shortly after the start and once a day, says so in a small card, and on "Update"
-/// downloads, checks, puts the new app in place of this one and opens it. One request to the download page, nothing about this Mac
+/// downloads, checks, puts the new app in place of this one and opens it. One request to GitHub, nothing about this Mac
 /// in it, and a switch in Settings.
 @MainActor
 final class Updater: ObservableObject {
@@ -14,7 +14,7 @@ final class Updater: ObservableObject {
     @Published private(set) var state = State.none
     private(set) var release: UpdateRelease?
     nonisolated static let checkKey = "AirBridge.updateCheck"
-    private nonisolated static let home = "https://github.com/ShazanZaidii/AirBridge/releases/latest/download/"
+    private nonisolated static let home = "https://raw.githubusercontent.com/ShazanZaidii/AirBridge/updates/"
     private var job: Task<Void, Never>?
     private var daily: Timer?
 

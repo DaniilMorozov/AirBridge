@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// The list of the newest version, `updates.json` beside the downloads of the latest release (docs/releasing.md).
+/// The list of the newest version, `updates.json` on the branch `updates` (docs/releasing.md).
 nonisolated struct UpdateRelease: Equatable, Sendable {
     let version: String, notes: String, url: URL, size: Int64, sha256: String
 }
