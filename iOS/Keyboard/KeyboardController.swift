@@ -138,7 +138,7 @@ struct KeyboardView: View {
             content
             HStack(spacing: 6) {
                 if state.needsGlobe { globe().frame(width: 50, height: 42).background(Self.keyFill, in: RoundedRectangle(cornerRadius: 9, style: .continuous)) }
-                key { Text("space").font(.system(size: 15)) } action: { state.insert(" ") }.frame(maxWidth: .infinity)
+                key { Text(tr("space")).font(.system(size: 15)) } action: { state.insert(" ") }.frame(maxWidth: .infinity)
                 key { Image(systemName: "return") } action: { state.insert("\n") }.frame(width: 66).accessibilityLabel(tr("Return"))
                 key { Image(systemName: "delete.left") } action: { state.delete() }.frame(width: 50).buttonRepeatBehavior(.enabled).accessibilityLabel(tr("Delete"))
             }

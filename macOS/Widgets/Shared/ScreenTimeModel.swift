@@ -175,7 +175,7 @@ nonisolated struct STSummary: Sendable, Equatable {
     /// `deviceId` nil means all devices.
     static func make(_ snapshot: STSnapshot, deviceId: String?, now: Date, calendar: Calendar = .current) -> STSummary {
         let devices = deviceId.map { id in snapshot.devices.filter { $0.id == id } } ?? snapshot.devices
-        let title = deviceId == nil ? "All devices" : (devices.first?.name ?? "Device")
+        let title = deviceId == nil ? tr("All devices") : (devices.first?.name ?? tr("Device"))
         let todayKey = dayKey(now, calendar: calendar)
 
         // Seconds per day across the selection.
@@ -245,10 +245,10 @@ nonisolated enum STFormat {
         let s = max(0, seconds)
         if s >= 3600 {
             let h = s / 3600, m = (s % 3600) / 60
-            return m == 0 ? "\(h)h" : "\(h)h \(m)m"
+            return m == 0 ? tr("{0}h", h) : tr("{0}h {1}m", h, m)
         }
-        if s >= 60 { return "\(s / 60)m" }
-        return s == 0 ? "0m" : "\(s)s"
+        if s >= 60 { return tr("{0}m", s / 60) }
+        return s == 0 ? tr("{0}m", 0) : tr("{0}s", s)
     }
 
     /// "+1h 12m" / "−25m" against the average, or nil when it is too small to mention (under 5 minutes).
@@ -268,17 +268,17 @@ nonisolated enum STCategory {
 
     static func title(_ c: String) -> String {
         switch c {
-        case "social": "Social"
-        case "entertainment": "Entertainment"
-        case "games": "Games"
-        case "productivity": "Productivity"
-        case "creativity": "Creativity"
-        case "reading": "Information & Reading"
-        case "travel": "Travel & Maps"
-        case "shopping": "Shopping & Food"
-        case "health": "Health & Fitness"
-        case "utilities": "Utilities"
-        default: "Other"
+        case "social": tr("Social")
+        case "entertainment": tr("Entertainment")
+        case "games": tr("Games")
+        case "productivity": tr("Productivity")
+        case "creativity": tr("Creativity")
+        case "reading": tr("Information & Reading")
+        case "travel": tr("Travel & Maps")
+        case "shopping": tr("Shopping & Food")
+        case "health": tr("Health & Fitness")
+        case "utilities": tr("Utilities")
+        default: tr("Other")
         }
     }
 

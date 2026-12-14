@@ -248,13 +248,5 @@ namespace AirBridge.AirWeb
             }
             return sb.Append("\"/></svg>").ToString();
         }
-
-        public static string NoticePage(string title, string detail) =>
-            "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>AirWeb</title>" +
-            "<style>body{font-family:-apple-system,system-ui,\"Segoe UI\",Roboto,sans-serif;background:#f4f4f3;color:#1b1b1b;margin:0;padding:24px;line-height:1.5}" +
-            "@media (prefers-color-scheme:dark){body{background:#161616;color:#ececec}}main{max-width:32rem;margin:10vh auto}</style></head>" +
-            $"<body><main><h1 style=\"font-size:1.4rem\">{EscapeHtml(title)}</h1><p>{EscapeHtml(detail)}</p></main></body></html>";
-
-        public static string ExpiredPage() => NoticePage("This link has stopped working", "Scan the code on the computer again to get a new link.");
     }
 }

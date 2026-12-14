@@ -33,8 +33,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         HotkeyPanel.shared.start() // a keyboard shortcut opens the panel even when the menu bar icon is hidden
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        let show = UNNotificationAction(identifier: "SHOW_IN_FINDER", title: "Show in Finder", options: [])
-        let open = UNNotificationAction(identifier: "OPEN_FILE", title: "Open", options: [])
+        let show = UNNotificationAction(identifier: "SHOW_IN_FINDER", title: tr("Show in Finder"), options: [])
+        let open = UNNotificationAction(identifier: "OPEN_FILE", title: tr("Open"), options: [])
         center.setNotificationCategories(Set([
             UNNotificationCategory(identifier: "FILE_TRANSFER", actions: [show, open], intentIdentifiers: [], options: []),
         ] + PhoneNotifCenter.categories))
@@ -44,6 +44,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
 
         AppModel.shared.startObservingControlStatus()
         TipsWindow.shared.decide(usedBefore: !PeerStore.shared.all().isEmpty)
+        Words.tellWidget()
         Updater.shared.start()
         PeerManager.shared.start()
         WakeLink.shared.refresh() // only while an iPhone is paired (§17)
@@ -992,7 +993,7 @@ struct MenuView: View {
 
     private func deviceRow(_ d: DeviceRow) -> some View {
         let lease: String? = model.controlPeer == d.id
-            ? (model.controlRole == "controlled" ? "Controlling this Mac" : (model.controlRole == "controlling" ? "Under control" : nil))
+            ? (model.controlRole == "controlled" ? tr("Controlling this Mac") : (model.controlRole == "controlling" ? tr("Under control") : nil))
             : nil
         return HStack(spacing: 10) {
             ZStack(alignment: .bottomTrailing) {

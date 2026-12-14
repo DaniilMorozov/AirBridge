@@ -244,11 +244,11 @@ namespace AirBridge
             var top = new StackPanel();
             top.Children.Add(Txt(ScreenTimeText.Duration(d.Seconds), 34, null, FontWeights.SemiBold));
             var extras = new List<string>();
-            if (d.Unlocks is int u) extras.Add($"{u} pickups");
-            if (d.Notifs is int n) extras.Add($"{n} notifications");
+            if (d.Unlocks is int u) extras.Add(Words.T("{0} pickups", u));
+            if (d.Notifs is int n) extras.Add(Words.T("{0} notifications", n));
             if (extras.Count > 0) top.Children.Add(Txt(string.Join(" · ", extras), 12.5, Muted));
-            var labels = Enumerable.Range(0, 24).Select(h => h % 6 == 0 ? (h == 0 ? "12 AM" : h == 6 ? "6 AM" : h == 12 ? "12 PM" : "6 PM") : "").ToArray();
-            if (d.HasHours) top.Children.Add(Bars(d.Hours.Select(x => (double)x).ToArray(), labels, 3600, i => $"{(i % 12 == 0 ? 12 : i % 12)} {(i < 12 ? "AM" : "PM")}: {ScreenTimeText.Duration(d.Hours[i])}"));
+            var labels = Enumerable.Range(0, 24).Select(h => h % 6 == 0 ? (h == 0 ? Words.T("12 AM") : h == 6 ? Words.T("6 AM") : h == 12 ? Words.T("12 PM") : Words.T("6 PM")) : "").ToArray();
+            if (d.HasHours) top.Children.Add(Bars(d.Hours.Select(x => (double)x).ToArray(), labels, 3600, i => (Words.Code == "en" ? $"{(i % 12 == 0 ? 12 : i % 12)} {(i < 12 ? "AM" : "PM")}" : $"{i}:00") + $": {ScreenTimeText.Duration(d.Hours[i])}"));
             _left.Children.Add(Card(top));
             _right.Children.Add(AppsCard(d.Apps));
         }

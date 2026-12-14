@@ -1,0 +1,5 @@
+"NSBluetoothAlwaysUsageDescription" = "જેથી આ iPhone માટે કંઈ રાહ જોતું હોય ત્યારે તમારા કમ્પ્યુટર એરબ્રિજને થોડી વાર જગાડી શકે.";
+"NSCameraUsageDescription" = "ફક્ત તમારા કમ્પ્યુટરની સ્ક્રીન પરનો પેરિંગ કોડ વાંચવા માટે. કંઈ રેકોર્ડ કે સેવ થતું નથી.";
+"NSFaceIDUsageDescription" = "તમે જ છો તે તપાસ્યા પછી અહીંથી તમારો Android ફોન અનલૉક કરવા.";
+"NSLocalNetworkUsageDescription" = "એરબ્રિજ આ નેટવર્ક પર તમારા કમ્પ્યુટર અને ફોન શોધે છે અને તેમની સાથે સીધી વાત કરે છે.";
+"NSPhotoLibraryAddUsageDescription" = "તમે કહો ત્યારે એરબ્રિજ મળેલા ફોટા અને વીડિયો તમારી લાઇબ્રેરીમાં સેવ કરે છે.";

@@ -389,9 +389,9 @@ private struct MediaPad: View {
             Spacer()
             extra()
             Button { input.action(down) } label: { Image(systemName: less).foregroundStyle(Ink.text).frame(width: 52, height: 52) }
-                .buttonRepeatBehavior(.enabled).accessibilityLabel("\(title) down")
+                .buttonRepeatBehavior(.enabled).accessibilityLabel(tr("{0} down", title))
             Button { input.action(up) } label: { Image(systemName: more).foregroundStyle(Ink.text).frame(width: 52, height: 52) }
-                .buttonRepeatBehavior(.enabled).accessibilityLabel("\(title) up")
+                .buttonRepeatBehavior(.enabled).accessibilityLabel(tr("{0} up", title))
         }
         .padding(.leading, 18).padding(.trailing, 6).padding(.vertical, 5)
         .background(Ink.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))

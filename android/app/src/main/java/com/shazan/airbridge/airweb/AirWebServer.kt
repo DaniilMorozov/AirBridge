@@ -435,7 +435,7 @@ class AirWebServer(initialToken: String, private val host: Host, private val lim
             if (req.path.startsWith("/j/") && (req.method == "GET" || req.method == "HEAD")) { shortJump(out, req); return }
             if (!AirWebHttp.tokenMatches(req.query["t"], token)) {
                 if (isRetired(req.query["t"])) { moved(out, req); return }
-                if (req.path == "/" && req.method == "GET") html(out, 403, "Forbidden", AirWebHttp.expiredPage())
+                if (req.path == "/" && req.method == "GET") html(out, 403, "Forbidden", stopPage("gone"))
                 else simple(out, 403, "Forbidden")
                 return
             }
@@ -497,8 +497,8 @@ class AirWebServer(initialToken: String, private val host: Host, private val lim
                 out.write(AirWebHttp.head(302, "Found", "text/plain; charset=utf-8", body.size.toLong(), "Location: /?t=$token\r\n").toByteArray())
                 if (req.method != "HEAD") out.write(body)
             }
-            AirWebShortLink.Outcome.MISS -> html(out, 404, "Not Found", AirWebHttp.shortMissPage("This short link has expired or isn't right", "On a device that is already connected, open the Invite section and ask for a new short link."))
-            AirWebShortLink.Outcome.LOCKED -> html(out, 429, "Too Many Requests", AirWebHttp.shortMissPage("Too many wrong tries", "Wait a minute, then type the short link again."))
+            AirWebShortLink.Outcome.MISS -> html(out, 404, "Not Found", stopPage("short"))
+            AirWebShortLink.Outcome.LOCKED -> html(out, 429, "Too Many Requests", stopPage("wait"))
         }
         out.flush()
     }
@@ -514,6 +514,9 @@ class AirWebServer(initialToken: String, private val host: Host, private val lim
         out.write(AirWebHttp.head(code, reason, "text/plain; charset=utf-8", body.size.toLong()).toByteArray())
         out.write(body)
     }
+
+    /** The page for a link that opens nothing. It says why ("gone", "short", "wait") in the visitor's language, and not whose phone this is. */
+    private fun stopPage(why: String) = host.page().replace("{{NAME}}", "AirWeb").replace("data-stop=\"\"", "data-stop=\"$why\"")
 
     private fun html(out: OutputStream, code: Int, reason: String, page: String, headOnly: Boolean = false) {
         val body = page.toByteArray(StandardCharsets.UTF_8)
@@ -951,17 +954,4 @@ internal object AirWebHttp {
         }
         append('"')
     }
-
-    fun shortMissPage(title: String, detail: String): String = """<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>AirWeb</title>
-<style>body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:#f4f4f3;color:#1b1b1b;margin:0;padding:24px;line-height:1.5}
-@media (prefers-color-scheme:dark){body{background:#161616;color:#ececec}}main{max-width:32rem;margin:10vh auto}</style></head>
-<body><main><h1 style="font-size:1.4rem">${escapeHtml(title)}</h1><p>${escapeHtml(detail)}</p></main></body></html>"""
-
-    fun expiredPage(): String = """<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>AirWeb</title>
-<style>body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:#f4f4f3;color:#1b1b1b;margin:0;padding:24px;line-height:1.5}
-@media (prefers-color-scheme:dark){body{background:#161616;color:#ececec}}main{max-width:32rem;margin:10vh auto}</style></head>
-<body><main><h1 style="font-size:1.4rem">This link has stopped working</h1>
-<p>Scan the code on the phone again to get a new link.</p></main></body></html>"""
 }

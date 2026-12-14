@@ -197,7 +197,7 @@ namespace AirBridge
             DockPanel.SetDock(tile, Dock.Left);
             head.Children.Add(tile);
             var titles = new StackPanel { Margin = new Thickness(18, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
-            titles.Children.Add(new TextBlock { Text = $"STEP {n} OF {_steps.Count}", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Res("AB.MutedForeground") });
+            titles.Children.Add(new TextBlock { Text = Words.T("STEP {0} OF {1}", n, _steps.Count), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Res("AB.MutedForeground") });
             titles.Children.Add(new TextBlock { Text = s.Title, FontFamily = Display, FontSize = 26, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             head.Children.Add(titles);
             p.Children.Add(head);

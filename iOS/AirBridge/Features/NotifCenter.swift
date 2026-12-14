@@ -166,9 +166,9 @@ enum NotifCenter {
             if msg.bool("ok") == false {
                 let why: String
                 switch msg.str("reason") {
-                case "gone": why = "That notification is gone"
-                case "no_reply": why = "That notification can't be answered"
-                case "off": why = "\(peer.name) stopped sharing notifications"
+                case "gone": why = tr("That notification is gone")
+                case "no_reply": why = tr("That notification can't be answered")
+                case "off": why = tr("{0} stopped sharing notifications", peer.name)
                 default: why = tr("{0} couldn't do that", peer.name)
                 }
                 model.notice(why)

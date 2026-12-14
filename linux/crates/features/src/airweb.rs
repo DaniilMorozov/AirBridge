@@ -267,21 +267,6 @@ pub fn qr_svg(m: &[Vec<bool>]) -> String {
     s
 }
 
-pub fn notice_page(title: &str, detail: &str) -> String {
-    format!(
-        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>AirWeb</title>\
-<style>body{{font-family:-apple-system,system-ui,\"Segoe UI\",Roboto,sans-serif;background:#f4f4f3;color:#1b1b1b;margin:0;padding:24px;line-height:1.5}}\
-@media (prefers-color-scheme:dark){{body{{background:#161616;color:#ececec}}}}main{{max-width:32rem;margin:10vh auto}}</style></head>\
-<body><main><h1 style=\"font-size:1.4rem\">{}</h1><p>{}</p></main></body></html>",
-        escape_html(title),
-        escape_html(detail)
-    )
-}
-
-pub fn expired_page() -> String {
-    notice_page("This link has stopped working", "Scan the code on the computer again to get a new link.")
-}
-
 /// What a typed short code gets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Short {

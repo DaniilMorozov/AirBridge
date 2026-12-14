@@ -960,10 +960,10 @@ struct MirrorOverlay: View {
             }
         case .stopped(let why):
             card {
-                Image(systemName: why == "Phone is locked" ? "lock.fill" : "rectangle.on.rectangle.slash")
+                Image(systemName: why == tr("Phone is locked") ? "lock.fill" : "rectangle.on.rectangle.slash")
                     .font(.system(size: 24)).foregroundStyle(.white.opacity(0.8))
                 line(why, sub: nil)
-                if why == "Phone is locked" { unlockButton(thenRetry: true) }
+                if why == tr("Phone is locked") { unlockButton(thenRetry: true) }
                 Button(action: retry) {
                     Text(tr("Try Again"))
                         .font(.system(size: 13, weight: .semibold))

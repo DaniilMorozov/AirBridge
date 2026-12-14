@@ -84,7 +84,7 @@ class AirWebShortLinkTest {
 
     private class Host : AirWebServer.Host {
         override fun deviceName() = "Test Phone"
-        override fun page() = "<html>page</html>"
+        override fun page() = "<html data-stop=\"\">page</html>"
         override fun offered() = emptyList<AirWebServer.WebFile>()
         override fun open(file: AirWebServer.WebFile): InputStream? = ByteArrayInputStream(ByteArray(0))
         override fun createUpload(rawName: String, mime: String?, size: Long): AirWebServer.UploadTarget = throw java.io.IOException("no")
@@ -136,7 +136,7 @@ class AirWebShortLinkTest {
         assertEquals(404, r.code)
         assertNull(r.location)
         assertFalse(r.body.contains(token))
-        assertTrue(r.body.contains("short link"))
+        assertTrue(r.body.contains("data-stop=\"short\""))
     }
 
     @Test fun `too many wrong codes lock the short link out`() {
@@ -145,7 +145,7 @@ class AirWebShortLinkTest {
         var locked = 0
         repeat(12) { if (call("GET", "/j/ZZZZZ$it".take(9)).code == 429) locked++ }
         assertTrue("some tries should be refused", locked > 0)
-        assertEquals(429, call("GET", "/j/$c").code)
+        assertTrue(call("GET", "/j/$c").let { it.code == 429 && it.body.contains("data-stop=\"wait\"") })
         // The real link keeps working while the short one is locked.
         assertEquals(200, call("GET", "/?t=$token").code)
     }

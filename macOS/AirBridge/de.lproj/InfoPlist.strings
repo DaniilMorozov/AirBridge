@@ -1,0 +1,4 @@
+"NSAppleEventsUsageDescription" = "AirBridge bittet System Events, die Menüleiste ein- oder auszublenden, wenn du auf dem Handy auf das Menüleisten-Kürzel tippst.";
+"NSBluetoothAlwaysUsageDescription" = "AirBridge erkennt über Bluetooth, ob dein Handy neben diesem Mac liegt, damit Anrufe dort klingeln, wo du bist, und weckt AirBridge auf deinem iPhone, wenn dort etwas wartet.";
+"NSFocusStatusUsageDescription" = "AirBridge lässt Anrufe auf diesem Mac nicht klingeln, solange ein Fokus oder Nicht stören an ist. Der Anruf wird trotzdem angezeigt.";
+"NSLocalNetworkUsageDescription" = "AirBridge findet dein Handy und andere Computer in diesem Netzwerk und verbindet sich mit ihnen, um die Zwischenablage abzugleichen, Dateien zu senden und Tastatur und Maus zu teilen.";

@@ -72,8 +72,18 @@ namespace AirBridge.Input
     public static class PhoneMirrorReducer
     {
         /// <summary>A mirror message written for a phone ("The phone disconnected"), with <paramref name="device"/> (a computer's name) in its place.</summary>
-        public static string Wording(string text, string device) =>
-            text.Replace("The phone", device).Replace("the phone", device).Replace("this phone", device).Replace("Phone is", device + " is");
+        public static string Wording(string text, string device)
+        {
+            foreach (var (phone, computer) in new[]
+            {
+                ("Stopped on the phone", "Stopped on {0}"), ("Phone is locked", "{0} is locked"), ("The phone disconnected", "{0} disconnected"),
+                ("Another computer is showing this phone", "Another computer is showing {0}"),
+                ("Nobody allowed it on the phone", "Nobody allowed it on {0}"), ("Not allowed on the phone", "Not allowed on {0}"),
+                ("The phone can't encode video for this PC", "{0} can't encode video for this PC"), ("The phone stopped sharing its screen", "{0} stopped sharing its screen"),
+            })
+                if (text == Words.T(phone)) return Words.T(computer, device);
+            return text;
+        }
 
         public static string StopText(string? reason) => reason switch
         {
@@ -86,7 +96,7 @@ namespace AirBridge.Input
 
         public static string ErrorText(string? code, string? reason) => code switch
         {
-            "mirror_permission" => reason == "timeout" ? "Nobody allowed it on the phone" : "Not allowed on the phone",
+            "mirror_permission" => reason == "timeout" ? Words.T("Nobody allowed it on the phone") : Words.T("Not allowed on the phone"),
             "mirror_codec" => Words.T("The phone can't encode video for this PC"),
             _ => Words.T("The phone stopped sharing its screen"),
         };

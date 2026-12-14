@@ -542,7 +542,7 @@ pub async fn run_setup(sessions: net::host::Sessions, notify: Arc<dyn Fn(Notice)
                                 }
                             }
                             Ok(guid) => {
-                                v.text = "Paired. Connecting…".into();
+                                v.text = tr!("Paired. Connecting…");
                                 show(&view);
                                 let peer = view.as_ref().map(|v| v.peer.clone()).unwrap_or_default();
                                 let name = view.as_ref().map(|v| v.name.clone()).unwrap_or_default();

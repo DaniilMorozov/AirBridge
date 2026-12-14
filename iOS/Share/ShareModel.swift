@@ -9,13 +9,13 @@ enum SharePayload {
 
     var summary: String {
         switch self {
-        case .text(let t): return t.hasPrefix("http") ? "1 link" : "Text"
+        case .text(let t): return t.hasPrefix("http") ? tr("1 link") : tr("Text")
         case .files(let urls):
             if urls.count == 1 { return urls[0].lastPathComponent }
             let images = urls.filter { UTType(filenameExtension: $0.pathExtension)?.conforms(to: .image) == true }.count
             let videos = urls.filter { UTType(filenameExtension: $0.pathExtension)?.conforms(to: .movie) == true }.count
-            if images == urls.count { return "\(urls.count) photos" }
-            if videos == urls.count { return "\(urls.count) videos" }
+            if images == urls.count { return tr("{0} photos", urls.count) }
+            if videos == urls.count { return tr("{0} videos", urls.count) }
             if images + videos == urls.count { return tr("{0} photos and videos", urls.count) }
             return tr("{0} files", urls.count)
         }

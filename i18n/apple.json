@@ -1,0 +1,37 @@
+{
+ "mac": {
+  "NSAppleEventsUsageDescription": "AirBridge asks System Events to show or hide the menu bar when you tap the menu bar shortcut on your phone.",
+  "NSBluetoothAlwaysUsageDescription": "AirBridge uses Bluetooth to tell whether your phone is next to this Mac, so calls ring where you are, and to wake AirBridge on your iPhone when something is waiting for it.",
+  "NSFocusStatusUsageDescription": "AirBridge keeps phone calls from ringing on this Mac while a Focus or DND is on. The call still shows.",
+  "NSLocalNetworkUsageDescription": "AirBridge finds and connects to your phone and other computers on this network to sync the clipboard, send files and share the keyboard and mouse."
+ },
+ "macServices": {
+  "Send with AirBridge": "Send with AirBridge"
+ },
+ "macWidget": {
+  "Screen Time": "Screen Time",
+  "Screen time from your devices.": "Screen time from your devices.",
+  "Device": "Device"
+ },
+ "iphone": {
+  "NSBluetoothAlwaysUsageDescription": "So your computers can wake AirBridge for a moment when something is waiting for this iPhone.",
+  "NSFaceIDUsageDescription": "To unlock your Android phone from here, after checking it is you.",
+  "NSCameraUsageDescription": "Only to read the pairing code on your computer's screen. Nothing is recorded or saved.",
+  "NSLocalNetworkUsageDescription": "AirBridge finds your computers and phones on this network and talks to them directly.",
+  "NSPhotoLibraryAddUsageDescription": "AirBridge saves photos and videos you receive to your library when you ask it to."
+ },
+ "iphoneIntents": {
+  "Send Clipboard": "Send Clipboard",
+  "Sends what you copied to the computers and phones AirBridge is connected to.": "Sends what you copied to the computers and phones AirBridge is connected to.",
+  "Content": "Content",
+  "Send ${content} with AirBridge": "Send ${content} with AirBridge",
+  "Send Clipboard with AirBridge": "Send Clipboard with AirBridge",
+  "Opens AirBridge and sends what you copied to your devices.": "Opens AirBridge and sends what you copied to your devices.",
+  "AirBridge Trackpad": "AirBridge Trackpad",
+  "Opens AirBridge as a trackpad for your computer.": "Opens AirBridge as a trackpad for your computer."
+ },
+ "siri": {
+  "Send clipboard with ${applicationName}": "Send clipboard with ${applicationName}",
+  "Send my clipboard with ${applicationName}": "Send my clipboard with ${applicationName}"
+ }
+}

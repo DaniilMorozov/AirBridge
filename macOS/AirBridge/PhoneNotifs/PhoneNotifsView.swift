@@ -669,9 +669,9 @@ private struct NotifRow: View {
     static func age(_ t: Date, now: Date) -> String {
         let s = now.timeIntervalSince(t)
         if s < 60 { return tr("now") }
-        if s < 3600 { return "\(Int(s / 60))m" }
+        if s < 3600 { return tr("{0}m", Int(s / 60)) }
         let cal = Calendar.current
-        if cal.isDateInToday(t) { return "\(Int(s / 3600))h" }
+        if cal.isDateInToday(t) { return tr("{0}h", Int(s / 3600)) }
         if cal.isDateInYesterday(t) { return tr("Yesterday") }
         if s < 6 * 86_400 { return t.formatted(.dateTime.weekday(.abbreviated)) }
         return t.formatted(.dateTime.day().month(.abbreviated))

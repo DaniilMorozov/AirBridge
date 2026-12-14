@@ -1,0 +1,5 @@
+"NSBluetoothAlwaysUsageDescription" = "Pour que vos ordinateurs puissent réveiller AirBridge un instant quand quelque chose attend cet iPhone.";
+"NSCameraUsageDescription" = "Uniquement pour lire le code d'association à l'écran de votre ordinateur. Rien n'est filmé ni enregistré.";
+"NSFaceIDUsageDescription" = "Pour déverrouiller votre téléphone Android d'ici, après avoir vérifié que c'est bien vous.";
+"NSLocalNetworkUsageDescription" = "AirBridge trouve vos ordinateurs et téléphones sur ce réseau et leur parle directement.";
+"NSPhotoLibraryAddUsageDescription" = "AirBridge enregistre les photos et vidéos reçues dans votre photothèque quand vous le demandez.";

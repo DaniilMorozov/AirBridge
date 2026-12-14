@@ -20,7 +20,7 @@ nonisolated enum ProMirrorError: Error, Equatable, Sendable {
     func message(phone: String) -> String {
         switch self {
         case .notSetUp: return tr("Pro mirroring isn't set up for {0} yet. Choose Set Up Pro Mirroring.", phone)
-        case .wirelessDebuggingOff: return "Wireless debugging is off on \(phone). Turn it on in Developer options, then try again."
+        case .wirelessDebuggingOff: return tr("Wireless debugging is off on {0}. Turn it on in Developer options, then try again.", phone)
         case .notOnNetwork: return tr("{0} isn't on this Wi-Fi. Join the same network as this Mac, then try again.", phone)
         case .wrongCode: return tr("That code didn't work. Check the 6 digits on the phone and enter them again.")
         case .pairingFailed(let d): return d.isEmpty ? tr("Pairing didn't finish. Open the pairing code again on the phone and retry.") : tr("Pairing didn't finish ({0}). Open the pairing code again on the phone and retry.", d)

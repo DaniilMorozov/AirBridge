@@ -34,7 +34,7 @@ namespace AirBridge
             set { if (UiSettings.Language == value) return; UiSettings.Language = value; _loaded = null; Changed?.Invoke(); }
         }
 
-        private static string Code
+        public static string Code
         {
             get
             {

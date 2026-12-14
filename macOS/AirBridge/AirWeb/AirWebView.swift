@@ -200,7 +200,7 @@ struct AirWebView: View {
             card {
                 let names = session.peers.map(\.label)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(names.isEmpty ? tr("No one connected yet") : "\(names.count) \(names.count == 1 ? "device" : "devices") connected")
+                    Text(names.isEmpty ? tr("No one connected yet") : names.count == 1 ? tr("1 device connected") : tr("{0} devices connected", names.count))
                     Text(names.isEmpty ? tr("Everyone who joins sees the same files and can add or download.")
                          : names.prefix(4).joined(separator: " · ") + (names.count > 4 ? " · +\(names.count - 4)" : ""))
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

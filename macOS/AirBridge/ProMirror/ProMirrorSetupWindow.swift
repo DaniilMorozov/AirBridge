@@ -159,7 +159,7 @@ import SwiftUI
 
     private func status(_ s: PhoneDebugStatus) {
         phoneStatus = s
-        if s.opened == "notification" { note = "Tap the AirBridge notification on \(name) to open Wireless debugging." }
+        if s.opened == "notification" { note = tr("Tap the AirBridge notification on {0} to open Wireless debugging.", name) }
         else if s.opened == "direct" { note = nil }
         send(.phoneStatus(developerOptions: s.developerOptions, wirelessDebugging: s.wirelessDebugging))
     }
@@ -278,7 +278,7 @@ struct ProSetupView: View {
                 if model.phoneHasHelper {
                     linkButton(tr("Open Developer options on the phone")) { model.openOnPhone() }
                 }
-                if model.phoneStatus?.wirelessDebugging == true { done("Wireless debugging is on") }
+                if model.phoneStatus?.wirelessDebugging == true { done(tr("Wireless debugging is on")) }
             } actions: {
                 secondary(tr("Back")) { model.send(.back) }
                 Spacer()
@@ -394,7 +394,7 @@ struct ProSetupView: View {
                     .frame(width: 34, height: 34)
                     .background(Circle().fill(Color.primary.opacity(0.07)))
                 if let step {
-                    Text("STEP \(step) OF 3")
+                    Text(tr("STEP {0} OF {1}", step, 3))
                         .font(.system(size: 10.5, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }

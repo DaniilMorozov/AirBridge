@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import Combine
+import WidgetKit
 #if os(macOS)
 import AppKit
 #endif
@@ -31,6 +32,7 @@ final class Language: ObservableObject {
             #if os(macOS)
             for (w, key) in titles { w.title = tr(key) } // the open windows' titles change along
             #endif
+            Words.tellWidget()
         }
     }
     static func name(_ code: String) -> String { code.isEmpty ? tr("Same as the system") : choices.first { $0.code == code }?.name ?? code }
@@ -38,11 +40,22 @@ final class Language: ObservableObject {
 
 nonisolated enum Words {
     static let chosenKey = "AirBridge.language"
+    private static let isWidget = Bundle.main.bundlePath.hasSuffix(".appex")
+    /// The widget can't read the app's settings: the app leaves the choice beside the widget's data.
+    private static var file: URL? { ScreenTimeShared.folder()?.appendingPathComponent("language") }
+    static func tellWidget() {
+        guard !isWidget, let file else { return }
+        let now = UserDefaults.standard.string(forKey: chosenKey) ?? ""
+        guard now != (try? String(contentsOf: file, encoding: .utf8)) ?? "" else { return }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? now.write(to: file, atomically: true, encoding: .utf8)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
     private static let lock = NSLock()
     nonisolated(unsafe) private static var list: [String: String]?
 
     static var code: String {
-        let c = UserDefaults.standard.string(forKey: chosenKey) ?? ""
+        let c = (isWidget ? file.flatMap { try? String(contentsOf: $0, encoding: .utf8) } : UserDefaults.standard.string(forKey: chosenKey)) ?? ""
         let want = c.isEmpty ? String((Locale.preferredLanguages.first ?? "en").prefix(2)) : c
         return Language.choices.contains { $0.code == want } ? want : "en"
     }

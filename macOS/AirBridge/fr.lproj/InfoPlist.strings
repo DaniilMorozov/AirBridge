@@ -1,0 +1,4 @@
+"NSAppleEventsUsageDescription" = "AirBridge demande à System Events d'afficher ou de masquer la barre des menus quand vous touchez le raccourci correspondant sur votre téléphone.";
+"NSBluetoothAlwaysUsageDescription" = "AirBridge utilise le Bluetooth pour savoir si votre téléphone est près de ce Mac, afin que les appels sonnent là où vous êtes, et pour réveiller AirBridge sur votre iPhone quand quelque chose l'attend.";
+"NSFocusStatusUsageDescription" = "AirBridge empêche les appels de sonner sur ce Mac quand un mode de concentration ou Ne pas déranger est actif. L'appel s'affiche quand même.";
+"NSLocalNetworkUsageDescription" = "AirBridge trouve votre téléphone et vos autres ordinateurs sur ce réseau et s'y connecte pour synchroniser le presse-papiers, envoyer des fichiers et partager le clavier et la souris.";

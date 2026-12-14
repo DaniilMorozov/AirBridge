@@ -169,8 +169,8 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
                 let reason = msg["reason"] as? String
                 let text: String
                 switch code {
-                case "mirror_permission": text = reason == "timeout" ? "Nobody allowed it on the phone" : "Not allowed on the phone"
-                case "mirror_codec": text = "The phone can't encode video for this Mac"
+                case "mirror_permission": text = reason == "timeout" ? tr("Nobody allowed it on the phone") : tr("Not allowed on the phone")
+                case "mirror_codec": text = tr("The phone can't encode video for this Mac")
                 default: text = tr("The phone stopped sharing its screen")
                 }
                 update { $0.phase = .stopped(text) }
@@ -182,10 +182,10 @@ nonisolated final class PhoneMirrorSession: @unchecked Sendable {
 
     static func text(forStop reason: String?) -> String {
         switch reason {
-        case "user": return "Stopped on the phone"
-        case "locked": return "Phone is locked"
-        case "replaced": return "Another computer is showing this phone"
-        case "no ack": return "The connection was too slow"
+        case "user": return tr("Stopped on the phone")
+        case "locked": return tr("Phone is locked")
+        case "replaced": return tr("Another computer is showing this phone")
+        case "no ack": return tr("The connection was too slow")
         default: return tr("Stopped")
         }
     }

@@ -1,0 +1,5 @@
+"NSBluetoothAlwaysUsageDescription" = "Damit deine Computer AirBridge kurz wecken können, wenn etwas auf dieses iPhone wartet.";
+"NSCameraUsageDescription" = "Nur um den Kopplungscode auf dem Bildschirm deines Computers zu lesen. Nichts wird aufgenommen oder gespeichert.";
+"NSFaceIDUsageDescription" = "Um dein Android-Handy von hier zu entsperren, nachdem geprüft wurde, dass du es bist.";
+"NSLocalNetworkUsageDescription" = "AirBridge findet deine Computer und Handys in diesem Netzwerk und spricht direkt mit ihnen.";
+"NSPhotoLibraryAddUsageDescription" = "AirBridge sichert empfangene Fotos und Videos in deiner Mediathek, wenn du es möchtest.";

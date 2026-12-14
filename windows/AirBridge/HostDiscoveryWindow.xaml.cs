@@ -97,7 +97,7 @@ namespace AirBridge
                 paired.TryGetValue(host.Id, out var pp);
                 bool connected = pp?.Connected == true;
                 string status = connected ? Words.T("Connected") : pp != null ? Words.T("Paired · select to reconnect") : Words.T("Select to pair");
-                string addr = host.Addresses.FirstOrDefault()?.ToString() ?? "resolving…";
+                string addr = host.Addresses.FirstOrDefault()?.ToString() ?? Words.T("resolving…");
 
                 var btn = new Button
                 {

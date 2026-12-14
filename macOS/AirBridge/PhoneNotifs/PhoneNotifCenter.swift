@@ -69,9 +69,9 @@ enum PhoneNotifSettings {
 
     /// Notification categories for the app delegate's `setNotificationCategories`.
     nonisolated static var categories: [UNNotificationCategory] {
-        let reply = UNTextInputNotificationAction(identifier: actionReply, title: "Reply", options: [],
+        let reply = UNTextInputNotificationAction(identifier: actionReply, title: tr("Reply"), options: [],
                                                   textInputButtonTitle: tr("Send"), textInputPlaceholder: tr("Message"))
-        let open = UNNotificationAction(identifier: actionOpenOnPhone, title: "Open on Phone", options: [])
+        let open = UNNotificationAction(identifier: actionOpenOnPhone, title: tr("Open on Phone"), options: [])
         return [
             UNNotificationCategory(identifier: categoryReply, actions: [reply, open], intentIdentifiers: [],
                                    options: [.customDismissAction]),
@@ -164,9 +164,9 @@ enum PhoneNotifSettings {
             let reason = m["reason"] as? String
             let text: String
             switch reason {
-            case "no_permission": text = "Allow the Phone permission for AirBridge on \(phoneName(phone)) to answer or end calls from here"
-            case "off": text = "Calls are turned off in AirBridge on \(phoneName(phone))"
-            case "no_call": text = "That call has already ended"
+            case "no_permission": text = tr("Allow the Phone permission for AirBridge on {0} to answer or end calls from here", phoneName(phone))
+            case "off": text = tr("Calls are turned off in AirBridge on {0}", phoneName(phone))
+            case "no_call": text = tr("That call has already ended")
             default: text = tr("{0} couldn't do that. Use the phone instead.", phoneName(phone))
             }
             AppModel.shared.notice(text)
@@ -195,13 +195,13 @@ enum PhoneNotifSettings {
     private func failureText(op: String, reason: String?, phone: String) -> String? {
         let p = phoneName(phone)
         switch reason {
-        case "gone": return op == "dismiss" ? nil : "That notification is no longer on \(p)"
-        case "no_reply": return "That notification can't be answered from here"
-        case "off": return "Notifications are turned off in AirBridge on \(p)"
+        case "gone": return op == "dismiss" ? nil : tr("That notification is no longer on {0}", p)
+        case "no_reply": return tr("That notification can't be answered from here")
+        case "off": return tr("Notifications are turned off in AirBridge on {0}", p)
         default:
             switch op {
-            case "reply": return "Couldn't send the reply. Open it on \(p) instead."
-            case "open": return "\(p) didn't open it. Unlock the phone and try again."
+            case "reply": return tr("Couldn't send the reply. Open it on {0} instead.", p)
+            case "open": return tr("{0} didn't open it. Unlock the phone and try again.", p)
             default: return tr("{0} couldn't do that", p)
             }
         }
