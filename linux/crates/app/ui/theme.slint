@@ -200,7 +200,7 @@ export component Segmented inherits Rectangle {
             accessible-item-selected: i == root.selected;
             accessible-action-default => { root.picked(i); }
             seg := TouchArea { clicked => { root.picked(i); } }
-            Text { width: parent.width - 8px; text: t; color: i == root.selected ? Ink.text : Ink.secondary; font-size: 12.5px; font-weight: i == root.selected ? 600 : 400; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+            Text { width: parent.width - 2px; text: t; color: i == root.selected ? Ink.text : Ink.secondary; font-size: 12.5px; font-weight: i == root.selected ? 600 : 400; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
         }
     }
 }

@@ -675,7 +675,7 @@ fn draw_screen_time(w: &MainWindow, s: &AppState) {
     w.set_st_can_back(back < 29 && crate::screentime::day(back + 1).0 >= oldest);
     w.set_st_can_forward(back > 0);
     let day = dev.days.get(&key);
-    w.set_st_total(day.map_or("No use".into(), |d| features::screentime::amount(d.secs)).into());
+    w.set_st_total(day.map_or(tr!("No use"), |d| crate::words::find(&features::screentime::amount(d.secs))).into());
     let extra = day
         .map(|d| [d.unlocks.map(|u| format!("{u} pickup{}", if u == 1 { "" } else { "s" })), d.notifs.map(|n| format!("{n} notification{}", if n == 1 { "" } else { "s" }))].into_iter().flatten().collect::<Vec<_>>().join(" · "))
         .unwrap_or_default();
@@ -686,7 +686,7 @@ fn draw_screen_time(w: &MainWindow, s: &AppState) {
     let mut apps = day.map(|d| d.apps.clone()).unwrap_or_default();
     apps.sort_by_key(|a| std::cmp::Reverse(a.secs));
     let most = apps.first().map_or(1, |a| a.secs.max(1)) as f32;
-    let rows: Vec<StApp> = apps.iter().take(6).map(|a| StApp { name: a.name.as_str().into(), time: features::screentime::amount(a.secs).into(), frac: a.secs as f32 / most }).collect();
+    let rows: Vec<StApp> = apps.iter().take(6).map(|a| StApp { name: a.name.as_str().into(), time: crate::words::find(&features::screentime::amount(a.secs)).into(), frac: a.secs as f32 / most }).collect();
     w.set_st_apps(ModelRc::from(Rc::new(VecModel::from(rows))));
 }
 
@@ -728,7 +728,7 @@ fn notif_row(n: &crate::notif::Item, now: u64) -> NotifRow {
         app: if n.device.is_empty() { n.app.clone() } else { format!("{} · {}", n.app, n.device) }.into(),
         title: n.title.as_str().into(),
         body: n.body.as_str().into(),
-        age: crate::notif::age(n.ts, now).into(),
+        age: match crate::notif::age(n.ts, now) { a if a == "now" => tr!("now"), a => a }.into(),
         has_icon: icon.is_some(),
         icon: icon.unwrap_or_default(),
         reply: n.reply,

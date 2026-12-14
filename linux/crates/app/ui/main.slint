@@ -278,6 +278,56 @@ component DeviceLine inherits Rectangle {
     }
 }
 
+/// How much of the edge leads to a device.
+component EdgeShare inherits HorizontalLayout {
+    in property <PlacementRow> p;
+    callback step(int);
+    width: 98px;
+    spacing: 2px;
+    visible: p.edge != 0;
+    VerticalLayout { alignment: center; IconBtn { icon: @image-url("../assets/minus.svg"); glyph: 12px; width: 26px; height: 26px; label: W.t1("{0}: less of the edge", p.name); enabled: p.end - p.start > 0.15; clicked => { root.step(-1); } } }
+    Text { text: round((p.end - p.start) * 100) + "%"; color: Ink.secondary; font-size: 12.5px; horizontal-alignment: center; vertical-alignment: center; width: 42px; }
+    VerticalLayout { alignment: center; IconBtn { icon: @image-url("../assets/plus.svg"); glyph: 12px; width: 26px; height: 26px; label: W.t1("{0}: more of the edge", p.name); enabled: p.end - p.start < 0.95; clicked => { root.step(1); } } }
+}
+
+/// The side a device sits on. Its name goes above in languages whose words for the sides don't fit beside it.
+component SideRow inherits Rectangle {
+    in property <PlacementRow> p;
+    callback place(int);
+    callback step(int);
+    property <bool> above: max(w0.preferred-width, w1.preferred-width, w2.preferred-width, w3.preferred-width, w4.preferred-width) + 2px > (root.width - 264px) / 5;
+    property <[string]> sides: [W.t("Off"), W.t("Left"), W.t("Right"), W.t("Top"), W.t("Bottom")];
+    height: above ? 64px : 32px;
+    w0 := Text { visible: false; text: W.t("Off"); font-size: 12.5px; font-weight: 600; }
+    w1 := Text { visible: false; text: W.t("Left"); font-size: 12.5px; font-weight: 600; }
+    w2 := Text { visible: false; text: W.t("Right"); font-size: 12.5px; font-weight: 600; }
+    w3 := Text { visible: false; text: W.t("Top"); font-size: 12.5px; font-weight: 600; }
+    w4 := Text { visible: false; text: W.t("Bottom"); font-size: 12.5px; font-weight: 600; }
+    if !root.above: HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            width: 128px;
+            Text { text: p.name; color: Ink.text; font-size: 13.5px; overflow: elide; }
+            if !p.online: Text { text: W.t("Offline"); color: Ink.tertiary; font-size: 12px; }
+        }
+        Segmented { horizontal-stretch: 1; label: W.t1("Edge for {0}", p.name); titles: root.sides; selected: p.edge; picked(i) => { root.place(i); } }
+        EdgeShare { p: p; step(by) => { root.step(by); } }
+    }
+    if root.above: VerticalLayout {
+        spacing: 6px;
+        HorizontalLayout {
+            height: 26px;
+            spacing: 8px;
+            Text { text: p.name; color: Ink.text; font-size: 13.5px; overflow: elide; vertical-alignment: center; }
+            if !p.online: Text { text: W.t("Offline"); color: Ink.tertiary; font-size: 12px; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; }
+            EdgeShare { p: p; step(by) => { root.step(by); } }
+        }
+        Segmented { label: W.t1("Edge for {0}", p.name); titles: root.sides; selected: p.edge; picked(i) => { root.place(i); } }
+    }
+}
+
 /// This screen with the devices around it. Drag one to an edge, or to the tray below to leave it out; pull its ends to give it
 /// more or less of the edge (§8.1, "Sharing an edge").
 component Arrangement inherits Card {
@@ -1036,30 +1086,7 @@ export component MainWindow inherits Window {
                     }
                     Arrangement { rows: root.placements; size-label: root.screen-label; place(id, e, at) => { root.place(id, e, at); } resize(id, a, b, done) => { root.resize(id, a, b, done); } }
                     if root.placements.length == 0: Text { text: W.t("No controllable devices connected yet. Connect a phone or Mac to arrange it here."); color: Ink.secondary; font-size: 13px; wrap: word-wrap; }
-                    for p in root.placements: HorizontalLayout {
-                        spacing: 12px;
-                        VerticalLayout {
-                            alignment: center;
-                            width: 128px;
-                            Text { text: p.name; color: Ink.text; font-size: 13.5px; overflow: elide; }
-                            if !p.online: Text { text: W.t("Offline"); color: Ink.tertiary; font-size: 12px; }
-                        }
-                        Segmented {
-                            horizontal-stretch: 1;
-                            label: W.t1("Edge for {0}", p.name);
-                            titles: [W.t("Off"), W.t("Left"), W.t("Right"), W.t("Top"), W.t("Bottom")];
-                            selected: p.edge;
-                            picked(i) => { root.place(p.id, i, 0.5); }
-                        }
-                        HorizontalLayout {
-                            width: 98px;
-                            spacing: 2px;
-                            visible: p.edge != 0;
-                            VerticalLayout { alignment: center; IconBtn { icon: @image-url("../assets/minus.svg"); glyph: 12px; width: 26px; height: 26px; label: W.t1("{0}: less of the edge", p.name); enabled: p.end - p.start > 0.15; clicked => { root.step(p.id, -1); } } }
-                            Text { text: round((p.end - p.start) * 100) + "%"; color: Ink.secondary; font-size: 12.5px; horizontal-alignment: center; vertical-alignment: center; width: 42px; }
-                            VerticalLayout { alignment: center; IconBtn { icon: @image-url("../assets/plus.svg"); glyph: 12px; width: 26px; height: 26px; label: W.t1("{0}: more of the edge", p.name); enabled: p.end - p.start < 0.95; clicked => { root.step(p.id, 1); } } }
-                        }
-                    }
+                    for p in root.placements: SideRow { p: p; place(i) => { root.place(p.id, i, 0.5); } step(by) => { root.step(p.id, by); } }
                     Hairline { }
                     HorizontalLayout {
                         spacing: 12px;
