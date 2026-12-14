@@ -21,7 +21,7 @@ final class ShareViewController: UIViewController {
         Task {
             let payload = await ShareLoader.load(items)
             model.payload = payload
-            model.phase = payload == nil ? .failed("There's nothing here AirBridge can send.") : .choose
+            model.phase = payload == nil ? .failed(tr("There's nothing here AirBridge can send.")) : .choose
         }
     }
 }

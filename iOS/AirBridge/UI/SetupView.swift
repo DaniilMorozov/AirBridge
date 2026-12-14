@@ -51,7 +51,7 @@ struct SetupView: View {
         page(symbol: "iphone", title: tr("Name this iPhone"),
              text: tr("Your other devices show this name.")) {
             VStack(spacing: 14) {
-                TextField("e.g. Asha's iPhone", text: $name)
+                TextField(tr("e.g. Asha's iPhone"), text: $name)
                     .font(.system(size: 17))
                     .padding(14)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -92,7 +92,7 @@ struct SetupView: View {
 
     private var clipboard: some View {
         page(symbol: "doc.on.clipboard", title: tr("Clipboard without questions"),
-             text: "AirBridge sends what you copied when you open it. iOS asks \"Allow Paste?\" every time unless you allow it once:\n\n1. Tap Try it below and choose Allow Paste.\n2. Tap Open Settings, then Paste from Other Apps › Allow.") {
+             text: tr("AirBridge sends what you copied when you open it. iOS asks \"Allow Paste?\" every time unless you allow it once:\n\n1. Tap Try it below and choose Allow Paste.\n2. Tap Open Settings, then Paste from Other Apps › Allow.")) {
             VStack(spacing: 10) {
                 Button(tr("Try it")) { _ = UIPasteboard.general.string }.buttonStyle(PillButtonStyle(filled: false))
                 Button(tr("Open Settings")) {
@@ -120,7 +120,7 @@ struct SetupView: View {
 
     private var reach: some View {
         page(symbol: "dot.radiowaves.left.and.right", title: tr("Stay reachable"),
-             text: "iOS pauses AirBridge when you leave it. With Bluetooth, your computers can wake it for a few seconds when something is waiting: what you copied, a new notification, a file.\n\nOnly a tiny signal goes over Bluetooth. Everything else stays on your Wi-Fi.") {
+             text: tr("iOS pauses AirBridge when you leave it. With Bluetooth, your computers can wake it for a few seconds when something is waiting: what you copied, a new notification, a file.\n\nOnly a tiny signal goes over Bluetooth. Everything else stays on your Wi-Fi.")) {
             VStack(spacing: 10) {
                 Button(tr("Turn on")) {
                     UserDefaults.standard.set(true, forKey: WakeLink.key)

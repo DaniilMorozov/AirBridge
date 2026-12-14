@@ -96,7 +96,7 @@ nonisolated final class ScreenSource: @unchecked Sendable {
             if lag > 150 { rate(0.75) }
         case "mirror_stop":
             streaming = false
-            fail("The computer closed the window.")
+            fail(tr("The computer closed the window."))
         default: break
         }
     }
@@ -116,7 +116,7 @@ nonisolated final class ScreenSource: @unchecked Sendable {
             guard let self else { return }
             let now = CACurrentMediaTimeCompat()
             guard self.streaming else {
-                if Date().timeIntervalSince(self.started) > 15 { self.fail("The computer didn't answer. Check that AirBridge is open and up to date there.") }
+                if Date().timeIntervalSince(self.started) > 15 { self.fail(tr("The computer didn't answer. Check that AirBridge is open and up to date there.")) }
                 return
             }
             self.started = Date()

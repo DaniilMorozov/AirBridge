@@ -31,7 +31,7 @@ struct BackTapGuide: View {
             settingsStep
             tryStep
             if !compact {
-                Text("Send Clipboard is also listed under AirBridge when you set up the Action Button or add a control to Control Center.")
+                Text(tr("Send Clipboard is also listed under AirBridge when you set up the Action Button or add a control to Control Center."))
                     .font(.system(size: 13)).foregroundStyle(Ink.tertiary)
             }
         }
@@ -52,9 +52,9 @@ struct BackTapGuide: View {
 
     @ViewBuilder private var statusLine: some View {
         if let run = model.sendRun, run.viaShortcut, run.ok {
-            badge("checkmark.circle.fill", "Working · last sent \(run.at.formatted(.relative(presentation: .named)))")
+            badge("checkmark.circle.fill", tr("Working · last sent {0}", run.at.formatted(.relative(presentation: .named))))
         } else if shortcutRan {
-            badge("exclamationmark.circle", "Set up, but the last send didn't go through")
+            badge("exclamationmark.circle", tr("Set up, but the last send didn't go through"))
         } else {
             badge("circle.dashed", tr("Not set up yet"))
         }
@@ -75,8 +75,8 @@ struct BackTapGuide: View {
     private var addStep: some View {
         StepCard(number: 1, done: shortcutRan, title: tr("Add the Send Clipboard shortcut"),
                  detail: shortcutRan ? tr("Added. It has already run on this iPhone.")
-                    : addTapped ? "In the sheet, choose Shortcuts, then tap Add Shortcut. Already did? Go on to step 2."
-                    : "Tap below, choose Shortcuts in the sheet, then tap Add Shortcut.") {
+                    : addTapped ? tr("In the sheet, choose Shortcuts, then tap Add Shortcut. Already did? Go on to step 2.")
+                    : tr("Tap below, choose Shortcuts in the sheet, then tap Add Shortcut.")) {
             if !shortcutRan, let shortcut {
                 ShareLink(item: shortcut, preview: SharePreview(tr("Send Clipboard"), image: Image(systemName: "doc.on.clipboard"))) {
                     Label(addTapped ? tr("Add it again") : tr("Add Send Clipboard"), systemImage: "plus")
@@ -93,10 +93,10 @@ struct BackTapGuide: View {
     private var settingsStep: some View {
         StepCard(number: 2, done: testRun?.ok == true || (shortcutRan && model.sendRun?.ok == true),
                  title: tr("Turn on double-tap in Settings"),
-                 detail: "iOS doesn't let apps open this page or switch it on, so it's these taps in the Settings app:") {
+                 detail: tr("iOS doesn't let apps open this page or switch it on, so it's these taps in the Settings app:")) {
             FlowPath(items: [
                 ("gearshape.fill", tr("Settings")), ("accessibility", tr("Accessibility")), ("hand.point.up.left.fill", tr("Touch")),
-                ("hand.tap.fill", "Back Tap"), ("2.circle.fill", "Double Tap"), ("doc.on.clipboard.fill", tr("Send Clipboard")),
+                ("hand.tap.fill", tr("Back Tap")), ("2.circle.fill", tr("Double Tap")), ("doc.on.clipboard.fill", tr("Send Clipboard")),
             ])
         }
     }
@@ -105,7 +105,7 @@ struct BackTapGuide: View {
         StepCard(number: 3, done: testRun?.ok == true, title: tr("Try it"), detail: tryDetail) {
             if testStarted == nil || testRun != nil {
                 Button {
-                    UIPasteboard.general.string = "Sent from my iPhone with a double-tap ✌️"
+                    UIPasteboard.general.string = tr("Sent from my iPhone with a double-tap ✌️")
                     testStarted = Date()
                 } label: {
                     Label(testRun == nil ? tr("Copy a test line") : tr("Test again"), systemImage: "doc.on.doc")
@@ -122,13 +122,13 @@ struct BackTapGuide: View {
     }
 
     private var tryDetail: String {
-        guard testStarted != nil else { return "Copies a test line. Then tap the back of your iPhone twice, firmly, near the camera." }
+        guard testStarted != nil else { return tr("Copies a test line. Then tap the back of your iPhone twice, firmly, near the camera.") }
         guard let run = testRun else {
-            return "Now tap the back of your iPhone twice, near the camera. If nothing happens, check step 2, and that Send Clipboard is picked under Double Tap."
+            return tr("Now tap the back of your iPhone twice, near the camera. If nothing happens, check step 2, and that Send Clipboard is picked under Double Tap.")
         }
         if run.ok { return tr("{0}. It works: copy anything, double-tap, done.", run.result) }
-        if !run.viaShortcut { return "\(run.result). The action ran on its own, without the shortcut: pick Send Clipboard (the shortcut) under Double Tap." }
-        return "\(run.result). Double-tap is set up; the device has to be on and on the same Wi-Fi."
+        if !run.viaShortcut { return tr("{0}. The action ran on its own, without the shortcut: pick Send Clipboard (the shortcut) under Double Tap.", run.result) }
+        return tr("{0}. Double-tap is set up; the device has to be on and on the same Wi-Fi.", run.result)
     }
 }
 

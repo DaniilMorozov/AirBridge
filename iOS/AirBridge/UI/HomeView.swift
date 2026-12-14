@@ -65,7 +65,7 @@ struct HomeView: View {
             let staged = Outbox.stage(urls)
             route(StagedSend(files: staged.files, cleanup: staged.cleanup))
         }
-        .confirmationDialog("Send to", isPresented: Binding(get: { chooseTarget != nil }, set: { if !$0 { chooseTarget?.cleanup(); chooseTarget = nil } }),
+        .confirmationDialog(tr("Send to"), isPresented: Binding(get: { chooseTarget != nil }, set: { if !$0 { chooseTarget?.cleanup(); chooseTarget = nil } }),
                             titleVisibility: .visible) {
             ForEach(fileTargets) { p in
                 Button(p.name) { if let s = chooseTarget { send(s, to: [p.id]) }; chooseTarget = nil }

@@ -26,7 +26,7 @@ struct FilesView: View {
                         Eyebrow(text: tr("Received"))
                         if model.received.isEmpty {
                             Card {
-                                Text("Files sent to this iPhone land here and in the Files app under On My iPhone › AirBridge.")
+                                Text(tr("Files sent to this iPhone land here and in the Files app under On My iPhone › AirBridge."))
                                     .font(.system(size: 14)).foregroundStyle(Ink.secondary)
                             }
                         }

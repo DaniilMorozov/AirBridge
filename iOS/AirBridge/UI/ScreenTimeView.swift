@@ -22,7 +22,7 @@ struct ScreenTimeView: View {
                     hoursCard
                     appsCard
                 }
-                Text("iOS keeps this iPhone's own Screen Time private, so it isn't included.")
+                Text(tr("iOS keeps this iPhone's own Screen Time private, so it isn't included."))
                     .font(.system(size: 12)).foregroundStyle(Ink.tertiary)
             }
             .padding(.horizontal, 18).padding(.vertical, 12)
