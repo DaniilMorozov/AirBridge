@@ -73,7 +73,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::var_os("DISPLAY").is_some() {
         std::env::remove_var("WAYLAND_DISPLAY");
     }
+    crate::words::choose(&crate::settings::load(&net::store::default_dir()).language);
     let w = DesktopWidgetsWindow::new()?;
+    crate::words!(w);
     let _ = slint::set_xdg_app_id("airbridge");
     let saved: Option<(i32, i32)> = std::fs::read_to_string(pos_path()).ok().and_then(|t| serde_json::from_str(&t).ok());
     w.on_drag_start({
@@ -166,9 +168,10 @@ fn fill(w: &DesktopWidgetsWindow, v: &serde_json::Value) {
         .collect();
     w.set_batteries(ModelRc::from(std::rc::Rc::new(VecModel::from(bats))));
     let st = &v["screen_time"];
-    w.set_st_total(s(st, "total").into());
-    w.set_st_devices(s(st, "devices").into());
-    let apps: Vec<WApp> = st["apps"].as_array().into_iter().flatten().map(|a| WApp { name: s(a, "name").into(), time: s(a, "time").into(), frac: a["frac"].as_f64().unwrap_or(0.0) as f32 }).collect();
+    w.set_st_total(match s(st, "total") { t if t == "under a minute" => "< 1 min".into(), t => t }.into()); // the big number has no room for words
+    let on = s(st, "devices"); // "On 1 device", "Across 3 devices"
+    w.set_st_devices(on.strip_prefix("Across ").and_then(|x| x.strip_suffix(" devices")).map_or_else(|| crate::words::find(&on), |n| crate::tr!("Across {0} devices", n)).into());
+    let apps: Vec<WApp> = st["apps"].as_array().into_iter().flatten().map(|a| WApp { name: s(a, "name").into(), time: crate::words::find(&s(a, "time")).into(), frac: a["frac"].as_f64().unwrap_or(0.0) as f32 }).collect();
     w.set_st_apps(ModelRc::from(std::rc::Rc::new(VecModel::from(apps))));
     let hours: Vec<f32> = st["hours"].as_array().into_iter().flatten().map(|h| h.as_f64().unwrap_or(0.0) as f32).collect();
     w.set_st_hours(ModelRc::from(std::rc::Rc::new(VecModel::from(hours))));
