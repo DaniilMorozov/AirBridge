@@ -2,7 +2,8 @@ package com.shazan.airbridge.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,6 +32,7 @@ import com.shazan.airbridge.phone.unlock.UnlockVault
  * Dialog that enrols the user's own lock (§16) into [UnlockVault]: the user picks their lock type and draws/types
  * it twice. Nothing is shown back or logged; it goes straight into the Keystore-sealed vault.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun UnlockEnrollDialog(slot: UnlockVault.Slot, onDismiss: () -> Unit, onSaved: () -> Unit) {
     val ctx = LocalContext.current
@@ -56,7 +58,8 @@ internal fun UnlockEnrollDialog(slot: UnlockVault.Slot, onDismiss: () -> Unit, o
         title = { Text(stringResource(if (slot == UnlockVault.Slot.SCREEN) R.string.unlock_enroll_title_screen else R.string.unlock_enroll_title_apps)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                // Wraps: in Tamil the three words don't fit beside each other.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     UnlockVault.Kind.entries.forEach { k ->
                         FilterChip(selected = kind == k, onClick = { kind = k; reset() }, label = {
                             Text(stringResource(when (k) {

@@ -1,6 +1,6 @@
 //! New versions without leaving the app: looks shortly after the start and once a day, says so in a small card, and on
-//! "Update" downloads, checks and puts the new AppImage in place of this one, then starts it. One request to the download
-//! page, nothing about this computer in it, and a switch in Settings (docs/releasing.md).
+//! "Update" downloads, checks and puts the new AppImage in place of this one, then starts it. One request to
+//! GitHub, nothing about this computer in it, and a switch in Settings (docs/releasing.md).
 
 use crate::ui::MainWindow;
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -15,7 +15,7 @@ use std::sync::{
 };
 use std::time::Duration;
 
-const HOME: &str = "https://github.com/ShazanZaidii/AirBridge/releases/latest/download/";
+const HOME: &str = "https://raw.githubusercontent.com/ShazanZaidii/AirBridge/updates/";
 /// Only a list signed with the release key counts, whoever it comes from.
 const KEY: &str = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEYK2STp5x4Cz2gYMSchgo8QgI2+rH8YKZudqRelvSr69EKBUILj2iLWeXTF7X0Xph5zgwRmHLQuwqQezrZgzAQA==";
 
@@ -172,14 +172,14 @@ impl Updater {
     }
 
     fn put_in_place(&self, r: &Release, here: &std::path::Path, part: &std::path::Path) -> Result<(), String> {
-        const NET: &str = "No connection to the download. Try again in a moment.";
-        const WRONG: &str = "The download was not complete or not genuine, so it was thrown away.";
+        let net = || tr!("No connection to the download. Try again in a moment.");
+        let wrong = || tr!("The download was not complete or not genuine, so it was thrown away.");
         self.show(Show::Loading(r.version.clone(), 0.0));
         let place = |e: std::io::Error| match e.raw_os_error() {
             Some(28) => tr!("There isn't enough room on this computer.").to_string(),
             _ => tr!("AirBridge can't write to {0}.", here.parent().unwrap_or(here).display()),
         };
-        let mut from = agent().get(&r.url).call().map_err(|_| NET.to_string())?.into_reader();
+        let mut from = agent().get(&r.url).call().map_err(|_| net())?.into_reader();
         let mut to = std::fs::File::create(part).map_err(place)?;
         let (mut sum, mut done, mut shown) = (Sha256::new(), 0u64, u64::MAX);
         let mut b = vec![0u8; 1 << 17];
@@ -187,13 +187,13 @@ impl Updater {
             if self.stop.load(Ordering::SeqCst) {
                 return Err(String::new());
             }
-            let n = from.read(&mut b).map_err(|_| NET.to_string())?;
+            let n = from.read(&mut b).map_err(|_| net())?;
             if n == 0 {
                 break;
             }
             done += n as u64;
             if done > r.size {
-                return Err(WRONG.into());
+                return Err(wrong());
             }
             sum.update(&b[..n]);
             to.write_all(&b[..n]).map_err(place)?;
@@ -204,7 +204,7 @@ impl Updater {
             }
         }
         if done != r.size || sum.finalize().iter().map(|b| format!("{b:02x}")).collect::<String>() != r.sha256 {
-            return Err(WRONG.into());
+            return Err(wrong());
         }
         to.sync_all().map_err(place)?;
         drop(to);

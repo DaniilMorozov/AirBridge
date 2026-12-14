@@ -36,7 +36,7 @@ namespace AirBridge.Phone
         /// <summary>Pure rule (tests): can the PC offer to carry this phone's call right now, and if not, why.</summary>
         public static string? Blocker(bool supported, PhoneBt? s, string phoneName)
         {
-            if (!supported) return "Calls through this PC need the installed AirBridge (Windows 10 2004 or later).";
+            if (!supported) return Words.T("Calls through this PC need the installed AirBridge (Windows 10 2004 or later).");
             if (s == null) return null; // the phone hasn't said; try
             if (s.On == false) return Words.T("Bluetooth is off on {0}.", phoneName);
             if (!string.IsNullOrEmpty(s.Headset)) return Words.T("{0} is using {1}.", phoneName, s.Headset);
@@ -68,26 +68,26 @@ namespace AirBridge.Phone
             {
                 var devices = await DeviceInformation.FindAllAsync(PhoneLineTransportDevice.GetDeviceSelector(PhoneLineTransport.Bluetooth));
                 var match = Pick(devices.Select(d => (d.Id, d.Name)).ToList(), s?.Name ?? name);
-                if (match == null) return $"Pair {name} with this PC over Bluetooth first (Settings › Bluetooth & devices).";
+                if (match == null) return Words.T("Pair {0} with this PC over Bluetooth first (Settings › Bluetooth & devices).", name);
                 var t = PhoneLineTransportDevice.FromId(match);
                 var access = await t.RequestAccessAsync();
                 if (access != Windows.Devices.Enumeration.DeviceAccessStatus.Allowed)
-                    return "Windows didn't allow calls here. Settings › Privacy & security › Phone calls: allow apps to make phone calls.";
+                    return Words.T("Windows didn't allow calls here. Settings › Privacy & security › Phone calls: allow apps to make phone calls.");
                 if (!t.IsRegistered()) t.RegisterApp();
                 bool ok = await t.ConnectAsync();
-                if (!ok && !t.IsRegistered()) return $"{name} didn't take this PC as its hands-free device. Try again.";
+                if (!ok && !t.IsRegistered()) return Words.T("{0} didn't take this PC as its hands-free device. Try again.", name);
                 _linked = t;
                 Log.Info($"call audio: hands-free link to {match} (connected={ok})");
                 return null;
             }
             catch (UnauthorizedAccessException)
             {
-                return "Windows didn't allow calls here. Settings › Privacy & security › Phone calls: allow apps to make phone calls.";
+                return Words.T("Windows didn't allow calls here. Settings › Privacy & security › Phone calls: allow apps to make phone calls.");
             }
             catch (Exception ex)
             {
                 Log.Warn($"call audio: {ex.Message}");
-                return "Couldn't bring the call to this PC.";
+                return Words.T("Couldn't bring the call to this PC.");
             }
         }
 

@@ -149,7 +149,7 @@ struct TransferCardView: View {
     }
 
     private func progressText(_ s: TransferStatus) -> String {
-        var parts = ["\(TransferText.bytes(s.done)) of \(TransferText.bytes(s.total))"]
+        var parts = [tr("{0} of {1}", TransferText.bytes(s.done), TransferText.bytes(s.total))]
         if s.bytesPerSec > 0 { parts.append(TransferText.speed(s.bytesPerSec)) }
         if let left = TransferText.timeLeft(total: s.total, done: s.done, bytesPerSec: s.bytesPerSec) { parts.append(left) }
         return parts.joined(separator: " · ")
@@ -387,7 +387,7 @@ struct TransferListRow: View {
             switch s.phase {
             case .waiting: return card.direction == .outgoing ? tr("Waiting for {0}…", s.peerName) : tr("Getting ready…")
             case .active:
-                var parts = ["\(TransferText.bytes(s.done)) of \(TransferText.bytes(s.total))"]
+                var parts = [tr("{0} of {1}", TransferText.bytes(s.done), TransferText.bytes(s.total))]
                 if s.bytesPerSec > 0 { parts.append(TransferText.speed(s.bytesPerSec)) }
                 if let left = TransferText.timeLeft(total: s.total, done: s.done, bytesPerSec: s.bytesPerSec) { parts.append(left) }
                 return parts.joined(separator: " · ")

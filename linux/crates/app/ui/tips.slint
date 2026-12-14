@@ -66,7 +66,7 @@ export component TipsWindow inherits Window {
                     accessible-action-default => { root.topic = i; root.changed-topic(); }
                     pick := TouchArea { clicked => { root.topic = i; page.top(); root.changed-topic(); } }
                     Image { x: 10px; source: root.icons[i]; width: 16px; height: 16px; colorize: i == root.topic ? Ink.text : Ink.secondary; }
-                    name := Text { x: 37px; width: parent.width - 47px; text: t; color: Ink.text; font-size: 13px; font-weight: i == root.topic ? 600 : 400; wrap: word-wrap; }
+                    name := Text { height: self.preferred-height + W.deep; x: 37px; width: parent.width - 47px; text: t; color: Ink.text; font-size: 13px; font-weight: i == root.topic ? 600 : 400; wrap: word-wrap; }
                 }
             }
         }
@@ -74,9 +74,9 @@ export component TipsWindow inherits Window {
             side: 30px;
             foot: 28px;
             Rectangle { height: 26px; }
-            Text { text: root.topics[root.topic]; color: Ink.text; font-size: 22px; font-weight: 600; wrap: word-wrap; }
+            Text { height: self.preferred-height + W.deep; text: root.topics[root.topic]; color: Ink.text; font-size: 22px; font-weight: 600; wrap: word-wrap; }
             Rectangle { height: 7px; }
-            Text { text: root.intro; color: Ink.secondary; font-size: 13.5px; wrap: word-wrap; }
+            Text { height: self.preferred-height + W.deep; text: root.intro; color: Ink.secondary; font-size: 13.5px; wrap: word-wrap; }
             Rectangle { height: 16px; }
             if root.two-keyboards: VerticalLayout {
                 padding-bottom: 12px;
@@ -94,8 +94,8 @@ export component TipsWindow inherits Window {
                     VerticalLayout {
                         alignment: center;
                         spacing: 2px;
-                        Text { text: r.what; color: Ink.text; font-size: 13.5px; font-weight: 600; wrap: word-wrap; }
-                        if r.more != "": Text { text: r.more; color: Ink.secondary; font-size: 12.5px; wrap: word-wrap; }
+                        Text { height: self.preferred-height + W.deep; text: r.what; color: Ink.text; font-size: 13.5px; font-weight: 600; wrap: word-wrap; }
+                        if r.more != "": Text { height: self.preferred-height + W.deep; text: r.more; color: Ink.secondary; font-size: 12.5px; wrap: word-wrap; }
                     }
                     if r.keys.length > 0: VerticalLayout {
                         alignment: center;

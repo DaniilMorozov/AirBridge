@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace AirBridge.Update
 {
-    /// <summary>The list of the newest version, updates.json beside the downloads of the latest release (docs/releasing.md).</summary>
+    /// <summary>The list of the newest version, updates.json on the branch "updates" (docs/releasing.md).</summary>
     public sealed record Release(string Version, string Notes, string Url, long Size, string Sha256);
 
     public static class UpdateList

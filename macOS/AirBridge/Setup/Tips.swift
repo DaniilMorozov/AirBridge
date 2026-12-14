@@ -70,8 +70,8 @@ private struct Topic: Identifiable {
               intro: tr("Push the pointer firmly through the side of the screen where the other device sits. It carries on there, and from there on to the next one."), tips: [
             Tip(tr("Come back"), nil, tr("Push back through the side you came in by.")),
             Tip(tr("Come back from anywhere"), "esc esc esc", tr("Quickly, one after the other.")),
-            Tip(tr("Any keyboard works"), nil, "Went through the PC to the phone? Both keyboards type on the phone. Move the PC's own mouse and its keyboard is back there."),
-            Tip(tr("Choose the sides"), nil, "Displays in AirBridge's menu. Two devices can share a side; pull the end of a tile to divide it."),
+            Tip(tr("Any keyboard works"), nil, tr("Went through the PC to the phone? Both keyboards type on the phone. Move the PC's own mouse and its keyboard is back there.")),
+            Tip(tr("Choose the sides"), nil, tr("Displays in AirBridge's menu. Two devices can share a side; pull the end of a tile to divide it.")),
             Tip(tr("Hold on to things"), nil, tr("With the mouse button held the pointer stays, so a selection can go right up to the edge.")),
         ]),
         Topic(icon: "iphone", title: tr("Your phone from this keyboard"),

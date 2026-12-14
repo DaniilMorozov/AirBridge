@@ -91,9 +91,9 @@ namespace AirBridge.AirWeb
             foreach (var r in received)
             {
                 string sub = r.Saved
-                    ? string.Join(" · ", new[] { UiKit.Size(r.Size), r.By is { } b ? "from " + b : null, UiKit.Ago(r.At), r.Shared ? "shared" : Words.T("not shared") }.Where(x => !string.IsNullOrEmpty(x)))
-                    : r.Failed ? "Didn't finish · " + UiKit.Ago(r.At)
-                    : $"Receiving {(r.Size > 0 ? (int)(r.Done * 100 / r.Size) : 0)}%";
+                    ? string.Join(" · ", new[] { UiKit.Size(r.Size), r.By is { } b ? Words.T("from {0}", b) : null, UiKit.Ago(r.At), r.Shared ? Words.T("shared") : Words.T("not shared") }.Where(x => !string.IsNullOrEmpty(x)))
+                    : r.Failed ? (Words.T("Didn't finish ·") + " ") + UiKit.Ago(r.At)
+                    : Words.T("Receiving") + $" · {(r.Size > 0 ? (int)(r.Done * 100 / r.Size) : 0)}%";
                 var rid = r.Id;
                 string? path = r.Saved ? r.Path : null;
                 var row = Row(r.Name, sub, !r.Saved && !r.Failed && r.Size > 0 ? (double)r.Done / r.Size : null,

@@ -95,6 +95,6 @@ nonisolated struct TimeDevice: Codable, Hashable, Identifiable { var id: String;
 
     nonisolated static func text(_ s: Int) -> String {
         let h = s / 3600, m = (s % 3600) / 60
-        return h == 0 ? "\(m)m" : (m == 0 ? "\(h)h" : "\(h)h \(m)m")
+        return h == 0 ? tr("{0}m", m) : (m == 0 ? tr("{0}h", h) : tr("{0}h {1}m", h, m))
     }
 }

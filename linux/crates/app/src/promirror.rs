@@ -8,6 +8,7 @@
 //! adb never fights another: its own server port, its own key (HOME), no USB, no mDNS auto-connect.
 
 use crate::service::Notice;
+use crate::words::said;
 use features::scrcpy::{self as sc, Control, Fail, Input, Service, Unit};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -501,7 +502,7 @@ pub async fn run_setup(sessions: net::host::Sessions, notify: Arc<dyn Fn(Notice)
                     Setup::Download => {
                         if let Some(v) = view.as_mut() {
                             v.busy = true;
-                            v.text = "Downloading Android platform-tools from Google…".into();
+                            v.text = tr!("Downloading Android platform-tools from Google…");
                         }
                         show(&view);
                         let dir = data_dir();
@@ -513,14 +514,14 @@ pub async fn run_setup(sessions: net::host::Sessions, notify: Arc<dyn Fn(Notice)
                         if let Some(v) = view.as_mut() {
                             v.busy = false;
                             if !ok {
-                                v.error = "The download didn't work. Install adb from your distribution instead (the adb or android-tools package).".into();
+                                v.error = tr!("The download didn't work. Install adb from your distribution instead (the adb or android-tools package).");
                             }
                         }
                     }
                     Setup::Code(raw) => {
                         let (Some(v), Some(svc)) = (view.as_mut(), pairing.clone()) else { continue };
                         let Some(code) = sc::normalize_code(&raw) else {
-                            v.error = Fail::WrongCode.message(&v.name);
+                            v.error = said(&Fail::WrongCode.message(&v.name));
                             show(&view);
                             continue;
                         };
@@ -535,13 +536,13 @@ pub async fn run_setup(sessions: net::host::Sessions, notify: Arc<dyn Fn(Notice)
                             Err(e) => {
                                 v.busy = false;
                                 v.need_code = e == Fail::WrongCode;
-                                v.error = e.message(&v.name);
+                                v.error = said(&e.message(&v.name));
                                 if e != Fail::WrongCode {
                                     pairing = None;
                                 }
                             }
                             Ok(guid) => {
-                                v.text = "Paired. Connecting…".into();
+                                v.text = tr!("Paired. Connecting…");
                                 show(&view);
                                 let peer = view.as_ref().map(|v| v.peer.clone()).unwrap_or_default();
                                 let name = view.as_ref().map(|v| v.name.clone()).unwrap_or_default();
@@ -562,9 +563,9 @@ pub async fn run_setup(sessions: net::host::Sessions, notify: Arc<dyn Fn(Notice)
                                 match result {
                                     Ok(_) => {
                                         v.done = true;
-                                        v.text = format!("Pro mirroring is set up. Show Screen on {name} now uses it whenever Wireless debugging is on.");
+                                        v.text = tr!("Pro mirroring is set up. Showing {0} now uses it whenever Wireless debugging is on.", name);
                                     }
-                                    Err(e) => v.error = e.message(&name),
+                                    Err(e) => v.error = said(&e.message(&name)),
                                 }
                             }
                         }
@@ -586,9 +587,9 @@ pub async fn run_setup(sessions: net::host::Sessions, notify: Arc<dyn Fn(Notice)
                 }
                 if missing {
                     let want = if v.can_download {
-                        "Pro mirroring uses adb (Android's debugging tool). Install it from your distribution (the adb or android-tools package), or let AirBridge download Google's platform-tools.".to_string()
+                        tr!("Pro mirroring uses adb (Android's debugging tool). Install it from your distribution (the adb or android-tools package), or let AirBridge download Google's platform-tools.")
                     } else {
-                        "Pro mirroring uses adb (Android's debugging tool). Install it from your distribution: the adb or android-tools package.".to_string()
+                        tr!("Pro mirroring uses adb (Android's debugging tool). Install it from your distribution: the adb or android-tools package.")
                     };
                     if v.text != want {
                         v.text = want;
@@ -608,10 +609,10 @@ pub async fn run_setup(sessions: net::host::Sessions, notify: Arc<dyn Fn(Notice)
                     Some(s) => {
                         pairing = Some(s.clone());
                         v.need_code = true;
-                        v.text = format!("Enter the 6-digit Wi-Fi pairing code {} shows.", v.name);
+                        v.text = tr!("Enter the 6-digit Wi-Fi pairing code {0} shows.", v.name);
                     }
                     None => {
-                        v.text = format!("On {}: Settings › Developer options › Wireless debugging: turn it on, then tap \"Pair device with pairing code\". (No Developer options? Tap Build number in About phone 7 times.)", v.name);
+                        v.text = tr!("On {0}: Settings › Developer options › Wireless debugging: turn it on, then tap \"Pair device with pairing code\". (No Developer options? Tap Build number in About phone 7 times.)", v.name);
                     }
                 }
                 show(&view);

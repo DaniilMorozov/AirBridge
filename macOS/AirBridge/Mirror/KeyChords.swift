@@ -195,32 +195,32 @@ nonisolated struct KeyChords: Sendable {
 nonisolated enum KeyGuide {
     static func rows(from: String, to: String, style: KeyStyle) -> [(here: String, there: String)] {
         let pc = to == "windows" ? "Windows" : "Linux"
-        let superKey = to == "windows" ? "Windows key" : "Super key"
+        let superKey = to == "windows" ? tr("Windows key") : tr("Super key")
         switch (from, style) {
         case ("macos", .home) where to != "macos":
             return [
                 ("⌘C  ⌘V  ⌘X  ⌘Z  ⌘S  ⌘A  ⌘F", "Ctrl+C  Ctrl+V  Ctrl+X  Ctrl+Z  Ctrl+S  Ctrl+A  Ctrl+F"),
-                ("⌘Tab", "Alt+Tab: switch windows"),
-                ("⌘Space", to == "windows" ? "Start menu" : "App launcher"),
+                ("⌘Tab", tr("Alt+Tab: switch windows")),
+                ("⌘Space", to == "windows" ? tr("Start menu") : tr("App launcher")),
                 ("⌘ alone", superKey),
-                ("⌘Q", "Alt+F4: close the window"),
+                ("⌘Q", tr("Alt+F4: close the window")),
                 ("⌘←  ⌘→", "Home  End"),
                 ("⌥", "Alt"),
-                ("⌃", "Ctrl (⌃C still stops a program in a terminal)"),
+                ("⌃", tr("Ctrl (⌃C still stops a program in a terminal)")),
             ]
         case ("macos", _):
-            return [("⌘", superKey), ("⌥", "Alt"), ("⌃", "Ctrl"), ("⌘C, ⌘V…", "\(superKey)+C, +V… (use ⌃C, ⌃V to copy and paste on \(pc))")]
+            return [("⌘", superKey), ("⌥", "Alt"), ("⌃", "Ctrl"), ("⌘C, ⌘V…", tr("{0}+C, +V… (use ⌃C, ⌃V to copy and paste on {1})", superKey, pc))]
         case (_, .home) where to == "macos":
             return [
                 ("Ctrl+C  Ctrl+V  Ctrl+Z  Ctrl+S", "⌘C  ⌘V  ⌘Z  ⌘S"),
                 ("Alt+Tab", tr("⌘Tab: switch apps")),
-                ("Alt+F4", "⌘Q: quit the app"),
-                ("Windows key alone", "Spotlight"),
-                ("Windows key + a key", "⌃ + that key (⌃↑ Mission Control)"),
+                ("Alt+F4", tr("⌘Q: quit the app")),
+                (tr("Windows key alone"), "Spotlight"),
+                (tr("Windows key + a key"), tr("⌃ + that key (⌃↑ Mission Control)")),
                 ("Alt", "⌥"),
             ]
         default:
-            return [("Ctrl", to == "macos" ? "⌃" : "Ctrl"), ("Alt", to == "macos" ? "⌥" : "Alt"), ("Windows key", to == "macos" ? "⌘" : superKey)]
+            return [("Ctrl", to == "macos" ? "⌃" : "Ctrl"), ("Alt", to == "macos" ? "⌥" : "Alt"), (tr("Windows key"), to == "macos" ? "⌘" : superKey)]
         }
     }
 }

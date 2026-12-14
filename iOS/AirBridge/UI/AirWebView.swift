@@ -70,7 +70,7 @@ struct AirWebView: View {
 
     @ViewBuilder private var connect: some View {
         if session.failed {
-            problem("exclamationmark.triangle", tr("Couldn't start AirWeb"), "Try again in a moment.", tr("Try again")) { session.startServer() }
+            problem("exclamationmark.triangle", tr("Couldn't start AirWeb"), tr("Try again in a moment."), tr("Try again")) { session.startServer() }
         } else if session.address == nil {
             problem("wifi.slash", tr("Join a Wi-Fi network"), tr("Connect this iPhone to Wi-Fi, or turn on its Personal Hotspot. The others have to be on the same network."), nil) {}
         } else if let link = session.link {
@@ -178,7 +178,7 @@ struct AirWebView: View {
             Eyebrow(text: tr("Added by others"))
             if session.received.isEmpty {
                 Card(padding: 14) {
-                    Text("Files that others add appear here, and in the Files app under On My iPhone › AirBridge.").font(.system(size: 14)).foregroundStyle(Ink.secondary)
+                    Text(tr("Files that others add appear here, and in the Files app under On My iPhone › AirBridge.")).font(.system(size: 14)).foregroundStyle(Ink.secondary)
                 }
             }
             ForEach(session.received.reversed()) { r in

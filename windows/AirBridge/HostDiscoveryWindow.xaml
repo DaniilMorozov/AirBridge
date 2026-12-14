@@ -18,9 +18,9 @@
                 <StackPanel DockPanel.Dock="Top">
                     <TextBlock Style="{StaticResource AB.Text.Title}" Text="{w:T 'Connect to a Mac or PC'}"/>
                     <TextBlock Style="{StaticResource AB.Text.Caption}" Margin="0,4,0,0"
-                               Text="Pick a computer running AirBridge. Both screens then show the same 6-digit code; confirm it on both. Nothing to type."/>
-                    <Button Style="{StaticResource AB.Button.Link}" Content="Can't find it?" HorizontalAlignment="Left" Margin="-6,4,0,0"
-                            Click="Help_Click" AutomationProperties.Name="Can't find it? Open the network check"/>
+                               Text="{w:T 'Pick a computer running AirBridge. Both screens then show the same 6-digit code; confirm it on both. Nothing to type.'}"/>
+                    <Button Style="{StaticResource AB.Button.Link}" Content="{w:T 'Can\'t find it?'}" HorizontalAlignment="Left" Margin="-6,4,0,0"
+                            Click="Help_Click" AutomationProperties.Name="{w:T 'Can\'t find it? Open the network check'}"/>
             <!-- pairing panel: digits + Confirm/Cancel, then waiting / result -->
             <Border x:Name="PairPanel" Visibility="Collapsed" Background="{StaticResource AB.Fill}" CornerRadius="12" Padding="16" Margin="0,12,0,0">
                 <StackPanel>
@@ -36,7 +36,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Button x:Name="CancelButton" Content="{w:T 'Cancel'}" Style="{StaticResource AB.Button.Secondary}" Click="CancelPair_Click"/>
-                        <Button Grid.Column="2" x:Name="ConfirmButton" Content="Codes match" Style="{StaticResource AB.Button.Primary}" Click="ConfirmPair_Click"/>
+                        <Button Grid.Column="2" x:Name="ConfirmButton" Content="{w:T 'Codes match'}" Style="{StaticResource AB.Button.Primary}" Click="ConfirmPair_Click"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -49,9 +49,9 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="AddressBox" Style="{StaticResource AB.TextBox}" KeyDown="AddressBox_KeyDown"
-                         AutomationProperties.Name="Host address or pairing link"
-                         ToolTip="Host address (192.168.1.20 or 192.168.1.20:47632) or an airbridge://pair link"/>
-                <TextBlock x:Name="AddressHint" Text="IP address or pairing link" Style="{StaticResource AB.Text.Caption}" IsHitTestVisible="False"
+                         AutomationProperties.Name="{w:T 'Host address or pairing link'}"
+                         ToolTip="{w:T 'Host address (192.168.1.20 or 192.168.1.20:47632) or an airbridge://pair link'}"/>
+                <TextBlock x:Name="AddressHint" Text="{w:T 'IP address or pairing link'}" Style="{StaticResource AB.Text.Caption}" IsHitTestVisible="False"
                            Margin="10,0,0,0" VerticalAlignment="Center"/>
                 <Button Grid.Column="1" Content="{w:T 'Connect'}" Style="{StaticResource AB.Button}" Margin="8,0,0,0" Click="UseAddress_Click"/>
             </Grid>

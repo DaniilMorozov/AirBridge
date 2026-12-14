@@ -172,7 +172,7 @@ def main():
         ws.ev("document.querySelector('#files li a.btn').click()")
         got1 = wait_for(ws, "document.querySelectorAll('#files li.got').length === 1", 20, "the row to turn grey")
         check(bool(got1), "the downloaded row turns grey")
-        check(ws.ev("document.querySelector('#files li.got a.btn').getAttribute('aria-label')").startswith("Download again"), "its button now says 'Download again'")
+        check(ws.ev("document.querySelector('#files li.got a.btn').title") == "Download again", "its button now says 'Download again'")
         check("Downloaded" in ws.ev("document.querySelector('#files li.got .sub').textContent"), "its detail line says 'Downloaded'")
         check(ws.ev("getComputedStyle(document.querySelector('#files li.got .info')).opacity") != "1", "it is visibly muted")
         names = wait_files(dl, 1, 20)

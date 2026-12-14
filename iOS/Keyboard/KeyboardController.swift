@@ -110,11 +110,11 @@ private struct GlobeKey: UIViewRepresentable {
     }
 
     func sendClipboard() {
-        guard let text = UIPasteboard.general.string ?? UIPasteboard.general.url?.absoluteString, !text.isEmpty else { status = "Nothing to send"; return }
+        guard let text = UIPasteboard.general.string ?? UIPasteboard.general.url?.absoluteString, !text.isEmpty else { status = tr("Nothing to send"); return }
         let to = connected.filter { $0.caps.contains("clip") }
-        guard !to.isEmpty else { status = Glance.appIsActive ? "Send it from AirBridge" : tr("No device is connected"); return }
+        guard !to.isEmpty else { status = Glance.appIsActive ? tr("Send it from AirBridge") : tr("No device is connected"); return }
         PeerManager.shared.broadcastClip(["t": "clip", "kind": "text", "text": String(text.prefix(Proto.clipMaxBytes / 4)), "ts": Proto.nowMs()])
-        status = to.count == 1 ? "Sent to \(to[0].name)" : "Sent to \(to.count) devices"
+        status = to.count == 1 ? tr("Sent to {0}", to[0].name) : tr("Sent to {0} devices", to.count)
     }
 }
 
@@ -138,7 +138,7 @@ struct KeyboardView: View {
             content
             HStack(spacing: 6) {
                 if state.needsGlobe { globe().frame(width: 50, height: 42).background(Self.keyFill, in: RoundedRectangle(cornerRadius: 9, style: .continuous)) }
-                key { Text("space").font(.system(size: 15)) } action: { state.insert(" ") }.frame(maxWidth: .infinity)
+                key { Text(tr("space")).font(.system(size: 15)) } action: { state.insert(" ") }.frame(maxWidth: .infinity)
                 key { Image(systemName: "return") } action: { state.insert("\n") }.frame(width: 66).accessibilityLabel(tr("Return"))
                 key { Image(systemName: "delete.left") } action: { state.delete() }.frame(width: 50).buttonRepeatBehavior(.enabled).accessibilityLabel(tr("Delete"))
             }
@@ -158,7 +158,7 @@ struct KeyboardView: View {
 
     @ViewBuilder private var content: some View {
         if !state.fullAccess {
-            message("Turn on Allow Full Access to show what your devices copied", "Settings › General › Keyboard › Keyboards › AirBridge. This keyboard only ever sends your clipboard, when you press Send.")
+            message(tr("Turn on Allow Full Access to show what your devices copied"), tr("Settings › General › Keyboard › Keyboards › AirBridge. This keyboard only ever sends your clipboard, when you press Send."))
         } else if state.glance.clips.isEmpty {
             message(tr("Nothing copied yet"), tr("Text you copy on your other devices shows here, ready to insert."))
         } else {
@@ -175,7 +175,7 @@ struct KeyboardView: View {
                             .background(Self.keyFill, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                         }
                         .buttonStyle(.plain)
-                        .accessibilityHint("Inserts it")
+                        .accessibilityHint(tr("Inserts it"))
                     }
                 }
             }

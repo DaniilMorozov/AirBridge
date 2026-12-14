@@ -19,7 +19,7 @@ namespace AirBridge
         public static readonly (string Code, string Name)[] Choices =
         {
             ("", ""), ("en", "English"), ("hi", "हिन्दी"), ("bn", "বাংলা"), ("ta", "தமிழ்"), ("te", "తెలుగు"),
-            ("mr", "मराठी"), ("gu", "ગુજરાતી"), ("kn", "ಕನ್ನಡ"), ("de", "Deutsch"), ("fr", "Français"),
+            ("mr", "मराठी"), ("gu", "ગુજરાતી"), ("kn", "ಕನ್ನಡ"), ("de", "Deutsch"), ("fr", "Français"), ("es", "Español"),
         };
 
         private static Dictionary<string, string>? _list;
@@ -34,7 +34,7 @@ namespace AirBridge
             set { if (UiSettings.Language == value) return; UiSettings.Language = value; _loaded = null; Changed?.Invoke(); }
         }
 
-        private static string Code
+        public static string Code
         {
             get
             {

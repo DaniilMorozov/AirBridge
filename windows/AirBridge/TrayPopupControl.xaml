@@ -87,9 +87,9 @@
                     BorderBrush="{StaticResource AB.Hairline}" BorderThickness="1" Padding="12,10">
                 <StackPanel>
                     <TextBlock Style="{StaticResource AB.Text}" FontWeight="SemiBold" Text="{w:T 'Other devices may not find this PC'}"/>
-                    <TextBlock Style="{StaticResource AB.Text.Caption}" Margin="0,2,0,8" Text="Windows Firewall isn't set up for AirBridge yet."/>
+                    <TextBlock Style="{StaticResource AB.Text.Caption}" Margin="0,2,0,8" Text="{w:T 'Windows Firewall isn\'t set up for AirBridge yet.'}"/>
                     <Button Content="{w:T 'Fix it'}" Style="{StaticResource AB.Button.Secondary}" HorizontalAlignment="Left" Padding="14,0" Click="OpenNetworkCheck_Click"
-                            AutomationProperties.Name="Open the network check to fix the firewall"/>
+                            AutomationProperties.Name="{w:T 'Open the network check to fix the firewall'}"/>
                 </StackPanel>
             </Border>
 
@@ -126,7 +126,7 @@
                         <TextBlock Style="{StaticResource AB.Text}" Text="{w:T 'Mirror phone'}" FontSize="11.5" Margin="0,6,0,0" HorizontalAlignment="Center" TextWrapping="NoWrap"/>
                     </StackPanel>
                 </Button>
-                <Button x:Name="AirWebTile" Style="{StaticResource AB.Tile}" Margin="0,0,6,0" Click="AirWeb_Click" ToolTip="Send or receive files with a phone or computer that doesn't have AirBridge, through its browser" AutomationProperties.Name="AirWeb">
+                <Button x:Name="AirWebTile" Style="{StaticResource AB.Tile}" Margin="0,0,6,0" Click="AirWeb_Click" ToolTip="{w:T 'Send or receive files with a phone or computer that doesn\'t have AirBridge, through its browser'}" AutomationProperties.Name="AirWeb">
                     <StackPanel>
                         <Grid HorizontalAlignment="Center">
                             <TextBlock Style="{StaticResource AB.Glyph}" Text="&#xE774;" FontSize="17"/>
@@ -173,7 +173,7 @@
                         <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                             <TextBlock Style="{StaticResource AB.Text}" FontWeight="SemiBold" Text="{w:T 'Pair from your phone'}"/>
                             <TextBlock Style="{StaticResource AB.Text.Caption}" Margin="0,4,0,0"
-                                       Text="Open AirBridge on your phone and scan this code. Or pick this PC in the phone's list and confirm the 6-digit code."/>
+                                       Text="{w:T 'Open AirBridge on your phone and scan this code. Or pick this PC in the phone\'s list and confirm the 6-digit code.'}"/>
                             <TextBlock x:Name="AddressText" Style="{StaticResource AB.Text.Caption}" FontFamily="{StaticResource AB.MonoFont}" Margin="0,6,0,0" TextWrapping="NoWrap"/>
                             <TextBlock x:Name="LockedText" Style="{StaticResource AB.Text.Caption}" Foreground="{StaticResource AB.Warning}" Margin="0,6,0,0" Visibility="Collapsed"
                                        Text="{w:T 'Pairing paused for a minute after failed attempts.'}"/>
@@ -266,7 +266,7 @@
                 <Grid Margin="1,0,0,14">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel><TextBlock Style="{StaticResource AB.Text}" Text="{w:T 'Set up AirBridge'}"/>
-                        <TextBlock Style="{StaticResource AB.Text.Caption}" Text="Firewall, start with Windows, notifications and pairing, step by step"/></StackPanel>
+                        <TextBlock Style="{StaticResource AB.Text.Caption}" Text="{w:T 'Firewall, start with Windows, notifications and pairing, step by step'}"/></StackPanel>
                     <Button Grid.Column="1" Content="{w:T 'Open'}" Style="{StaticResource AB.Button.Secondary}" MinHeight="30" Padding="12,0" VerticalAlignment="Center"
                             Click="OpenSetup_Click" AutomationProperties.Name="{w:T 'Set up AirBridge'}"/>
                 </Grid>
@@ -341,7 +341,7 @@
                         <TextBlock Style="{StaticResource AB.Text.Caption}" Text="{w:T 'Smart rings where you are, and keeps the phone quiet'}"/></StackPanel>
                     <Button Grid.Column="1" x:Name="RingModeButton" Style="{StaticResource AB.Button.Pill}" MinWidth="76" Height="30" MinHeight="30" VerticalAlignment="Center" Click="RingMode_Click"
                             AutomationProperties.Name="{w:T 'Ring on this PC'}"
-                            ToolTip="Smart: rings when you're using this PC (then your phone stays quiet) or your phone is next to it.">
+                            ToolTip="{w:T 'Smart: rings when you\'re using this PC (then your phone stays quiet) or your phone is next to it.'}">
                         <TextBlock x:Name="RingModeText" Style="{StaticResource AB.Text}" Text="{w:T 'Smart'}" FontSize="12"/>
                     </Button>
                 </Grid>
@@ -371,7 +371,7 @@
                 <Grid Margin="1,0,0,14">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel><TextBlock Style="{StaticResource AB.Text}" Text="{w:T 'Shortcuts like this PC'}"/>
-                        <TextBlock Style="{StaticResource AB.Text.Caption}" Text="Ctrl+C copies on a Mac too. Off: keys as printed" TextWrapping="Wrap"/></StackPanel>
+                        <TextBlock Style="{StaticResource AB.Text.Caption}" Text="{w:T 'Ctrl+C copies on a Mac too. Off: keys as printed'}" TextWrapping="Wrap"/></StackPanel>
                     <CheckBox Grid.Column="1" x:Name="HomeKeysSwitch" Style="{StaticResource AB.Switch}" Click="ToggleHomeKeys_Click" VerticalAlignment="Center"
                               AutomationProperties.Name="{w:T 'Shortcuts like this PC'}"/>
                 </Grid>

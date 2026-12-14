@@ -204,7 +204,7 @@ namespace AirBridge
         /// <summary>Installed apps › AirBridge › Uninstall. Your pairings and settings stay, so a reinstall finds them.</summary>
         private static void Uninstall()
         {
-            var answer = MessageBox.Show("Remove AirBridge from this PC?\n\nYour paired devices and settings are kept, in case you install it again.",
+            var answer = MessageBox.Show(Words.T("Remove AirBridge from this PC?") + "\n\n" + Words.T("Your paired devices and settings are kept, in case you install it again."),
                                          Words.T("Uninstall AirBridge"), MessageBoxButton.OKCancel, MessageBoxImage.Question);
             if (answer != MessageBoxResult.OK) return;
             StopInstalled();

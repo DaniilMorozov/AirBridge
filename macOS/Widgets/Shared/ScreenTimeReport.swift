@@ -270,11 +270,11 @@ nonisolated enum STText {
     /// "just now", "4 min ago", "2 h ago", "yesterday", "3 days ago".
     static func ago(_ date: Date, now: Date) -> String {
         let s = Int(now.timeIntervalSince(date))
-        if s < 60 { return "just now" }
-        if s < 3600 { return "\(s / 60) min ago" }
-        if s < 86_400 { return "\(s / 3600) h ago" }
-        if s < 2 * 86_400 { return "yesterday" }
-        return "\(s / 86_400) days ago"
+        if s < 60 { return tr("just now") }
+        if s < 3600 { return tr("{0} min ago", s / 60) }
+        if s < 86_400 { return tr("{0} h ago", s / 3600) }
+        if s < 2 * 86_400 { return tr("yesterday") }
+        return tr("{0} days ago", s / 86_400)
     }
 }
 

@@ -161,3 +161,9 @@ zip *stored* (no compression), without announcing its size (the page's progress 
 inside the save folder), downloads, the zip, the short link and its lock-out, a new link, a crowd, garbage input. With
 `-- serve` it starts a host with sample files and prints its link, so `tools/airwebcheck/check.py` and
 `browser_check.py` run against it unchanged (both pass; check.py accepts a missing zip `Content-Length`).
+
+## Languages
+
+The page speaks the language of the browser that opened it (its first preferred language that AirBridge has, else English), not the host's. The texts are in the page itself: `T("…")` in its script, `data-w` and `data-wl` on its elements, with the English as the key. Edit Android's `airweb.html`; `tools/i18n/collect.py` and `tools/i18n/build.py` fill in the translations and write every app's copy.
+
+A link that opens nothing gets the same page with the reason in `data-stop` (`gone`, `short` or `wait`) and without the host's name. A browser calls itself `Chrome (Windows)`: names only, so it reads the same in every language.

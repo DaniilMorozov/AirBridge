@@ -108,7 +108,7 @@ namespace AirBridge
             steps.Add(new("\uEA8F", Words.T("Notifications and calls"),
                 Words.T("Your phone's calls and notifications show up here, and so do your Mac's and Linux computer's. Answer, reply or clear them from this PC."),
                 Words.T("You only see them on the device they arrived on."),
-                "Show Them Here",
+                Words.T("Show Them Here"),
                 () => Task.FromResult(Phone.PhoneSettings.ShowNotifs && Phone.PhoneSettings.ShowCalls ? StepState.Done : StepState.Todo),
                 () => { Phone.PhoneSettings.ShowNotifs = true; Phone.PhoneSettings.ShowCalls = true; return Task.CompletedTask; },
                 new[]
@@ -116,18 +116,18 @@ namespace AirBridge
                     Words.T("On your phone: AirBridge, Settings, Notifications. Allow notification access when it asks."),
                     Words.T("On a Mac or Linux computer: AirBridge, Settings, and switch on sharing its notifications."),
                     Phone.PcNotifSource.Supported ? Words.T("This PC's own notifications can go to your other devices too: press the button below.")
-                                                  : "This PC's own notifications can't go to your other devices yet. Windows allows that only for signed apps.",
+                                                  : Words.T("This PC's own notifications can't go to your other devices yet. Windows allows that only for signed apps."),
                 }));
             if (Phone.PcNotifSource.Supported)
                 steps.Add(new("\uE8BD", Words.T("Share this PC's notifications"),
-                    "Shows this PC's notifications on your Mac and other devices, where you can clear them.",
-                    "Your other devices don't see this PC's notifications.", Words.T("Allow"),
+                    Words.T("Shows this PC's notifications on your Mac and other devices, where you can clear them."),
+                    Words.T("Your other devices don't see this PC's notifications."), Words.T("Allow"),
                     async () => await Phone.PcNotifSource.AccessAllowed() ? StepState.Done : StepState.Todo,
                     async () => { await Phone.PcNotifSource.RequestAccess(); }));
             // AirBridge's widgets on the Widgets board: only the signed installer build can show them (WidgetFeed).
             if (Phone.WidgetFeed.Supported)
                 steps.Add(new("\uF0E2", Words.T("Widgets"),
-                    "AirBridge Batteries and AirBridge Screen Time on the Widgets board: your phone's battery and today's screen time at a glance. Open it with Win+W, then Add widgets.",
+                    Words.T("AirBridge Batteries and AirBridge Screen Time on the Widgets board: your phone's battery and today's screen time at a glance. Open it with Win+W, then Add widgets."),
                     Words.T("Nothing breaks; you see batteries and screen time in AirBridge instead."),
                     "",
                     () => { Phone.WidgetFeed.Start(); return Task.FromResult(StepState.Done); },
@@ -197,7 +197,7 @@ namespace AirBridge
             DockPanel.SetDock(tile, Dock.Left);
             head.Children.Add(tile);
             var titles = new StackPanel { Margin = new Thickness(18, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
-            titles.Children.Add(new TextBlock { Text = $"STEP {n} OF {_steps.Count}", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Res("AB.MutedForeground") });
+            titles.Children.Add(new TextBlock { Text = Words.T("STEP {0} OF {1}", n, _steps.Count), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Res("AB.MutedForeground") });
             titles.Children.Add(new TextBlock { Text = s.Title, FontFamily = Display, FontSize = 26, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             head.Children.Add(titles);
             p.Children.Add(head);
@@ -216,7 +216,7 @@ namespace AirBridge
                     body.Children.Add(row);
                 }
             }
-            else body.Children.Add(new TextBlock { Text = "Without it: " + s.Without, FontSize = 13.5, Foreground = Res("AB.MutedForeground"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) });
+            else body.Children.Add(new TextBlock { Text = (Words.T("Without it:") + " ") + s.Without, FontSize = 13.5, Foreground = Res("AB.MutedForeground"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) });
             p.Children.Add(new Border { Background = Res("AB.Fill"), BorderBrush = Res("AB.Hairline"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(20, 18, 20, 20), Margin = new Thickness(0, 24, 0, 0), Child = body });
 
             if (state != StepState.Done && s.Action.Length > 0)
@@ -236,7 +236,7 @@ namespace AirBridge
             var p = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var phones = App.Peers?.Peers().Where(x => x.Platform == "android").ToList() ?? new();
             p.Children.Add(new TextBlock { Text = "LAST STEP", FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Res("AB.MutedForeground"), HorizontalAlignment = HorizontalAlignment.Center });
-            p.Children.Add(new TextBlock { Text = phones.Count == 0 ? Words.T("Pair your phone") : "Paired with " + string.Join(", ", phones.Select(x => x.Name)),
+            p.Children.Add(new TextBlock { Text = phones.Count == 0 ? Words.T("Pair your phone") : (Words.T("Paired with") + " ") + string.Join(", ", phones.Select(x => x.Name)),
                 FontFamily = Display, FontSize = 26, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
             if (phones.Count == 0)
             {

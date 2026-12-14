@@ -13,7 +13,7 @@ struct PairSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 18) {
-                Picker("How", selection: $mode) {
+                Picker(tr("How"), selection: $mode) {
                     Text(tr("Nearby")).tag(0)
                     Text(tr("Scan code")).tag(1)
                     Text(tr("Address")).tag(2)
@@ -81,8 +81,8 @@ struct PairSheet: View {
         VStack(spacing: 14) {
             Image(systemName: "qrcode.viewfinder").font(.system(size: 40, weight: .ultraLight)).foregroundStyle(Ink.text)
             Text(camera == .denied || camera == .restricted
-                 ? "The camera is off for AirBridge. Turn it on in Settings to scan, or pair under Nearby instead."
-                 : "AirBridge uses the camera only to read the pairing code on your computer's screen. Nothing is recorded or saved.")
+                 ? tr("The camera is off for AirBridge. Turn it on in Settings to scan, or pair under Nearby instead.")
+                 : tr("AirBridge uses the camera only to read the pairing code on your computer's screen. Nothing is recorded or saved."))
                 .font(.system(size: 14)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center)
             if camera == .denied || camera == .restricted {
                 Button(tr("Open Settings")) {
@@ -141,7 +141,7 @@ struct PairSheet: View {
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .padding(14)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            Text("For networks that hide devices from each other. The other device shows its address in AirBridge's settings.")
+            Text(tr("For networks that hide devices from each other. The other device shows its address in AirBridge's settings."))
                 .font(.system(size: 13)).foregroundStyle(Ink.tertiary)
             Button(tr("Connect")) {
                 let parts = address.trimmingCharacters(in: .whitespaces).split(separator: ":")
@@ -185,7 +185,7 @@ struct QRScanner: UIViewControllerRepresentable {
         private func setUp() {
             guard let device = AVCaptureDevice.default(for: .video), let input = try? AVCaptureDeviceInput(device: device),
                   session.canAddInput(input) else {
-                note("No camera here. Paste the pairing link instead.")
+                note(tr("No camera here. Paste the pairing link instead."))
                 return
             }
             session.addInput(input)

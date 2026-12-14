@@ -25,7 +25,7 @@ struct DeviceEntity: AppEntity {
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
     static var defaultQuery = DeviceQuery()
 
-    static let all = DeviceEntity(id: allId, name: "All devices", platform: "all")
+    static var all: DeviceEntity { DeviceEntity(id: allId, name: tr("All devices"), platform: "all") }
 }
 
 struct DeviceQuery: EntityQuery {
@@ -102,7 +102,7 @@ struct ScreenTimeProvider: AppIntentTimelineProvider {
                                                   STApp(id: "c", name: "YouTube", seconds: 5400), STApp(id: "d", name: "Safari", seconds: 3600),
                                                   STApp(id: "e", name: "Instagram", seconds: 2400), STApp(id: "f", name: "Finder", seconds: 600)] : nil)
         }
-        snap.upsert(STDevice(id: "sample", name: "Your devices", platform: "android", updated: now, days: days))
+        snap.upsert(STDevice(id: "sample", name: tr("Your devices"), platform: "android", updated: now, days: days))
         return ScreenTimeEntry(date: now, summary: STSummary.make(snap, deviceId: nil, now: now), icons: [:], isEmpty: false)
     }
 }
@@ -116,8 +116,8 @@ struct ScreenTimeWidget: Widget {
                 .containerBackground(for: .widget) { WidgetTone.top }
                 .widgetURL(STLink.page(device: entry.deviceId))
         }
-        .configurationDisplayName("Screen Time")
-        .description("Screen time from your phone, PCs and Macs, together.")
+        .configurationDisplayName(tr("Screen Time"))
+        .description(tr("Screen time from your phone, PCs and Macs, together."))
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
@@ -167,7 +167,7 @@ private struct Header: View {
                     .font(.system(size: big, weight: .semibold, design: .rounded))
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
-                Text("Today · \(s.title)")
+                Text(tr("Today") + " · " + s.title)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -189,7 +189,7 @@ private struct DeltaChip: View {
             Label(text, systemImage: up ? "arrow.up.right" : "arrow.down.right")
                 .font(.caption.weight(.semibold))
                 .labelStyle(.titleAndIcon)
-            Text("vs your average").font(.caption2).foregroundStyle(.secondary)
+            Text(tr("vs your average")).font(.caption2).foregroundStyle(.secondary)
         }
     }
 }
@@ -388,8 +388,8 @@ private struct EmptyStateView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: "hourglass").font(compact ? .title3 : .title2).foregroundStyle(lineColor)
-            Text("No screen time yet").font(compact ? .callout.weight(.semibold) : .headline)
-            Text("Connect your phone or PC with AirBridge and it shows up here.")
+            Text(tr("No screen time yet")).font(compact ? .callout.weight(.semibold) : .headline)
+            Text(tr("Connect your phone or PC with AirBridge and it shows up here."))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
@@ -400,9 +400,9 @@ private struct EmptyStateView: View {
 /// An axis value in hours as a short label: "0", "20m", "1h", "1.5h", "8h".
 func axisLabel(_ hours: Double) -> String {
     if hours <= 0 { return "0" }
-    if hours < 1 { return "\(Int((hours * 60).rounded()))m" }
+    if hours < 1 { return tr("{0}m", Int((hours * 60).rounded())) }
     let r = (hours * 2).rounded() / 2
-    return r == r.rounded() ? "\(Int(r))h" : String(format: "%.1fh", r)
+    return tr("{0}h", r == r.rounded() ? "\(Int(r))" : String(format: "%.1f", r))
 }
 
 /// The same pictures the AirBridge battery entries use.

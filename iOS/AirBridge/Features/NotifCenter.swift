@@ -82,7 +82,7 @@ enum NotifCenter {
             model.notifs[id] = nil
             LocalAlerts.remove(id: "n-\(id)")
         }
-        model.notice(tr("{0} muted on this iPhone", n.app.isEmpty ? "That app" : n.app))
+        model.notice(tr("{0} muted on this iPhone", n.app.isEmpty ? tr("That app") : n.app))
     }
 
     static func unmute(_ entry: String) {
@@ -166,9 +166,9 @@ enum NotifCenter {
             if msg.bool("ok") == false {
                 let why: String
                 switch msg.str("reason") {
-                case "gone": why = "That notification is gone"
-                case "no_reply": why = "That notification can't be answered"
-                case "off": why = "\(peer.name) stopped sharing notifications"
+                case "gone": why = tr("That notification is gone")
+                case "no_reply": why = tr("That notification can't be answered")
+                case "off": why = tr("{0} stopped sharing notifications", peer.name)
                 default: why = tr("{0} couldn't do that", peer.name)
                 }
                 model.notice(why)
@@ -188,7 +188,7 @@ enum NotifCenter {
             let wasRinging = model.calls[peer.id]?.state == "ringing" && model.calls[peer.id]?.id == id
             model.calls[peer.id] = call
             if state == "ringing", !wasRinging, bannersEnabled {
-                LocalAlerts.post(id: "call-\(peer.id)", title: "Call on \(peer.name)", body: call.caller, thread: "calls")
+                LocalAlerts.post(id: "call-\(peer.id)", title: tr("Call on {0}", peer.name), body: call.caller, thread: "calls")
             } else if state != "ringing" {
                 LocalAlerts.remove(id: "call-\(peer.id)")
             }

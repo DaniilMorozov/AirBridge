@@ -5,6 +5,8 @@
 export global W {
     /// Goes up when the language changes, so every text is asked for again.
     in property <int> rev;
+    /// Room below a text for letters that hang deeper than Latin ones (Kannada, Telugu); without it they are cut off.
+    in property <length> deep;
     pure callback lookup(string, int) -> string;
     pure callback lookup1(string, string, int) -> string;
     public pure function t(s: string) -> string { return root.lookup(s, root.rev); }
@@ -117,6 +119,7 @@ export component Switch inherits Rectangle {
 
 /// Small grey words above a list.
 export component Section inherits Text {
+    height: self.preferred-height + W.deep;
     color: Ink.secondary;
     font-size: 11.5px;
     font-weight: 600;
@@ -144,8 +147,8 @@ export component SettingRow inherits Rectangle {
             horizontal-stretch: 1;
             alignment: center;
             spacing: 2px;
-            Text { text: title; color: Ink.text; font-size: 13.5px; wrap: word-wrap; }
-            if hint != "": Text { text: hint; color: Ink.secondary; font-size: 12px; wrap: word-wrap; }
+            Text { height: self.preferred-height + W.deep; text: title; color: Ink.text; font-size: 13.5px; wrap: word-wrap; }
+            if hint != "": Text { height: self.preferred-height + W.deep; text: hint; color: Ink.secondary; font-size: 12px; wrap: word-wrap; }
         }
         VerticalLayout { alignment: center; Switch { label: title; checked <=> root.checked; toggled(on) => { root.toggled(on); } } }
     }
@@ -166,8 +169,8 @@ export component ActionRow inherits Rectangle {
             horizontal-stretch: 1;
             alignment: center;
             spacing: 2px;
-            Text { text: title; color: Ink.text; font-size: 13.5px; wrap: word-wrap; }
-            if hint != "": Text { text: hint; color: Ink.secondary; font-size: 12px; wrap: word-wrap; }
+            Text { height: self.preferred-height + W.deep; text: title; color: Ink.text; font-size: 13.5px; wrap: word-wrap; }
+            if hint != "": Text { height: self.preferred-height + W.deep; text: hint; color: Ink.secondary; font-size: 12px; wrap: word-wrap; }
         }
         VerticalLayout { horizontal-stretch: 0; alignment: center; Btn { label: root.action; clicked => { root.clicked(); } } }
     }
@@ -200,7 +203,7 @@ export component Segmented inherits Rectangle {
             accessible-item-selected: i == root.selected;
             accessible-action-default => { root.picked(i); }
             seg := TouchArea { clicked => { root.picked(i); } }
-            Text { width: parent.width - 8px; text: t; color: i == root.selected ? Ink.text : Ink.secondary; font-size: 12.5px; font-weight: i == root.selected ? 600 : 400; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+            Text { width: parent.width - 2px; text: t; color: i == root.selected ? Ink.text : Ink.secondary; font-size: 12.5px; font-weight: i == root.selected ? 600 : 400; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
         }
     }
 }

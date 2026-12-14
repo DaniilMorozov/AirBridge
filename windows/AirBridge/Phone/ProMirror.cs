@@ -146,20 +146,20 @@ namespace AirBridge.Phone
         /// <summary>The adb serial of the phone, connected now, or why not (null serial + a sentence).</summary>
         public static async Task<(string? Serial, string? Why)> Connect(string peer, string? ip)
         {
-            if (Get(peer) is not Record rec) return (null, "Pro mirroring isn't set up for this phone.");
-            if (Adb == null) return (null, "adb isn't on this PC.");
+            if (Get(peer) is not Record rec) return (null, Words.T("Pro mirroring isn't set up for this phone."));
+            if (Adb == null) return (null, Words.T("adb isn't on this PC."));
             var connect = (await Services()).Where(s => !s.Pairing).ToList();
             var svc = Scrcpy.Match(connect, rec.Serial, ip, false);
             var candidates = new List<(string, int)>();
             if (svc != null) candidates.Add((svc.Host, svc.Port));
             if (rec.Host is string h0 && rec.Port is int p0 && !candidates.Contains((h0, p0))) candidates.Add((h0, p0));
-            if (candidates.Count == 0) return (null, "Wireless debugging is off on the phone.");
-            string? why = "Wireless debugging is off on the phone.";
+            if (candidates.Count == 0) return (null, Words.T("Wireless debugging is off on the phone."));
+            string? why = Words.T("Wireless debugging is off on the phone.");
             string? serial = null;
             foreach (var (h, p) in candidates)
             {
                 var o = await Run(8, "connect", Scrcpy.HostPort(h, p));
-                if (o.TimedOut) { why = "The phone took too long to answer."; continue; }
+                if (o.TimedOut) { why = Words.T("The phone took too long to answer."); continue; }
                 why = Scrcpy.ParseConnect(o.Text);
                 if (why == null)
                 {
@@ -174,10 +174,10 @@ namespace AirBridge.Phone
             {
                 string st = (await Run(6, "-s", serial, "get-state")).Text.Trim().ToLowerInvariant();
                 if (st == "device") return (serial, null);
-                if (st.Contains("unauthorized")) return (null, "The phone hasn't allowed this PC yet. Check it for a prompt, or set up again.");
+                if (st.Contains("unauthorized")) return (null, Words.T("The phone hasn't allowed this PC yet. Check it for a prompt, or set up again."));
                 await Task.Delay(400);
             }
-            return (null, "The phone stopped answering. Toggle Wireless debugging off and on, then try again.");
+            return (null, Words.T("The phone stopped answering. Toggle Wireless debugging off and on, then try again."));
         }
 
         // ------------------------------------------------------------------ sessions
@@ -285,7 +285,7 @@ namespace AirBridge.Phone
             if (!long.TryParse(remote.Out.Trim(), out long rs) || rs != local)
             {
                 var push = await Run(40, "-s", serial, "push", ServerJar, Scrcpy.DevicePath);
-                if (push.Code != 0) return "The phone didn't take the mirroring helper (" + Scrcpy.FirstLine(push.Text) + ").";
+                if (push.Code != 0) return Words.T("The phone didn't take the mirroring helper ({0}).", Scrcpy.FirstLine(push.Text));
             }
             var (pw, ph, dens) = Scrcpy.ParseWm((await Run(5, "-s", serial, "shell", "wm size; wm density")).Out);
             a.Input.PhysicalLong = Math.Max(pw, ph); a.Input.Density = dens;
@@ -315,7 +315,7 @@ namespace AirBridge.Phone
                 while (video == null)
                 {
                     if (serverErr != null) return serverErr;
-                    if (DateTime.UtcNow > deadline || a.Stopped) return a.Stopped ? null : "The phone took too long to start mirroring.";
+                    if (DateTime.UtcNow > deadline || a.Stopped) return a.Stopped ? null : Words.T("The phone took too long to start mirroring.");
                     var c = new TcpClient { NoDelay = true };
                     try
                     {
@@ -333,9 +333,9 @@ namespace AirBridge.Phone
                 await control.ConnectAsync("127.0.0.1", port);
                 var vs = video.GetStream();
                 a.Control = control.GetStream();
-                if (await ReadExactly(vs, Scrcpy.DeviceNameLength) == null || await ReadExactly(vs, 4) is not byte[] codec) return serverErr ?? "The mirroring helper stopped.";
+                if (await ReadExactly(vs, Scrcpy.DeviceNameLength) == null || await ReadExactly(vs, 4) is not byte[] codec) return serverErr ?? Words.T("The mirroring helper stopped.");
                 uint c4 = Scrcpy.Be32(codec, 0);
-                if (c4 != Scrcpy.CodecH264) return c4 <= 1 ? serverErr ?? "The phone couldn't start screen capture." : "The phone sent video in another format.";
+                if (c4 != Scrcpy.CodecH264) return c4 <= 1 ? serverErr ?? Words.T("The phone couldn't start screen capture.") : Words.T("The phone sent video in another format.");
 
                 // The phone's clipboard (copy / cut on it) comes to this PC.
                 _ = Task.Run(async () =>
@@ -391,10 +391,10 @@ namespace AirBridge.Phone
                 if (w != null) { o["why"] = w; o["msg"] = msg; }
                 return o;
             }
-            if (serial == null) return Answer(false, "unreachable", why ?? "The PC couldn't reach the phone.");
+            if (serial == null) return Answer(false, "unreachable", why ?? Words.T("The PC couldn't reach the phone."));
             await Run(8, "-s", serial, "shell", MirrorTrust.Command(op, pkg));
             var got = await Run(8, "-s", serial, "shell", $"appops get {pkg} PROJECT_MEDIA");
-            return MirrorTrust.Succeeded(op, got.Out) ? Answer(true) : Answer(false, "failed", "The phone didn't accept it.");
+            return MirrorTrust.Succeeded(op, got.Out) ? Answer(true) : Answer(false, "failed", Words.T("The phone didn't accept it."));
         }
     }
 }

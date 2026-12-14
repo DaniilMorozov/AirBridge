@@ -81,7 +81,7 @@ import UniformTypeIdentifiers
         // The other device loses the page if this Mac sleeps; keep it awake while AirWeb is open.
         if activity == nil {
             activity = ProcessInfo.processInfo.beginActivity(
-                options: [.userInitiated, .idleSystemSleepDisabled], reason: "AirWeb is sharing files")
+                options: [.userInitiated, .idleSystemSleepDisabled], reason: tr("AirWeb is sharing files"))
         }
         let dest = TransferService.destination
         DispatchQueue.global(qos: .utility).async { AirWebUpload.purgeLeftovers(in: dest) }
@@ -150,8 +150,8 @@ import UniformTypeIdentifiers
         if !fresh.isEmpty { offered += fresh }
         if skipped > 0 {
             show(notice: skipped == urls.count && urls.count == 1
-                 ? "Only files can be sent, not folders."
-                 : "Some items were skipped. Only files can be sent, not folders.")
+                 ? tr("Only files can be sent, not folders.")
+                 : tr("Some items were skipped. Only files can be sent, not folders."))
         }
     }
 
@@ -402,10 +402,10 @@ nonisolated enum AirWebAddresses {
 nonisolated func airWebAgo(_ date: Date, now: Date) -> String {
     let s = Int(max(0, now.timeIntervalSince(date)))
     switch s {
-    case ..<10: return "Now"
-    case ..<60: return "\(s / 10 * 10) sec ago"
-    case ..<3600: return s < 120 ? "1 min ago" : tr("{0} min ago", s / 60)
-    case ..<86_400: return s < 7200 ? "1 hr ago" : "\(s / 3600) hr ago"
+    case ..<10: return tr("Now")
+    case ..<60: return tr("{0} sec ago", s / 10 * 10)
+    case ..<3600: return tr("{0} min ago", s / 60)
+    case ..<86_400: return tr("{0} hr ago", s / 3600)
     default:
         let sameYear = Calendar.current.isDate(date, equalTo: now, toGranularity: .year)
         return sameYear ? date.formatted(.dateTime.day().month(.abbreviated))

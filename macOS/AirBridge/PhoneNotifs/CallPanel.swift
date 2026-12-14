@@ -279,7 +279,7 @@ import SwiftUI
         })
         if c.state != .ringing {
             m.addItem(.separator())
-            m.addItem(ClosureMenuItem("End Call", enabled: c.can.contains("end")) { [weak self] in self?.perform(.end, phone: phone) })
+            m.addItem(ClosureMenuItem(tr("End Call"), enabled: c.can.contains("end")) { [weak self] in self?.perform(.end, phone: phone) })
         }
         return m
     }

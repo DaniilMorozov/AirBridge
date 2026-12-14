@@ -629,17 +629,17 @@ namespace AirBridge.Net
         private static string? PairError(string? reason) => reason switch
         {
             null => null,
-            "bad_proof" or "host_bad_proof" => "The pairing check failed. Make sure the codes match and try again.",
+            "bad_proof" or "host_bad_proof" => Words.T("The pairing check failed. Make sure the codes match and try again."),
             "rejected" => Words.T("The other device declined the pairing."),
             "cancelled" => Words.T("Pairing cancelled."),
             "locked" => Words.T("Too many attempts. Wait a minute and try again."),
             "not_pairing" => Words.T("The other device is not accepting pairings right now."),
             "unreachable" => Words.T("Could not reach that device."),
-            "version" => "The other device runs an incompatible AirBridge version.",
+            "version" => Words.T("The other device runs an incompatible AirBridge version."),
             "wrong_peer" => Words.T("A different device answered at that address."),
             "timeout" => Words.T("The other device did not answer in time."),
-            "bad_hello" => "The other device sent an invalid handshake (is it up to date?).",
-            _ => $"Pairing failed ({reason}).",
+            "bad_hello" => Words.T("The other device sent an invalid handshake (is it up to date?)."),
+            _ => Words.T("Pairing failed ({0}).", reason),
         };
 
         /// <summary>

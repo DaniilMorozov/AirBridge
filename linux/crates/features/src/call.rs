@@ -93,7 +93,8 @@ pub fn failure(m: &Value) -> Option<String> {
         "off" => "calls are off on the phone",
         _ => "the phone said no",
     };
-    Some(format!("Couldn't {} the call: {why}", m.s("op").unwrap_or("change")))
+    let op = m.s("op").filter(|o| matches!(*o, "answer" | "decline" | "end" | "mute" | "unmute")).unwrap_or("change");
+    Some(format!("Couldn't {op} the call: {why}"))
 }
 
 /// "0:42", "12:05", "1:02:09".

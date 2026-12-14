@@ -33,8 +33,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         HotkeyPanel.shared.start() // a keyboard shortcut opens the panel even when the menu bar icon is hidden
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        let show = UNNotificationAction(identifier: "SHOW_IN_FINDER", title: "Show in Finder", options: [])
-        let open = UNNotificationAction(identifier: "OPEN_FILE", title: "Open", options: [])
+        let show = UNNotificationAction(identifier: "SHOW_IN_FINDER", title: tr("Show in Finder"), options: [])
+        let open = UNNotificationAction(identifier: "OPEN_FILE", title: tr("Open"), options: [])
         center.setNotificationCategories(Set([
             UNNotificationCategory(identifier: "FILE_TRANSFER", actions: [show, open], intentIdentifiers: [], options: []),
         ] + PhoneNotifCenter.categories))
@@ -44,6 +44,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
 
         AppModel.shared.startObservingControlStatus()
         TipsWindow.shared.decide(usedBefore: !PeerStore.shared.all().isEmpty)
+        Words.tellWidget()
         Updater.shared.start()
         PeerManager.shared.start()
         WakeLink.shared.refresh() // only while an iPhone is paired (§17)
@@ -974,7 +975,7 @@ struct MenuView: View {
     private func staleBanner(_ offer: StaleOffer) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(offer.ids.count == 1
-                 ? "1 older entry named “\(offer.name)” may be an earlier install of this device."
+                 ? tr("1 older entry named “{0}” may be an earlier install of this device.", offer.name)
                  : tr("{0} older entries named “{1}” may be earlier installs of this device.", offer.ids.count, offer.name))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -992,7 +993,7 @@ struct MenuView: View {
 
     private func deviceRow(_ d: DeviceRow) -> some View {
         let lease: String? = model.controlPeer == d.id
-            ? (model.controlRole == "controlled" ? "Controlling this Mac" : (model.controlRole == "controlling" ? "Under control" : nil))
+            ? (model.controlRole == "controlled" ? tr("Controlling this Mac") : (model.controlRole == "controlling" ? tr("Under control") : nil))
             : nil
         return HStack(spacing: 10) {
             ZStack(alignment: .bottomTrailing) {
@@ -1082,7 +1083,7 @@ struct MenuView: View {
                 }
                 Text(tr("Pair from your phone or PC"))
                     .font(.callout.weight(.semibold))
-                Text("Scan this code in the AirBridge app, or pick this Mac from its device list. Both screens then show the same 6 digits to confirm.")
+                Text(tr("Scan this code in the AirBridge app, or pick this Mac from its device list. Both screens then show the same 6 digits to confirm."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -1171,7 +1172,7 @@ struct MenuView: View {
         VStack(alignment: .leading, spacing: Theme.xs) {
             SettingToggleRow(icon: "bell.badge", title: tr("Phone notifications"), hint: tr("Show them on this Mac"), isOn: $showPhoneNotifs)
             SettingToggleRow(icon: "bell.and.waves.left.and.right", title: tr("This Mac's notifications"),
-                             hint: MacNotifSource.readable ? tr("Show them on your other computers") : "Show them on your other computers (needs Full Disk Access)",
+                             hint: MacNotifSource.readable ? tr("Show them on your other computers") : tr("Show them on your other computers (needs Full Disk Access)"),
                              isOn: $shareMacNotifs)
                 .onChange(of: shareMacNotifs) { _, _ in MacNotifSource.shared.settingsChanged() }
             SettingToggleRow(icon: "phone", title: tr("Phone calls"), hint: tr("See and answer calls here"), isOn: $showPhoneCalls)
@@ -1193,7 +1194,7 @@ struct MenuView: View {
                              isOn: $trackScreenTime)
                 .onChange(of: trackScreenTime) { _, _ in LocalScreenTime.shared.settingChanged() }
             SettingActionRow(icon: "clock.arrow.circlepath", title: tr("This Mac's past screen time"),
-                             hint: LocalScreenTime.shared.historyAvailable ? tr("Read from macOS's own records") : "Needs Full Disk Access to fill in the whole day",
+                             hint: LocalScreenTime.shared.historyAvailable ? tr("Read from macOS's own records") : tr("Needs Full Disk Access to fill in the whole day"),
                              action: LocalScreenTime.shared.historyAvailable ? tr("On") : tr("Turn on")) {
                 if !LocalScreenTime.shared.historyAvailable,
                    let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {

@@ -258,7 +258,7 @@ struct PhoneNotifsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Eyebrow(text: tr("Silent"))
                     .padding(.leading, 4)
-                    .help("Ongoing and silent notifications on the phone. They never pop up on this Mac.")
+                    .help(tr("Ongoing and silent notifications on the phone. They never pop up on this Mac."))
                 LazyVStack(alignment: .leading, spacing: 12) {
                     ForEach(statusGroups) { g in GroupCard(group: g, center: center, showPhone: multiplePhones) }
                 }
@@ -668,10 +668,10 @@ private struct NotifRow: View {
     /// "now", "4m", "2h", "Yesterday", "Mon", "12 Nov": short, like a phone's list.
     static func age(_ t: Date, now: Date) -> String {
         let s = now.timeIntervalSince(t)
-        if s < 60 { return "now" }
-        if s < 3600 { return "\(Int(s / 60))m" }
+        if s < 60 { return tr("now") }
+        if s < 3600 { return tr("{0}m", Int(s / 60)) }
         let cal = Calendar.current
-        if cal.isDateInToday(t) { return "\(Int(s / 3600))h" }
+        if cal.isDateInToday(t) { return tr("{0}h", Int(s / 3600)) }
         if cal.isDateInYesterday(t) { return tr("Yesterday") }
         if s < 6 * 86_400 { return t.formatted(.dateTime.weekday(.abbreviated)) }
         return t.formatted(.dateTime.day().month(.abbreviated))

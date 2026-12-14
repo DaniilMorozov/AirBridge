@@ -47,7 +47,7 @@ struct SettingsView: View {
                     if clips > 0 { Button(tr("Clear the keyboard's copied texts ({0})", clips)) { Surfaces.clearClips(); clips = 0 }.foregroundStyle(Ink.text) }
                     Button(tr("Stop the “Allow Paste” question")) { openAppSettings() }.foregroundStyle(Ink.text)
                 } header: { Text(tr("Clipboard")) } footer: {
-                    Text("iOS lets apps read the clipboard only while they are open. To send without being asked each time, open Settings › AirBridge › Paste from Other Apps and choose Allow.")
+                    Text(tr("iOS lets apps read the clipboard only while they are open. To send without being asked each time, open Settings › AirBridge › Paste from Other Apps and choose Allow."))
                 }
 
                 Section {
@@ -60,7 +60,7 @@ struct SettingsView: View {
                 Section {
                     Toggle(tr("Save photos and videos to Photos"), isOn: $savePhotos)
                 } header: { Text(tr("Received files")) } footer: {
-                    Text("Everything you receive is in the Files app, under On My iPhone › AirBridge. This also adds pictures and videos to your library.")
+                    Text(tr("Everything you receive is in the Files app, under On My iPhone › AirBridge. This also adds pictures and videos to your library."))
                 }
                 .onChange(of: savePhotos) { _, on in if on { Task { if await !PhotoSaver.allowed() { savePhotos = false; model.notice(tr("Allow AirBridge to add photos in Settings first")) } } } }
                 .onChange(of: live) { _, _ in Surfaces.live() }
@@ -141,12 +141,12 @@ struct KeyboardGuide: View {
                     .font(.system(size: 16)).foregroundStyle(Ink.text)
                 Card {
                     VStack(alignment: .leading, spacing: 14) {
-                        step(1, "Open Settings › General › Keyboard › Keyboards › Add New Keyboard and choose AirBridge.")
-                        step(2, "Tap AirBridge in that list and turn on Allow Full Access. Without it iOS keeps the keyboard away from your network and clipboard.")
-                        step(3, "In any app, hold the globe key and pick AirBridge. Tap a text to insert it, then tap the globe to go back.")
+                        step(1, tr("Open Settings › General › Keyboard › Keyboards › Add New Keyboard and choose AirBridge."))
+                        step(2, tr("Tap AirBridge in that list and turn on Allow Full Access. Without it iOS keeps the keyboard away from your network and clipboard."))
+                        step(3, tr("In any app, hold the globe key and pick AirBridge. Tap a text to insert it, then tap the globe to go back."))
                     }
                 }
-                Text("iOS warns that a keyboard with full access could send what you type. This one has no letters to type on: the only thing it sends is your clipboard, when you press Send, straight to your own devices.")
+                Text(tr("iOS warns that a keyboard with full access could send what you type. This one has no letters to type on: the only thing it sends is your clipboard, when you press Send, straight to your own devices."))
                     .font(.system(size: 13)).foregroundStyle(Ink.secondary)
                 Button(tr("Open Settings")) { if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) } }
                     .buttonStyle(PillButtonStyle())
@@ -170,12 +170,12 @@ struct KeyboardGuide: View {
 struct WaysToSend: View {
     private struct Way: Identifiable { let id: String; let symbol: String; let text: String }
     private let ways = [
-        Way(id: "Control Center", symbol: "switch.2", text: "Swipe down from the top right, touch and hold an empty spot, tap Add a Control, search for AirBridge and pick Send Clipboard or Trackpad."),
-        Way(id: "Lock Screen button", symbol: "lock.iphone", text: "Touch and hold the Lock Screen, tap Customise, remove the torch or camera button, then choose Send Clipboard from AirBridge."),
-        Way(id: "Action Button", symbol: "button.vertical.left.press", text: "On an iPhone that has one: Settings › Action Button › Controls, then Send Clipboard."),
-        Way(id: "Home Screen widget", symbol: "rectangle.grid.2x2", text: "Touch and hold the Home Screen, tap Edit › Add Widget and search for AirBridge. The wide one has a button for each device."),
-        Way(id: "Siri", symbol: "mic", text: "Say \u{201C}Send clipboard with AirBridge\u{201D}."),
-        Way(id: "An NFC sticker", symbol: "wave.3.right.circle", text: "In Shortcuts, open Automation, tap +, choose NFC and scan a sticker. Pick Run Immediately, then the Send Clipboard shortcut. Tap your iPhone on the sticker by your keyboard and it\u{2019}s sent."),
+        Way(id: tr("Control Center"), symbol: "switch.2", text: tr("Swipe down from the top right, touch and hold an empty spot, tap Add a Control, search for AirBridge and pick Send Clipboard or Trackpad.")),
+        Way(id: tr("Lock Screen button"), symbol: "lock.iphone", text: tr("Touch and hold the Lock Screen, tap Customise, remove the torch or camera button, then choose Send Clipboard from AirBridge.")),
+        Way(id: tr("Action Button"), symbol: "button.vertical.left.press", text: tr("On an iPhone that has one: Settings › Action Button › Controls, then Send Clipboard.")),
+        Way(id: tr("Home Screen widget"), symbol: "rectangle.grid.2x2", text: tr("Touch and hold the Home Screen, tap Edit › Add Widget and search for AirBridge. The wide one has a button for each device.")),
+        Way(id: "Siri", symbol: "mic", text: tr("Say “Send clipboard with AirBridge”.")),
+        Way(id: tr("An NFC sticker"), symbol: "wave.3.right.circle", text: tr("In Shortcuts, open Automation, tap +, choose NFC and scan a sticker. Pick Run Immediately, then the Send Clipboard shortcut. Tap your iPhone on the sticker by your keyboard and it’s sent.")),
     ]
 
     var body: some View {

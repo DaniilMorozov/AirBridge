@@ -51,7 +51,7 @@ nonisolated final class MirrorTrust: @unchecked Sendable {
             wait(peerId: peerId, pkg: pkg)
             await MainActor.run { ProMirrorSetupWindow.shared.show(peerId: peerId, name: name) }
             return reply(peerId, op, ok: false, why: "setup",
-                         msg: "Finish setting up Pro mirroring on your Mac. Screen sharing is trusted right after.")
+                         msg: tr("Finish setting up Pro mirroring on your Mac. Screen sharing is trusted right after."))
         }
         switch await ADBLink.connect(peerId: peerId, record: record) {
         case .failure(let e):
@@ -62,7 +62,7 @@ nonisolated final class MirrorTrust: @unchecked Sendable {
             let ok = Self.succeeded(op: op, output: out.text)
             NSLog("mirror_trust %@ for %@: %@", op, pkg, ok ? "done" : ADB.firstLine(out.text))
             reply(peerId, op, ok: ok, why: ok ? nil : "failed",
-                  msg: ok ? nil : "\(name) didn't accept the change (\(ADB.firstLine(out.text))).")
+                  msg: ok ? nil : tr("{0} didn't accept the change ({1}).", name, ADB.firstLine(out.text)))
         }
     }
 

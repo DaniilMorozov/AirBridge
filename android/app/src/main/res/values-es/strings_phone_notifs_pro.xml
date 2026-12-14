@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pn_listener_name">Notificaciones de AirBridge</string>
+    <string name="pn_section">Notificaciones y llamadas</string>
+    <string name="pn_notifs_title">Mostrar las notificaciones del teléfono en tus computadoras</string>
+    <string name="pn_notifs_sub">Míralas, respóndelas y bórralas desde tu Mac o PC vinculada. Solo van a tus propios dispositivos, cifradas.</string>
+    <string name="pn_access_off_title">El acceso a las notificaciones está desactivado</string>
+    <string name="pn_access_off_sub">Activa “%1$s” en la configuración del sistema. Si su interruptor está en gris, abre primero Información de la app › ⋮ › Permitir configuración restringida e inténtalo de nuevo.</string>
+    <string name="pn_app_info">Información de la app</string>
+    <string name="pn_access_dialog_title">Notificaciones en tus computadoras</string>
+    <string name="pn_access_dialog_body">AirBridge leerá las notificaciones de este teléfono y las mostrará en las computadoras que vinculaste, para que puedas responderlas o borrarlas ahí.\n\nSe envían solo a tus propios dispositivos vinculados, cifradas, y nunca se suben a ningún sitio. No se envía nada mientras este interruptor está desactivado.\n\nEn la siguiente pantalla, activa “%1$s”. Si el interruptor está en gris, vuelve atrás, abre Información de la app › ⋮ › Permitir configuración restringida e inténtalo de nuevo.</string>
+    <string name="pn_continue">Continuar</string>
+    <string name="pn_apps_title">Apps</string>
+    <string name="pn_apps_all">Todas las apps</string>
+    <plurals name="pn_apps_muted">
+        <item quantity="one">%1$d app oculta</item>
+        <item quantity="many">%1$d apps ocultas</item>
+        <item quantity="other">%1$d apps ocultas</item>
+    </plurals>
+    <string name="pn_apps_header">Las notificaciones de las apps activadas llegan a tus computadoras. Primero aparecen las apps que notificaron hace poco.</string>
+    <string name="pn_apps_loading">Cargando apps…</string>
+    <string name="pn_private_hint">Cuando la pantalla de bloqueo oculta el contenido confidencial, las notificaciones esperan hasta que desbloqueas el teléfono.</string>
+    <string name="pn_calls_title">Llamadas en tu computadora</string>
+    <string name="pn_calls_sub">Mira quién llama y responde, rechaza o termina la llamada desde tu computadora. El audio de la llamada se queda en tu teléfono.</string>
+    <string name="pn_calls_dialog_body">Para mostrar las llamadas y responderlas o terminarlas, AirBridge necesita el permiso de Teléfono. Los contactos son opcionales y solo se usan para mostrar el nombre de cada número.\n\nLa llamada se queda en tu teléfono: habla por su altavoz, su auricular o un audífono Bluetooth. Android no permite que las apps lleven el audio de una llamada a una computadora.\n\nLos datos de la llamada se envían solo a tus propios dispositivos vinculados, cifrados.</string>
+    <string name="pn_calls_limited_title">El permiso de Teléfono está desactivado</string>
+    <string name="pn_calls_limited_sub">A tu computadora solo llegan las llamadas que tu app de teléfono muestra en una notificación, y puede que no puedas responderlas. Permite Teléfono en los permisos de la app.</string>
+    <string name="promirror_notif_title">Activa la depuración inalámbrica</string>
+    <string name="promirror_notif_text">Toca para abrir las opciones para desarrolladores, para la duplicación Pro</string>
+</resources>

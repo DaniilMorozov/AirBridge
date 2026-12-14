@@ -36,6 +36,11 @@ const IDLE_STOP: Duration = Duration::from_secs(2 * 3600);
 /// The shared page, byte-identical in every app.
 const PAGE: &str = include_str!("../assets/airweb.html");
 
+/// The page for a link that opens nothing. It says why ("gone", "short", "wait") in the visitor's language, and not whose computer this is.
+fn stop_page(why: &str) -> String {
+    PAGE.replace("{{NAME}}", "AirWeb").replace("data-stop=\"\"", &format!("data-stop=\"{why}\""))
+}
+
 struct Peer {
     label: String,
     joined: Instant,
@@ -445,7 +450,7 @@ impl Session {
                 }
             }
             if req.path == "/" && req.method == "GET" {
-                return html(&mut s, 403, "Forbidden", &aw::expired_page(), false).await;
+                return html(&mut s, 403, "Forbidden", &stop_page("gone"), false).await;
             }
             return simple(&mut s, 403, "Forbidden", "").await;
         }
@@ -480,8 +485,8 @@ impl Session {
                 }
                 Ok(())
             }
-            Short::Miss => html(s, 404, "Not Found", &aw::notice_page("This short link has expired or isn't right", "On a device that is already connected, open the Invite section and ask for a new short link."), false).await,
-            Short::Locked => html(s, 429, "Too Many Requests", &aw::notice_page("Too many wrong tries", "Wait a minute, then type the short link again."), false).await,
+            Short::Miss => html(s, 404, "Not Found", &stop_page("short"), false).await,
+            Short::Locked => html(s, 429, "Too Many Requests", &stop_page("wait"), false).await,
         }
     }
 

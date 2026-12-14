@@ -490,7 +490,7 @@ pub async fn run(hint: LinkHint, notify: impl Fn(Notice) + Send + Sync + 'static
                     Some(Command::AirWebPick) => {
                         if let Some(s) = airweb.clone() {
                             tokio::spawn(async move {
-                                let paths = platform::files::pick("Share with AirWeb").await;
+                                let paths = platform::files::pick(&tr!("Share with AirWeb")).await;
                                 if !paths.is_empty() {
                                     s.add(paths);
                                 }

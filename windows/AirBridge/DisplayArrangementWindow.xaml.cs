@@ -134,7 +134,7 @@ namespace AirBridge
             StrengthFirm.IsChecked = s.CaptureStrength == "firm";
             double px = LayoutData.ThresholdFor(s.CaptureStrength);
             StrengthHint.Text = Words.T("Keep pushing about {0} px past the edge within half a second to cross.", $"{px:0}") +
-                (s.CaptureRequireAlt ? " Hold Alt while pushing." : "");
+                (s.CaptureRequireAlt ? (" " + Words.T("Hold Alt while pushing.")) : "");
         }
 
         // ------------------------------------------------------------------ data
@@ -195,7 +195,7 @@ namespace AirBridge
                         CornerRadius = new CornerRadius(6),
                         Child = new TextBlock
                         {
-                            Text = $"{n}{(m.Primary ? " · Primary" : "")}\n{b.Width}×{b.Height}",
+                            Text = $"{n}{(m.Primary ? " · " + Words.T("Primary") : "")}\n{b.Width}×{b.Height}",
                             Foreground = Res("Foreground"), FontSize = 12, TextAlignment = TextAlignment.Center,
                             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                         },
@@ -254,7 +254,7 @@ namespace AirBridge
             {
                 LeaseDot.Fill = Res("Accent");
                 LeaseText.Text = Words.T("Controlled by {0}", ControlState.NameOf(controlledBy)) +
-                    (ControlState.ControlledExplicit ? " · its cursor is on this PC" : " · trackpad or touch input");
+                    (ControlState.ControlledExplicit ? (" " + Words.T("· its cursor is on this PC")) : (" " + Words.T("· trackpad or touch input")));
             }
             else
             {
@@ -280,7 +280,7 @@ namespace AirBridge
                        new TextBlock { FontSize = 11, Margin = new Thickness(0, 2, 0, 0) },
                        new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = enabled, Tag = edge, VerticalAlignment = VerticalAlignment.Center });
                 grid.Children.Add(new StackPanel { Children = { row.Line, row.Sub } });
-                AutomationProperties.SetName(row.Toggle, Words.T("Allow crossing through the {0} edge", edge));
+                AutomationProperties.SetName(row.Toggle, Words.T("Allow crossing through the {0} edge", Words.T(edge.ToString())));
                 AutomationProperties.SetAutomationId(row.Toggle, $"edge:{edge}");
                 row.Toggle.Checked += EdgeToggle_Changed;
                 row.Toggle.Unchecked += EdgeToggle_Changed;
@@ -292,7 +292,7 @@ namespace AirBridge
             row.Line.Inlines.Clear();
             row.Line.Inlines.Add(new System.Windows.Documents.Run($"{edge} edge "));
             row.Line.Inlines.Add(new System.Windows.Documents.Run("→ ") { Foreground = Res("MutedForeground") });
-            row.Line.Inlines.Add(new System.Windows.Documents.Run(here.Count == 0 ? "nothing" : string.Join(", ", here.Select(r => here.Count == 1 ? r.Name : $"{r.Name} {r.Placement!.Size * 100:0}%")))
+            row.Line.Inlines.Add(new System.Windows.Documents.Run(here.Count == 0 ? Words.T("nothing") : string.Join(", ", here.Select(r => here.Count == 1 ? r.Name : $"{r.Name} {r.Placement!.Size * 100:0}%")))
             {
                 Foreground = assigned == null ? Res("MutedForeground") : Res("Foreground"),
                 FontWeight = assigned == null ? FontWeights.Normal : FontWeights.SemiBold,
@@ -304,7 +304,7 @@ namespace AirBridge
                 : here.Count > 1 ? Words.T("Shared · push through at the part that leads there") : Words.T("Online · push through to control");
             row.Sub.Foreground = assigned != null && ControlState.ControllingId == assigned.Id ? Res("Accent") : Res("MutedForeground");
             if (row.Toggle.IsChecked != enabled) row.Toggle.IsChecked = enabled;
-            row.Toggle.ToolTip = Words.T("Crossing through the {0} edge is {1}", edge.ToString().ToLowerInvariant(), (enabled ? "on" : "off"));
+            row.Toggle.ToolTip = Words.T("Crossing through the {0} edge is {1}", Words.T(edge.ToString().ToLowerInvariant()), Words.T(enabled ? "on" : "off"));
         }
 
         private readonly Dictionary<string, (string What, UIElement Row)> _peerRows = new();
@@ -411,7 +411,7 @@ namespace AirBridge
                     return b;
                 }
                 seg.Children.Add(Step("\uE738", Words.T("Less of the edge"), Math.Max(10, (pct - 1) / 5 * 5)));
-                seg.Children.Add(new TextBlock { Text = pct + "%", Width = 38, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = Res("Foreground"), ToolTip = "How much of the edge leads there" });
+                seg.Children.Add(new TextBlock { Text = pct + "%", Width = 38, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = Res("Foreground"), ToolTip = Words.T("How much of the edge leads there") });
                 seg.Children.Add(Step("\uE710", Words.T("More of the edge"), Math.Min(100, pct / 5 * 5 + 5)));
                 seg.Children.Add(new Border { Width = 14 });
             }
@@ -421,11 +421,11 @@ namespace AirBridge
                 {
                     Style = (Style)FindResource("Segment"),
                     GroupName = "edge:" + r.Id,
-                    Content = c == null ? Words.T("Off") : c.ToString(),
+                    Content = c == null ? Words.T("Off") : Words.T(c.ToString()!),
                     IsChecked = c == current,
                     Tag = (r, c),
                 };
-                AutomationProperties.SetName(rb, c == null ? Words.T("{0}: not arranged", r.Name) : Words.T("{0}: {1} edge", r.Name, c));
+                AutomationProperties.SetName(rb, c == null ? Words.T("{0}: not arranged", r.Name) : Words.T("{0}: {1} edge", r.Name, Words.T(c.ToString()!)));
                 AutomationProperties.SetAutomationId(rb, $"peer:{r.Id}:{c?.ToWire() ?? "off"}");
                 rb.Checked += EdgeChoice_Checked;
                 seg.Children.Add(rb);

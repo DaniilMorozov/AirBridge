@@ -19,19 +19,19 @@ nonisolated enum ProMirrorError: Error, Equatable, Sendable {
 
     func message(phone: String) -> String {
         switch self {
-        case .notSetUp: return "Pro mirroring isn't set up for \(phone) yet. Choose Set Up Pro Mirroring."
-        case .wirelessDebuggingOff: return "Wireless debugging is off on \(phone). Turn it on in Developer options, then try again."
-        case .notOnNetwork: return "\(phone) isn't on this Wi-Fi. Join the same network as this Mac, then try again."
-        case .wrongCode: return "That code didn't work. Check the 6 digits on the phone and enter them again."
-        case .pairingFailed(let d): return d.isEmpty ? "Pairing didn't finish. Open the pairing code again on the phone and retry." : "Pairing didn't finish (\(d)). Open the pairing code again on the phone and retry."
-        case .notPaired: return "\(phone) no longer trusts this Mac. Set up Pro mirroring again to pair."
-        case .unauthorized: return "\(phone) hasn't allowed this Mac yet. Check the phone for a prompt, or pair again."
-        case .offline: return "\(phone) stopped answering. Toggle Wireless debugging off and on, then try again."
-        case .serverMismatch: return "The mirroring helper on \(phone) is out of date. Try again to replace it."
-        case .serverFailed(let d): return d.isEmpty ? "\(phone) couldn't start screen capture. Try again." : "\(phone) couldn't start screen capture (\(d)). Try again."
-        case .adbMissing: return "This copy of AirBridge is missing its Pro mirroring tools. Reinstall AirBridge."
-        case .timeout: return "\(phone) took too long to answer. Check Wi-Fi, then try again."
-        case .streamEnded: return "The connection to \(phone) ended. Try again."
+        case .notSetUp: return tr("Pro mirroring isn't set up for {0} yet. Choose Set Up Pro Mirroring.", phone)
+        case .wirelessDebuggingOff: return tr("Wireless debugging is off on {0}. Turn it on in Developer options, then try again.", phone)
+        case .notOnNetwork: return tr("{0} isn't on this Wi-Fi. Join the same network as this Mac, then try again.", phone)
+        case .wrongCode: return tr("That code didn't work. Check the 6 digits on the phone and enter them again.")
+        case .pairingFailed(let d): return d.isEmpty ? tr("Pairing didn't finish. Open the pairing code again on the phone and retry.") : tr("Pairing didn't finish ({0}). Open the pairing code again on the phone and retry.", d)
+        case .notPaired: return tr("{0} no longer trusts this Mac. Set up Pro mirroring again to pair.", phone)
+        case .unauthorized: return tr("{0} hasn't allowed this Mac yet. Check the phone for a prompt, or pair again.", phone)
+        case .offline: return tr("{0} stopped answering. Toggle Wireless debugging off and on, then try again.", phone)
+        case .serverMismatch: return tr("The mirroring helper on {0} is out of date. Try again to replace it.", phone)
+        case .serverFailed(let d): return d.isEmpty ? tr("{0} couldn't start screen capture. Try again.", phone) : tr("{0} couldn't start screen capture ({1}). Try again.", phone, d)
+        case .adbMissing: return tr("This copy of AirBridge is missing its Pro mirroring tools. Reinstall AirBridge.")
+        case .timeout: return tr("{0} took too long to answer. Check Wi-Fi, then try again.", phone)
+        case .streamEnded: return tr("The connection to {0} ended. Try again.", phone)
         case .other(let d): return d
         }
     }

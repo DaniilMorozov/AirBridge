@@ -675,7 +675,7 @@ fn draw_screen_time(w: &MainWindow, s: &AppState) {
     w.set_st_can_back(back < 29 && crate::screentime::day(back + 1).0 >= oldest);
     w.set_st_can_forward(back > 0);
     let day = dev.days.get(&key);
-    w.set_st_total(day.map_or("No use".into(), |d| features::screentime::amount(d.secs)).into());
+    w.set_st_total(day.map_or(tr!("No use"), |d| crate::words::short(&features::screentime::amount(d.secs))).into());
     let extra = day
         .map(|d| [d.unlocks.map(|u| format!("{u} pickup{}", if u == 1 { "" } else { "s" })), d.notifs.map(|n| format!("{n} notification{}", if n == 1 { "" } else { "s" }))].into_iter().flatten().collect::<Vec<_>>().join(" · "))
         .unwrap_or_default();
@@ -686,7 +686,7 @@ fn draw_screen_time(w: &MainWindow, s: &AppState) {
     let mut apps = day.map(|d| d.apps.clone()).unwrap_or_default();
     apps.sort_by_key(|a| std::cmp::Reverse(a.secs));
     let most = apps.first().map_or(1, |a| a.secs.max(1)) as f32;
-    let rows: Vec<StApp> = apps.iter().take(6).map(|a| StApp { name: a.name.as_str().into(), time: features::screentime::amount(a.secs).into(), frac: a.secs as f32 / most }).collect();
+    let rows: Vec<StApp> = apps.iter().take(6).map(|a| StApp { name: a.name.as_str().into(), time: crate::words::short(&features::screentime::amount(a.secs)).into(), frac: a.secs as f32 / most }).collect();
     w.set_st_apps(ModelRc::from(Rc::new(VecModel::from(rows))));
 }
 
@@ -728,7 +728,7 @@ fn notif_row(n: &crate::notif::Item, now: u64) -> NotifRow {
         app: if n.device.is_empty() { n.app.clone() } else { format!("{} · {}", n.app, n.device) }.into(),
         title: n.title.as_str().into(),
         body: n.body.as_str().into(),
-        age: crate::notif::age(n.ts, now).into(),
+        age: crate::words::short(&crate::notif::age(n.ts, now)).into(),
         has_icon: icon.is_some(),
         icon: icon.unwrap_or_default(),
         reply: n.reply,
@@ -802,7 +802,7 @@ fn draw_airweb(w: &MainWindow, s: &AppState) {
         c.1.clone()
     });
     w.set_aw_qr(qr);
-    w.set_aw_short(v.short.as_ref().map_or(String::new(), |(code, ttl)| format!("{}/j/{code} · {} min", v.base.trim_start_matches("http://"), ttl.div_ceil(60))).into());
+    w.set_aw_short(v.short.as_ref().map_or(String::new(), |(code, ttl)| format!("{}/j/{code} · {}", v.base.trim_start_matches("http://"), tr!("{0} min", ttl.div_ceil(60)))).into());
     let mut who = match v.peers.len() {
         0 => tr!("Nobody connected yet.").to_string(),
         1 => tr!("1 device connected: {0}", v.peers[0]),
@@ -818,7 +818,7 @@ fn draw_airweb(w: &MainWindow, s: &AppState) {
         .map(|(id, name, size, by)| AirFile {
             id: *id as i32,
             name: name.as_str().into(),
-            detail: format!("{} · {}", size_text(*size), by.as_ref().map_or("from this computer".to_string(), |b| format!("from {b}"))).into(),
+            detail: format!("{} · {}", size_text(*size), by.as_ref().map_or(tr!("from this computer"), |b| tr!("from {0}", b))).into(),
         })
         .collect();
     w.set_aw_files(ModelRc::from(Rc::new(VecModel::from(files))));
@@ -872,7 +872,7 @@ fn dropped(w: &MainWindow, paths: Vec<std::path::PathBuf>) {
     match targets.len() {
         0 => {
             DROPS.with(|d| d.borrow_mut().clear());
-            crate::xfer::desktop_notice("AirBridge", "No device that takes files is connected");
+            crate::xfer::desktop_notice("AirBridge", &tr!("No device that takes files is connected"));
         }
         1 => w.invoke_drop_send(targets[0].id.clone()),
         _ => {
@@ -1087,10 +1087,10 @@ fn show_language(w: &MainWindow) {
 fn transfer_row(t: &crate::xfer::Transfer) -> TransferRow {
     use crate::xfer::State;
     let mb = |b: u64| if b >= 1 << 30 { format!("{:.1} GB", b as f64 / (1u64 << 30) as f64) } else if b >= 1 << 20 { format!("{:.0} MB", b as f64 / (1u64 << 20) as f64) } else { format!("{} KB", b.div_ceil(1024)) };
-    let who = if t.incoming { tr!("from {0}", t.device) } else { format!("to {}", t.device) };
+    let who = if t.incoming { tr!("from {0}", t.device) } else { tr!("to {0}", t.device) };
     let (detail, progress) = match &t.state {
         State::Waiting => (tr!("Waiting for {0}…", t.device), -1.0),
-        State::Moving => (format!("{} of {} · {who}", mb(t.done), mb(t.total)), if t.total == 0 { 1.0 } else { t.done as f32 / t.total as f32 }),
+        State::Moving => (format!("{} · {who}", tr!("{0} of {1}", mb(t.done), mb(t.total))), if t.total == 0 { 1.0 } else { t.done as f32 / t.total as f32 }),
         State::Done if t.incoming => (tr!("Saved · {0} · Show", who), 1.0),
         State::Done => (tr!("Sent · {0}", who), 1.0),
         State::Failed(why) => (format!("{why} · {who}"), 0.0),

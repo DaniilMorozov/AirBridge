@@ -102,7 +102,7 @@ struct RingModeSetting: View {
 
     private var explanation: String {
         switch RingMode(rawValue: mode) ?? .smart {
-        case .smart: "Rings here when you're using this Mac or your phone is next to it, and then your phone stays quiet. Otherwise calls show here without a sound."
+        case .smart: tr("Rings here when you're using this Mac or your phone is next to it, and then your phone stays quiet. Otherwise calls show here without a sound.")
         case .always: tr("Every call rings here, and your phone stays quiet.")
         case .never: tr("Calls show here without a sound.")
         }

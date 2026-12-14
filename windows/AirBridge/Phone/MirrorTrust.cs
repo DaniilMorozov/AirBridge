@@ -126,7 +126,7 @@ namespace AirBridge.Phone
         private static void Run(string peerId, string op, string pkg, bool watch)
         {
             string name = PeerBus.Peers().FirstOrDefault(x => x.Id == peerId)?.Name ?? Words.T("the phone");
-            if (Adb is not string adb) { Reply(peerId, op, false, "setup", "Install Android platform-tools (adb) on this PC, then try again."); return; }
+            if (Adb is not string adb) { Reply(peerId, op, false, "setup", Words.T("Install Android platform-tools (adb) on this PC, then try again.")); return; }
             var (code, text) = Exec(adb, "devices -l", 10);
             var devices = ParseDevices(text);
             string? serial = Pick(devices, name);
@@ -135,9 +135,9 @@ namespace AirBridge.Phone
                 if (op != "grant") { Reply(peerId, op, true); return; } // nothing was granted from here
                 bool unauthorized = devices.Any(d => d.State == "unauthorized");
                 bool several = devices.Count(d => d.State == "device") > 1;
-                string msg = unauthorized ? $"Allow USB debugging on {name} (the prompt on its screen). Screen sharing is trusted right after."
-                    : several ? $"Several phones are connected to this PC. Leave only {name} connected, then try again."
-                    : $"Connect {name} to this PC with a USB cable, with USB debugging on in Developer options. Screen sharing is trusted right after.";
+                string msg = unauthorized ? Words.T("Allow USB debugging on {0} (the prompt on its screen). Screen sharing is trusted right after.", name)
+                    : several ? Words.T("Several phones are connected to this PC. Leave only {0} connected, then try again.", name)
+                    : Words.T("Connect {0} to this PC with a USB cable, with USB debugging on in Developer options. Screen sharing is trusted right after.", name);
                 Reply(peerId, op, false, several ? "unreachable" : "setup", msg);
                 if (watch && !several) Watch(peerId, op, pkg);
                 return;
@@ -145,7 +145,7 @@ namespace AirBridge.Phone
             var (c2, out2) = Exec(adb, $"-s {serial} shell \"{Command(op, pkg)}\"", 15);
             bool ok = Succeeded(op, out2);
             Log.Info($"mirror_trust {op} for {pkg}: {(ok ? "done" : FirstLine(out2))}");
-            Reply(peerId, op, ok, ok ? null : "failed", ok ? null : $"{name} didn't accept the change ({FirstLine(out2)}).");
+            Reply(peerId, op, ok, ok ? null : "failed", ok ? null : Words.T("{0} didn't accept the change ({1}).", name, FirstLine(out2)));
         }
 
         /// <summary>Keeps looking for the phone on USB for a while; grants as soon as it is there and allowed.</summary>

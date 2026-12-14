@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 
 /**
  * New versions without leaving the app: looks once per start, says so in a small card, and on "Update" downloads, checks and hands the
- * file to Android's installer. One request to the download page, nothing about this phone in it, and a switch in Settings.
+ * file to Android's installer. One request to GitHub, nothing about this phone in it, and a switch in Settings.
  * Not in the Play build: there Google Play updates the app.
  */
 object Updater {
@@ -42,7 +42,7 @@ object Updater {
 
     private const val TAG = "AirBridge.Update"
     private const val PREF = "UPDATE_CHECK"
-    private const val HOME = "https://github.com/ShazanZaidii/AirBridge/releases/latest/download/"
+    private const val HOME = "https://raw.githubusercontent.com/ShazanZaidii/AirBridge/updates/"
     private val ctx get() = ConnectionHub.app
     private val prefs get() = ctx.getSharedPreferences("AirBridgePrefs", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

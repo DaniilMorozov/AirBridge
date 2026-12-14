@@ -85,7 +85,7 @@ namespace AirBridge
             {
                 HostsPanel.Children.Add(new TextBlock
                 {
-                    Text = "Searching the network…\nIf your computer doesn't show up, make sure AirBridge is open on it and both are on the same network, or enter its address below.",
+                    Text = Words.T("Searching the network…\nIf your computer doesn't show up, make sure AirBridge is open on it and both are on the same network, or enter its address below."),
                     Style = (Style)FindResource("AB.Text.Caption"), TextAlignment = TextAlignment.Center,
                     Margin = new Thickness(8, 24, 8, 0),
                 });
@@ -96,8 +96,8 @@ namespace AirBridge
             {
                 paired.TryGetValue(host.Id, out var pp);
                 bool connected = pp?.Connected == true;
-                string status = connected ? Words.T("Connected") : pp != null ? "Paired · select to reconnect" : "Select to pair";
-                string addr = host.Addresses.FirstOrDefault()?.ToString() ?? "resolving…";
+                string status = connected ? Words.T("Connected") : pp != null ? Words.T("Paired · select to reconnect") : Words.T("Select to pair");
+                string addr = host.Addresses.FirstOrDefault()?.ToString() ?? Words.T("resolving…");
 
                 var btn = new Button
                 {
@@ -128,7 +128,7 @@ namespace AirBridge
                     if (connected || _pairing) return;
                     if (pp != null && pp.IsHost) { peers.ConnectNow(host.Id); ShowInfo(host.Name, "Reconnecting…"); return; }
                     var ip = host.Addresses.FirstOrDefault();
-                    if (ip == null) { ShowInfo(host.Name, "Still resolving that computer's address…", error: true); return; }
+                    if (ip == null) { ShowInfo(host.Name, Words.T("Still resolving that computer's address…"), error: true); return; }
                     _ = PairConfirmAsync(ip, host.Port, host.Id, host.Name);
                 };
                 HostsPanel.Children.Add(btn);
@@ -164,7 +164,7 @@ namespace AirBridge
             catch (Exception ex)
             {
                 Log.Error("Pairing failed", ex);
-                ShowInfo(name, "Pairing failed.", error: true);
+                ShowInfo(name, Words.T("Pairing failed."), error: true);
             }
             finally
             {
@@ -191,7 +191,7 @@ namespace AirBridge
                 DigitsText.Visibility = Visibility.Visible;
                 BusyBar.Visibility = Visibility.Collapsed;
                 PairStatus.Foreground = Res("AB.MutedForeground");
-                PairStatus.Text = $"Check that {_targetName} shows the same code, then select \"Codes match\" here and Accept on {_targetName}.";
+                PairStatus.Text = Words.T("Check that {0} shows the same code, then select \"Codes match\" here and Accept on {1}.", _targetName, _targetName);
                 ConfirmButtons.Visibility = Visibility.Visible;
                 ConfirmButton.IsEnabled = CancelButton.IsEnabled = true;
                 ConfirmButton.Focus();
@@ -240,9 +240,9 @@ namespace AirBridge
             if (text.StartsWith("airbridge:", StringComparison.OrdinalIgnoreCase))
             {
                 var link = PairLink.TryParse(text);
-                if (link == null) { ShowInfo("Pairing link", "That pairing link is not valid or has expired.", error: true); return; }
+                if (link == null) { ShowInfo(Words.T("Pairing link"), Words.T("That pairing link is not valid or has expired."), error: true); return; }
                 SetPairing(true, link.Name);
-                ShowInfo(link.Name, $"Pairing with {link.Name}…", busy: true);
+                ShowInfo(link.Name, Words.T("Pairing with {0}…", link.Name), busy: true);
                 try
                 {
                     string? error = await peers.PairWithLinkAsync(link);
@@ -258,10 +258,10 @@ namespace AirBridge
             int colon = text.LastIndexOf(':');
             if (colon > 0 && text.Count(c => c == ':') == 1)
             {
-                if (!int.TryParse(text[(colon + 1)..], out port) || port is < 1 or > 65535) { ShowInfo(Words.T("Address"), "Invalid port.", error: true); return; }
+                if (!int.TryParse(text[(colon + 1)..], out port) || port is < 1 or > 65535) { ShowInfo(Words.T("Address"), Words.T("Invalid port."), error: true); return; }
                 hostPart = text[..colon];
             }
-            if (!IPAddress.TryParse(hostPart.Trim('[', ']'), out var ip)) { ShowInfo(Words.T("Address"), "Enter an IP address such as 192.168.1.20:47632, or paste a pairing link.", error: true); return; }
+            if (!IPAddress.TryParse(hostPart.Trim('[', ']'), out var ip)) { ShowInfo(Words.T("Address"), Words.T("Enter an IP address such as 192.168.1.20:47632, or paste a pairing link."), error: true); return; }
             await PairConfirmAsync(ip, port, null, ip.ToString());
         }
 

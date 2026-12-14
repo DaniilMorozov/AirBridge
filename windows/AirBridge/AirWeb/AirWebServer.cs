@@ -403,7 +403,7 @@ namespace AirBridge.AirWeb
             if (!Http.TokenMatches(req.Q("t"), Token))
             {
                 if (IsRetired(req.Q("t"))) { await Moved(stream, req); return; }
-                if (req.Path == "/" && req.Method == "GET") await Html(stream, 403, "Forbidden", Http.ExpiredPage());
+                if (req.Path == "/" && req.Method == "GET") await Html(stream, 403, "Forbidden", StopPage("gone"));
                 else await Simple(stream, 403, "Forbidden");
                 return;
             }
@@ -447,6 +447,9 @@ namespace AirBridge.AirWeb
             await s.WriteAsync(body);
         }
 
+        /// <summary>The page for a link that opens nothing. It says why ("gone", "short", "wait") in the visitor's language, and not whose PC this is.</summary>
+        private string StopPage(string why) => _host.Page().Replace("{{NAME}}", "AirWeb").Replace("data-stop=\"\"", $"data-stop=\"{why}\"");
+
         private static async Task Html(Stream s, int code, string reason, string page, bool headOnly = false)
         {
             var body = Encoding.UTF8.GetBytes(page);
@@ -472,10 +475,10 @@ namespace AirBridge.AirWeb
                     if (req.Method != "HEAD") await s.WriteAsync(body);
                     break;
                 case AirWebShortLink.Outcome.Miss:
-                    await Html(s, 404, "Not Found", Http.NoticePage(Words.T("This short link has expired or isn't right"), "On a device that is already connected, open the Invite section and ask for a new short link."));
+                    await Html(s, 404, "Not Found", StopPage("short"));
                     break;
                 default:
-                    await Html(s, 429, "Too Many Requests", Http.NoticePage(Words.T("Too many wrong tries"), Words.T("Wait a minute, then type the short link again.")));
+                    await Html(s, 429, "Too Many Requests", StopPage("wait"));
                     break;
             }
         }

@@ -523,7 +523,7 @@ nonisolated final class AirWebServer: @unchecked Sendable {
             }
             guard AirWebHTTP.tokenMatches(req.query["t"], token) else {
                 if isRetired(req.query["t"]) { try moved(fd, req); return }
-                if req.path == "/" && req.method == "GET" { try html(fd, 403, "Forbidden", AirWebHTTP.expiredPage) }
+                if req.path == "/" && req.method == "GET" { try html(fd, 403, "Forbidden", stopPage("gone")) }
                 else { try simple(fd, 403, "Forbidden") }
                 return
             }
@@ -591,10 +591,9 @@ nonisolated final class AirWebServer: @unchecked Sendable {
             let head = AirWebHTTP.head(302, "Found", "text/plain; charset=utf-8", Int64(body.count), extra: "Location: /?t=\(token)\r\n")
             try Self.sendAll(fd, Array(head.utf8) + (req.method == "HEAD" ? [] : body))
         case .miss:
-            try html(fd, 404, "Not Found", AirWebHTTP.shortMissPage(tr("This short link has expired or isn't right"),
-                "On a device that is already connected, open the Invite section and ask for a new short link."))
+            try html(fd, 404, "Not Found", stopPage("short"))
         case .locked:
-            try html(fd, 429, "Too Many Requests", AirWebHTTP.shortMissPage(tr("Too many wrong tries"), tr("Wait a minute, then type the short link again.")))
+            try html(fd, 429, "Too Many Requests", stopPage("wait"))
         }
     }
 
@@ -602,6 +601,11 @@ nonisolated final class AirWebServer: @unchecked Sendable {
         let body = Array("503 Busy, try again in a moment\n".utf8)
         try Self.sendAll(fd, Array(AirWebHTTP.head(503, "Service Unavailable", "text/plain; charset=utf-8", Int64(body.count),
                                                    extra: "Retry-After: 5\r\n").utf8) + body)
+    }
+
+    /// The page for a link that opens nothing. It says why ("gone", "short", "wait") in the visitor's language, and not whose Mac this is.
+    private func stopPage(_ why: String) -> String {
+        (host?.page() ?? "").replacingOccurrences(of: "{{NAME}}", with: "AirWeb").replacingOccurrences(of: "data-stop=\"\"", with: "data-stop=\"\(why)\"")
     }
 
     private func html(_ fd: Int32, _ code: Int, _ reason: String, _ page: String, headOnly: Bool = false) throws {
@@ -1149,21 +1153,4 @@ nonisolated enum AirWebHTTP {
         }
         return out + "\""
     }
-
-    static func shortMissPage(_ title: String, _ detail: String) -> String { """
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>AirWeb</title>
-<style>body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:#f4f4f3;color:#1b1b1b;margin:0;padding:24px;line-height:1.5}
-@media (prefers-color-scheme:dark){body{background:#161616;color:#ececec}}main{max-width:32rem;margin:10vh auto}</style></head>
-<body><main><h1 style="font-size:1.4rem">\(escapeHtml(title))</h1><p>\(escapeHtml(detail))</p></main></body></html>
-""" }
-
-    static let expiredPage = """
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>AirWeb</title>
-<style>body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:#f4f4f3;color:#1b1b1b;margin:0;padding:24px;line-height:1.5}
-@media (prefers-color-scheme:dark){body{background:#161616;color:#ececec}}main{max-width:32rem;margin:10vh auto}</style></head>
-<body><main><h1 style="font-size:1.4rem">This link has stopped working</h1>
-<p>Scan the code on the Mac again to get a new link.</p></main></body></html>
-"""
 }

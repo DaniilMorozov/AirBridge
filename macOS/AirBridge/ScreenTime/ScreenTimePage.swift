@@ -380,7 +380,7 @@ private struct Summary: View {
 
     private var changeLine: (text: String, up: Bool?)? {
         guard let change = r.change, let pct = r.changePercent, let base = r.baseline else { return nil }
-        let vs = r.range == .day ? "your usual \(STFormat.duration(base))" : "last week's \(STFormat.duration(base)) a day"
+        let vs = r.range == .day ? tr("your usual {0}", STFormat.duration(base)) : tr("last week's {0} a day", STFormat.duration(base))
         if abs(pct) < 10 || abs(change) < 300 { return (tr("In line with {0}", vs), nil) }
         return change > 0 ? (tr("{0} above {1}", STFormat.duration(change), vs), true) : (tr("{0} below {1}", STFormat.duration(-change), vs), false)
     }
@@ -501,7 +501,7 @@ private struct UsageChart: View {
                     }
                 }
                 if r.bars.isEmpty {
-                    Text(day && r.total > 0 ? tr("These devices don't send hour-by-hour numbers yet.") : tr("Nothing used in this {0}.", day ? "day" : "week"))
+                    Text(day && r.total > 0 ? tr("These devices don't send hour-by-hour numbers yet.") : tr("Nothing used in this {0}.", tr(day ? "day" : "week")))
                         .font(.system(size: 13)).foregroundStyle(Ink.tertiary)
                         .frame(maxWidth: .infinity, minHeight: 200)
                 } else {
@@ -602,7 +602,7 @@ private struct UsageChart: View {
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(Ink.hairline)
-                AxisValueLabel { if let d = v.as(Double.self) { Text(day ? "\(Int(d))m" : axisHours(d)).font(.system(size: 10.5)).foregroundStyle(Ink.tertiary) } }
+                AxisValueLabel { if let d = v.as(Double.self) { Text(day ? tr("{0}m", Int(d)) : axisHours(d)).font(.system(size: 10.5)).foregroundStyle(Ink.tertiary) } }
             }
         }
         .chartOverlay { proxy in
@@ -646,7 +646,7 @@ private struct UsageChart: View {
         return r.weekDays[i].formatted(.dateTime.weekday(.abbreviated))
     }
 
-    private func axisHours(_ h: Double) -> String { h == 0 ? "0" : (h == h.rounded() ? "\(Int(h))h" : String(format: "%.1fh", h)) }
+    private func axisHours(_ h: Double) -> String { h == 0 ? "0" : (tr("{0}h", h == h.rounded() ? "\(Int(h))" : String(format: "%.1f", h))) }
 
     private func tooltip(_ b: Int) -> some View {
         let parts = r.bars.filter { $0.bucket == b }
@@ -705,7 +705,7 @@ private struct AppsCard: View {
         Panel {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
-                    PanelTitle(title: tr("Most used"), detail: "\(all.count) \(all.count == 1 ? "app" : "apps")")
+                    PanelTitle(title: tr("Most used"), detail: all.count == 1 ? tr("1 app") : tr("{0} apps", all.count))
                     Spacer()
                     if sorts.count > 1 {
                         Segmented(items: sorts, selection: $model.sort, title: { s in
@@ -714,7 +714,7 @@ private struct AppsCard: View {
                     }
                 }
                 if all.isEmpty {
-                    Text(sort == .time ? tr("No apps used in this {0}.", r.range == .day ? "day" : "week") : tr("Nothing to count here."))
+                    Text(sort == .time ? tr("No apps used in this {0}.", tr(r.range == .day ? "day" : "week")) : tr("Nothing to count here."))
                         .font(.system(size: 13)).foregroundStyle(Ink.tertiary).padding(.vertical, 8)
                 }
                 VStack(spacing: 0) {
@@ -967,7 +967,7 @@ private struct AccessCard: View {
                     .background(Circle().fill(Ink.raised))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(tr("Fill in this Mac's whole day")).font(.system(size: 13.5, weight: .semibold))
-                    Text("Right now this Mac only counts from when AirBridge started. With Full Disk Access, AirBridge reads the records macOS keeps for its own Screen Time: today from midnight, and the weeks before.")
+                    Text(tr("Right now this Mac only counts from when AirBridge started. With Full Disk Access, AirBridge reads the records macOS keeps for its own Screen Time: today from midnight, and the weeks before."))
                         .font(.system(size: 12)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 12)
@@ -975,7 +975,7 @@ private struct AccessCard: View {
                     Button {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") { NSWorkspace.shared.open(url) }
                     } label: {
-                        Text("Open Full Disk Access").font(.system(size: 12, weight: .semibold)).foregroundStyle(.black)
+                        Text(tr("Open Full Disk Access")).font(.system(size: 12, weight: .semibold)).foregroundStyle(.black)
                             .padding(.horizontal, 14).padding(.vertical, 7)
                             .background(Capsule().fill(Color.white))
                     }
@@ -993,7 +993,7 @@ private struct EmptyPage: View {
             VStack(spacing: 12) {
                 Image(systemName: "hourglass").font(.system(size: 26, weight: .light)).foregroundStyle(Ink.secondary)
                 Text(tr("No screen time yet")).font(.system(size: 18, weight: .semibold))
-                Text("Your phone sends its screen time once AirBridge on it has Usage access. This Mac counts its own when \"This Mac's screen time\" is on in Settings.")
+                Text(tr("Your phone sends its screen time once AirBridge on it has Usage access. This Mac counts its own when \"This Mac's screen time\" is on in Settings."))
                     .font(.system(size: 13)).foregroundStyle(Ink.secondary).multilineTextAlignment(.center).frame(maxWidth: 440)
             }
             .frame(maxWidth: .infinity, minHeight: 320)

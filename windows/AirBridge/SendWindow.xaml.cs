@@ -26,7 +26,7 @@ namespace AirBridge
         private bool _sending;
         private bool _closed;
 
-        private const string Hint = "Click a device to send. Hold, or Ctrl+click, to choose several.";
+        private static string Hint => Words.T("Click a device to send. Hold, or Ctrl+click, to choose several.");
 
         public SendWindow(string[] paths)
         {
@@ -83,7 +83,7 @@ namespace AirBridge
             {
                 DeviceList.Children.Add(new TextBlock
                 {
-                    Text = "No connected devices. Waiting…", Style = (Style)FindResource("AB.Text.Caption"),
+                    Text = Words.T("No connected devices. Waiting…"), Style = (Style)FindResource("AB.Text.Caption"),
                     HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 20, 0, 0),
                 });
                 UpdatePicking();
@@ -155,7 +155,7 @@ namespace AirBridge
                 bool on = _chosen.Contains(id);
                 row.Mark.Text = picking ? (on ? "\uEC61" : "\uEA3A") : "";
                 row.Mark.Foreground = Res(on ? "AB.Foreground" : "AB.MutedForeground");
-                AutomationPropertiesHelper.SetName(row.Row, picking ? $"{row.Peer.Name}, {(on ? "selected" : "not selected")}" : $"Send to {row.Peer.Name}");
+                AutomationPropertiesHelper.SetName(row.Row, picking ? $"{row.Peer.Name}, {(on ? Words.T("selected") : Words.T("not selected"))}" : Words.T("Send to {0}", row.Peer.Name));
             }
             if (!_sending) SubtitleText.Text = picking ? Words.T("{0} selected", _chosen.Count) : Hint;
             SendButton.Visibility = picking ? Visibility.Visible : Visibility.Collapsed;
@@ -189,7 +189,7 @@ namespace AirBridge
                 var label = new TextBlock { Text = p.Name, Style = (Style)FindResource("AB.Text"), FontWeight = FontWeights.SemiBold };
                 var bar = new ProgressBar { Style = (Style)FindResource("AB.Progress"), Margin = new Thickness(0, 6, 0, 4) };
                 bool viaLink = fast && p.Caps.Contains(LinkWire.CapJoin);
-                var state = new TextBlock { Text = viaLink ? "Starting fast link…" : "Waiting for the device to accept…", Style = (Style)FindResource("AB.Text.Caption") };
+                var state = new TextBlock { Text = viaLink ? Words.T("Starting fast link…") : Words.T("Waiting for the device to accept…"), Style = (Style)FindResource("AB.Text.Caption") };
                 var row = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
                 row.Children.Add(label); row.Children.Add(bar); row.Children.Add(state);
                 DeviceList.Children.Add(row);
