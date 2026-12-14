@@ -224,6 +224,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/download-artifact@v4
         with: { path: got }
       - name: The list the apps look at, signed
@@ -246,12 +247,27 @@ jobs:
           set -euo pipefail
           # The draft that only carried the signed APK has done its work.
           if [ "$(gh release view "v$V" --json isDraft -q .isDraft 2>/dev/null)" = true ]; then gh release delete "v$V" --yes; fi
+          # The list isn't a download, so it stays off the release. Only 3.5 looks for it there: 3.6 carries it once more, for those.
+          mkdir list; cp up/updates.json up/updates.json.sig list/
+          case "$V" in 3.6.*) ;; *) rm up/updates.json up/updates.json.sig ;; esac
           gh release create "v$V" --draft --target "$GITHUB_SHA" --title "$(sed -n 's/^# //p' .github/release-notes.md | head -1)" --notes-file page.md up/*
           # Everything is up before anybody sees it.
           gh release edit "v$V" --draft=false --latest
+      - name: Tell the apps
+        run: |
+          set -euo pipefail
+          # The branch "updates" holds the list and nothing else.
+          git config user.name "$(git log -1 --format=%an)"; git config user.email "$(git log -1 --format=%ae)"
+          if git ls-remote --exit-code --heads origin updates >/dev/null; then git worktree add list-branch updates; else git worktree add --orphan -b updates list-branch; fi
+          cp list/* list-branch/; cd list-branch; git add updates.json updates.json.sig; git commit -qm "AirBridge $V"; git push -q origin HEAD:refs/heads/updates
       - name: Check what people get
         run: |
           set -euo pipefail
-          B=https://github.com/$GITHUB_REPOSITORY/releases/latest/download; sleep 10
-          for f in updates.json updates.json.sig; do curl -fsSL "$B/$f" | cmp - "up/$f"; done
+          # GitHub keeps an older copy for up to five minutes.
+          B=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/updates
+          for i in $(seq 40); do
+            if curl -fsSL "$B/updates.json" | cmp -s - list/updates.json && curl -fsSL "$B/updates.json.sig" | cmp -s - list/updates.json.sig; then break; fi
+            [ "$i" != 40 ] || { echo "::error::The apps don't get the new list"; exit 1; }; sleep 15; done
+          python3 -c 'import json; [print(f["url"], f["size"]) for f in json.load(open("list/updates.json"))["files"].values()]' | while read -r u n; do
+            [ "$(curl -sIL "$u" | tr -d '\r' | awk 'tolower($1)=="content-length:"{l=$2} END{print l}')" = "$n" ] || { echo "::error::$u"; exit 1; }; done
           echo "v$V is out"

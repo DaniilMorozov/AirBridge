@@ -55,6 +55,16 @@ peek into a file on Windows and Linux.
 
 Not every system allows everything. [This table](docs/what-works-where.md) shows what works where.
 
+## Languages
+
+| | |
+|---|---|
+| **International** | English · Deutsch · Français · Español |
+| **Indian** | हिन्दी · বাংলা · தமிழ் · తెలుగు · मराठी · ગુજરાતી · ಕನ್ನಡ |
+
+Pick yours in AirBridge's settings, on any device. AirWeb goes by the browser of whoever opens it, so your visitor reads it in
+their own language. Some of these haven't been checked by someone who speaks them yet, so if a sentence sounds odd, tell me.
+
 ## Before you install it
 
 I'd rather you hear these from me:

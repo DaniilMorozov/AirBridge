@@ -2,7 +2,7 @@
 
 One version for every system, built, tested and published by GitHub ([release.yml](../.github/workflows/release.yml)).
 
-1. `tools/release/set_version.sh 3.5.0` puts the version into every app.
+1. `tools/release/set_version.sh 3.6.0` puts the version into every app.
 2. Write `.github/release-notes.md`. Its first line is the title of the release.
 3. Commit, push to `main`.
 4. On GitHub: Actions, **Release**, Run workflow. Give the version and a sentence for the update card. It is a dry run unless
@@ -15,8 +15,9 @@ Pushing to the branch `release-test` is a dry run of whatever is on it.
 
 ## How the apps update
 
-Each release carries `updates.json` (version, what's new, and for every system the link, size and SHA-256) and `updates.json.sig`.
-An app reads both from `releases/latest/download/` once when it starts and, on a computer, once a day. The request says nothing but
+The branch `updates` holds two files and nothing else: `updates.json` (version, what's new, and for every system the link, size and
+SHA-256) and `updates.json.sig`. The workflow writes them once the release is out. (3.5 still looked beside the downloads, so 3.6
+carries the two files there as well, and later releases don't.) An app reads both once when it starts and, on a computer, once a day. The request says nothing but
 "AirBridge", and "Tell me about new versions" in Settings turns it off.
 
 - The list must be signed (ECDSA P-256, SHA-256) with the release key. The apps know only its public half, so a list or a download

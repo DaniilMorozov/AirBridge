@@ -1,6 +1,6 @@
 //! New versions without leaving the app: looks shortly after the start and once a day, says so in a small card, and on
-//! "Update" downloads, checks and puts the new AppImage in place of this one, then starts it. One request to the download
-//! page, nothing about this computer in it, and a switch in Settings (docs/releasing.md).
+//! "Update" downloads, checks and puts the new AppImage in place of this one, then starts it. One request to
+//! GitHub, nothing about this computer in it, and a switch in Settings (docs/releasing.md).
 
 use crate::ui::MainWindow;
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -15,7 +15,7 @@ use std::sync::{
 };
 use std::time::Duration;
 
-const HOME: &str = "https://github.com/ShazanZaidii/AirBridge/releases/latest/download/";
+const HOME: &str = "https://raw.githubusercontent.com/ShazanZaidii/AirBridge/updates/";
 /// Only a list signed with the release key counts, whoever it comes from.
 const KEY: &str = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEYK2STp5x4Cz2gYMSchgo8QgI2+rH8YKZudqRelvSr69EKBUILj2iLWeXTF7X0Xph5zgwRmHLQuwqQezrZgzAQA==";
 

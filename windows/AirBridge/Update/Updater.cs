@@ -12,15 +12,15 @@ namespace AirBridge.Update
 {
     /// <summary>
     /// New versions without leaving the app: looks shortly after the start and once a day, says so in a small card, and on "Update"
-    /// downloads, checks and starts the new one-file exe, which puts itself in place (Install.cs) and opens again. One request to the
-    /// download page, nothing about this PC in it, and a switch in Settings.
+    /// downloads, checks and starts the new one-file exe, which puts itself in place (Install.cs) and opens again. One request to
+    /// GitHub, nothing about this PC in it, and a switch in Settings.
     /// </summary>
     public static class Updater
     {
         public enum Phase { None, Ready, Loading, Installing, Failed }
         public sealed record State(Phase Phase, Release? Release = null, double Part = 0, string Why = "");
 
-        private const string Home = "https://github.com/ShazanZaidii/AirBridge/releases/latest/download/";
+        private const string Home = "https://raw.githubusercontent.com/ShazanZaidii/AirBridge/updates/";
         private static readonly string Folder = Path.Combine(Log.Dir, "Update");
         private static readonly HttpClient Http = new() { Timeout = Timeout.InfiniteTimeSpan };
         private static Timer? _daily;

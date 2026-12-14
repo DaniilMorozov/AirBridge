@@ -6,7 +6,7 @@ import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 import org.json.JSONObject
 
-/** The list of the newest version, `updates.json` beside the downloads of the latest release (docs/releasing.md). Pure. */
+/** The list of the newest version, `updates.json` on the branch `updates` (docs/releasing.md). Pure. */
 internal object UpdateList {
     data class Release(val version: String, val notes: String, val url: String, val size: Long, val sha256: String)
 
