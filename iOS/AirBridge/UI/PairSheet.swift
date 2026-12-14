@@ -13,7 +13,7 @@ struct PairSheet: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 18) {
-                Picker("How", selection: $mode) {
+                Picker(tr("How"), selection: $mode) {
                     Text(tr("Nearby")).tag(0)
                     Text(tr("Scan code")).tag(1)
                     Text(tr("Address")).tag(2)

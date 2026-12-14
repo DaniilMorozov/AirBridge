@@ -79,7 +79,7 @@ struct ScreenTimeView: View {
                 .chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisValueLabel(format: .dateTime.weekday(.narrow), centered: true).foregroundStyle(Ink.tertiary) } }
                 .chartYAxis { AxisMarks(values: .automatic(desiredCount: 3)) { v in
                     AxisGridLine().foregroundStyle(Ink.hairline)
-                    AxisValueLabel { if let h = v.as(Double.self) { Text("\(Int(h))h").foregroundStyle(Ink.tertiary) } }
+                    AxisValueLabel { if let h = v.as(Double.self) { Text(tr("{0}h", Int(h))).foregroundStyle(Ink.tertiary) } }
                 } }
                 .frame(height: 140)
                 .chartOverlay { proxy in

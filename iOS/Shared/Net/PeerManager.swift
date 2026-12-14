@@ -391,7 +391,7 @@ nonisolated final class PeerManager: @unchecked Sendable {
             case .pairFailed("not_pairing"): text = tr("That device is not accepting new pairings")
             case .pairFailed: text = tr("Pairing failed: the codes did not match")
             case .badHost(let why): text = why
-            default: text = "Could not reach \(s.peerName == "Unknown" ? "that address" : s.peerName)"
+            default: text = s.peerName == "Unknown" ? tr("Could not reach that address") : tr("Could not reach {0}", s.peerName)
             }
             onMain { AppModel.shared.notice(text) }
         }

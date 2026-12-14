@@ -36,24 +36,23 @@ struct AirBridgeShortcuts: AppShortcutsProvider {
 @MainActor enum IntentSend {
     /// Connects (iOS may have just started AirBridge for this), sends, and says where it went.
     static func clipboard(_ file: IntentFile?) async -> (String, Bool) {
-        let text = await send(file)
-        return (text, text.hasPrefix("Clipboard sent") || text.hasPrefix("Picture sent"))
+        await send(file)
     }
 
-    private static func send(_ file: IntentFile?) async -> String {
+    private static func send(_ file: IntentFile?) async -> (String, Bool) {
         Start.network()
         PeerManager.shared.appBecameActive()
         guard let peers = await connectedPeers(cap: "clip") else {
-            return "No device is connected. Check that your computer is on and on the same Wi-Fi."
+            return (tr("No device is connected. Check that your computer is on and on the same Wi-Fi."), false)
         }
-        let names = peers.count == 1 ? peers[0].name : "\(peers.count) devices"
+        let names = peers.count == 1 ? peers[0].name : tr("{0} devices", peers.count)
 
         if let file {
             let type = file.type ?? UTType(filenameExtension: (file.filename as NSString).pathExtension)
             if type?.conforms(to: .image) == true {
-                return await sendImage(file.data, names: names) ? "Picture sent to \(names)" : "Couldn't send that picture"
+                return await sendImage(file.data, names: names) ? (tr("Picture sent to {0}", names), true) : (tr("Couldn't send that picture"), false)
             }
-            guard let text = String(data: file.data, encoding: .utf8), !text.isEmpty else { return "There was nothing to send" }
+            guard let text = String(data: file.data, encoding: .utf8), !text.isEmpty else { return (tr("There was nothing to send"), false) }
             return await sendText(text, names: names)
         }
 
@@ -62,16 +61,16 @@ struct AirBridgeShortcuts: AppShortcutsProvider {
         if pb.hasStrings, let text = pb.string, !text.isEmpty { return await sendText(text, names: names) }
         if pb.hasURLs, let url = pb.url { return await sendText(url.absoluteString, names: names) }
         if pb.hasImages, let png = pb.image?.pngData() {
-            return await sendImage(png, names: names) ? "Picture sent to \(names)" : "Couldn't send that picture"
+            return await sendImage(png, names: names) ? (tr("Picture sent to {0}", names), true) : (tr("Couldn't send that picture"), false)
         }
-        return "Couldn't read the clipboard. Use the Send Clipboard shortcut from AirBridge's settings."
+        return (tr("Couldn't read the clipboard. Use the Send Clipboard shortcut from AirBridge's settings."), false)
     }
 
-    private static func sendText(_ text: String, names: String) async -> String {
+    private static func sendText(_ text: String, names: String) async -> (String, Bool) {
         ClipboardSync.shared.send(text: text, manual: true)
         // The message only has to leave the iPhone before iOS suspends AirBridge again.
         try? await Task.sleep(for: .milliseconds(600))
-        return "Clipboard sent to \(names)"
+        return (tr("Clipboard sent to {0}", names), true)
     }
 
     private static func sendImage(_ data: Data, names: String) async -> Bool {

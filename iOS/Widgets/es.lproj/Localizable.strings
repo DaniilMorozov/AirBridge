@@ -1,0 +1,8 @@
+"AirBridge Trackpad" = "Trackpad de AirBridge";
+"Content" = "Contenido";
+"Opens AirBridge and sends what you copied to your devices." = "Abre AirBridge y envía lo que copiaste a tus dispositivos.";
+"Opens AirBridge as a trackpad for your computer." = "Abre AirBridge como trackpad de tu computadora.";
+"Send ${content} with AirBridge" = "Enviar ${content} con AirBridge";
+"Send Clipboard" = "Enviar portapapeles";
+"Send Clipboard with AirBridge" = "Enviar portapapeles con AirBridge";
+"Sends what you copied to the computers and phones AirBridge is connected to." = "Envía lo que copiaste a las computadoras y teléfonos conectados con AirBridge.";

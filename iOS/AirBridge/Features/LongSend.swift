@@ -42,7 +42,7 @@ import UIKit
             }
         }
         guard ok else { return }
-        let r = BGContinuedProcessingTaskRequest(identifier: identifier, title: s.direction == .outgoing ? "Sending to \(s.peerName)" : "Receiving from \(s.peerName)",
+        let r = BGContinuedProcessingTaskRequest(identifier: identifier, title: s.direction == .outgoing ? tr("Sending to {0}", s.peerName) : tr("Receiving from {0}", s.peerName),
                                                  subtitle: s.fileCount == 1 ? s.firstName : tr("{0} files", s.fileCount))
         r.strategy = .fail
         do { try BGTaskScheduler.shared.submit(r) } catch { NSLog("AirBridge: no background time for this transfer: \(error.localizedDescription)") }

@@ -79,7 +79,7 @@ struct NotifCard: View {
                 }
                 if expanded && !notif.msgs.isEmpty {
                     ForEach(Array(notif.msgs.enumerated()), id: \.offset) { _, m in
-                        Text("\(m.me ? "You" : (m.from ?? "")): \(m.text)").font(.system(size: 14)).foregroundStyle(Ink.secondary)
+                        Text("\(m.me ? tr("You") : (m.from ?? "")): \(m.text)").font(.system(size: 14)).foregroundStyle(Ink.secondary)
                     }
                 } else if !notif.text.isEmpty {
                     Text(notif.text).font(.system(size: 14)).foregroundStyle(Ink.secondary).lineLimit(expanded ? nil : 2)
@@ -167,9 +167,9 @@ struct CallCard: View {
                         Text(call.caller).font(.system(size: 18, weight: .semibold)).foregroundStyle(Ink.text)
                         Group {
                             if call.state == "active", let since = call.since {
-                                Text("On \(call.peerName) · ") + Text(since, style: .timer)
+                                Text(call.peerName + " · ") + Text(since, style: .timer)
                             } else {
-                                Text(call.state == "ringing" ? "Calling \(call.peerName)" : "On hold on \(call.peerName)")
+                                Text(call.state == "ringing" ? tr("Incoming call · {0}", call.peerName) : tr("On hold · {0}", call.peerName))
                             }
                         }
                         .font(.system(size: 13)).foregroundStyle(Ink.secondary)
@@ -186,7 +186,7 @@ struct CallCard: View {
                         Button(call.speaker ? tr("Earpiece") : tr("Speaker")) { NotifCenter.call(call, call.speaker ? "speaker_off" : "speaker_on") }
                             .buttonStyle(PillButtonStyle(filled: false))
                     }
-                    if call.can.contains("end") { Button("End") { NotifCenter.call(call, "end") }.buttonStyle(PillButtonStyle()) }
+                    if call.can.contains("end") { Button(tr("End")) { NotifCenter.call(call, "end") }.buttonStyle(PillButtonStyle()) }
                 }
                 Text(tr("The call's sound stays on {0}.", call.peerName)).font(.system(size: 12)).foregroundStyle(Ink.tertiary)
             }

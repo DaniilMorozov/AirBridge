@@ -78,19 +78,19 @@ import Observation
             if let l = m.bool("locked") { locked = l }
         case "mirror_stop":
             switch m.str("reason") {
-            case "locked": finish("The phone is locked")
-            case "user": finish("Stopped on the other device")
-            case "replaced": finish("Another device is showing this screen")
-            case "denied": finish("Not allowed on the other device")
-            case "timeout": finish("Nobody allowed it on the other device")
-            case "no ack": finish("The connection was too slow")
+            case "locked": finish(tr("The phone is locked"))
+            case "user": finish(tr("Stopped on the other device"))
+            case "replaced": finish(tr("Another device is showing this screen"))
+            case "denied": finish(tr("Not allowed on the other device"))
+            case "timeout": finish(tr("Nobody allowed it on the other device"))
+            case "no ack": finish(tr("The connection was too slow"))
             default: finish(tr("The other device stopped sharing its screen"))
             }
         case "error":
             switch m.str("code") {
             case "mirror_permission":
                 finish(m.str("reason") == nil ? tr("Screen recording is off for AirBridge on that computer. Allow it there, then try again.") : tr("Not allowed on the other device"))
-            case "mirror_codec": finish("That device can't encode its screen")
+            case "mirror_codec": finish(tr("That device can't encode its screen"))
             default: break
             }
         default: break

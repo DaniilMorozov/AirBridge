@@ -77,7 +77,7 @@ nonisolated final class TransferService: @unchecked Sendable {
 
     /// Session ended: delete partial files, stop senders.
     func teardown() {
-        for t in incoming.values { t.abort(notifyPeer: nil, message: "Disconnected") }
+        for t in incoming.values { t.abort(notifyPeer: nil, message: tr("Disconnected")) }
         for t in outgoing.values { t.finish(.failed("Disconnected"), notifyPeer: nil) }
         incoming.removeAll()
         outgoing.removeAll()
