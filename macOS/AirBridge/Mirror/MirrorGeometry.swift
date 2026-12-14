@@ -8,11 +8,14 @@ nonisolated enum MirrorGeometry {
 
     /// A mirror message written for a phone ("The phone disconnected"), with `device` (a computer's name) in its place.
     static func wording(_ text: String, device: String) -> String {
-        var t = text
-        for (a, b) in [(tr("The phone"), device), ("the phone", device), (tr("this phone"), device), (tr("Phone is"), "\(device) is")] {
-            t = t.replacingOccurrences(of: a, with: b)
-        }
-        return t
+        for (phone, computer) in [(tr("Stopped on the phone"), tr("Stopped on {0}", device)), (tr("Phone is locked"), tr("{0} is locked", device)),
+                                  (tr("Another computer is showing this phone"), tr("Another computer is showing {0}", device)),
+                                  (tr("Nobody allowed it on the phone"), tr("Nobody allowed it on {0}", device)),
+                                  (tr("Not allowed on the phone"), tr("Not allowed on {0}", device)),
+                                  (tr("The phone can't encode video for this Mac"), tr("{0} can't encode video for this Mac", device)),
+                                  (tr("The phone stopped sharing its screen"), tr("{0} stopped sharing its screen", device)),
+                                  (tr("The phone disconnected"), tr("{0} disconnected", device))] where text == phone { return computer }
+        return text
     }
 
     /// Target's `ptr_scroll px:true` gain (TargetController.GAIN on Android).

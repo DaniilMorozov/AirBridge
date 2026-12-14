@@ -602,7 +602,7 @@ private struct UsageChart: View {
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { v in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(Ink.hairline)
-                AxisValueLabel { if let d = v.as(Double.self) { Text(day ? "\(Int(d))m" : axisHours(d)).font(.system(size: 10.5)).foregroundStyle(Ink.tertiary) } }
+                AxisValueLabel { if let d = v.as(Double.self) { Text(day ? tr("{0}m", Int(d)) : axisHours(d)).font(.system(size: 10.5)).foregroundStyle(Ink.tertiary) } }
             }
         }
         .chartOverlay { proxy in
@@ -646,7 +646,7 @@ private struct UsageChart: View {
         return r.weekDays[i].formatted(.dateTime.weekday(.abbreviated))
     }
 
-    private func axisHours(_ h: Double) -> String { h == 0 ? "0" : (h == h.rounded() ? "\(Int(h))h" : String(format: "%.1fh", h)) }
+    private func axisHours(_ h: Double) -> String { h == 0 ? "0" : (tr("{0}h", h == h.rounded() ? "\(Int(h))" : String(format: "%.1f", h))) }
 
     private func tooltip(_ b: Int) -> some View {
         let parts = r.bars.filter { $0.bucket == b }
@@ -705,7 +705,7 @@ private struct AppsCard: View {
         Panel {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
-                    PanelTitle(title: tr("Most used"), detail: "\(all.count) \(all.count == 1 ? "app" : "apps")")
+                    PanelTitle(title: tr("Most used"), detail: all.count == 1 ? tr("1 app") : tr("{0} apps", all.count))
                     Spacer()
                     if sorts.count > 1 {
                         Segmented(items: sorts, selection: $model.sort, title: { s in

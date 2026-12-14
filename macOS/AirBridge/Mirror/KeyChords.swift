@@ -195,13 +195,13 @@ nonisolated struct KeyChords: Sendable {
 nonisolated enum KeyGuide {
     static func rows(from: String, to: String, style: KeyStyle) -> [(here: String, there: String)] {
         let pc = to == "windows" ? "Windows" : "Linux"
-        let superKey = to == "windows" ? "Windows key" : "Super key"
+        let superKey = to == "windows" ? tr("Windows key") : tr("Super key")
         switch (from, style) {
         case ("macos", .home) where to != "macos":
             return [
                 ("⌘C  ⌘V  ⌘X  ⌘Z  ⌘S  ⌘A  ⌘F", "Ctrl+C  Ctrl+V  Ctrl+X  Ctrl+Z  Ctrl+S  Ctrl+A  Ctrl+F"),
                 ("⌘Tab", tr("Alt+Tab: switch windows")),
-                ("⌘Space", to == "windows" ? "Start menu" : "App launcher"),
+                ("⌘Space", to == "windows" ? tr("Start menu") : tr("App launcher")),
                 ("⌘ alone", superKey),
                 ("⌘Q", tr("Alt+F4: close the window")),
                 ("⌘←  ⌘→", "Home  End"),
@@ -220,7 +220,7 @@ nonisolated enum KeyGuide {
                 ("Alt", "⌥"),
             ]
         default:
-            return [("Ctrl", to == "macos" ? "⌃" : "Ctrl"), ("Alt", to == "macos" ? "⌥" : "Alt"), ("Windows key", to == "macos" ? "⌘" : superKey)]
+            return [("Ctrl", to == "macos" ? "⌃" : "Ctrl"), ("Alt", to == "macos" ? "⌥" : "Alt"), (tr("Windows key"), to == "macos" ? "⌘" : superKey)]
         }
     }
 }

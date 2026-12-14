@@ -927,8 +927,8 @@ nonisolated final class Injector: @unchecked Sendable {
     private static func tellAutomationDenied() {
         DispatchQueue.main.async {
             let n = NSUserNotification()
-            n.title = "AirBridge can't use System Events"
-            n.informativeText = "Allow it in System Settings › Privacy & Security › Automation so phone shortcuts can reach the Dock."
+            n.title = tr("AirBridge can't use System Events")
+            n.informativeText = tr("Allow it in System Settings › Privacy & Security › Automation so phone shortcuts can reach the Dock.")
             NSUserNotificationCenter.default.deliver(n)
         }
     }

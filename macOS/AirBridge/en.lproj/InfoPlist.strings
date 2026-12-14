@@ -1,0 +1,4 @@
+"NSAppleEventsUsageDescription" = "AirBridge asks System Events to show or hide the menu bar when you tap the menu bar shortcut on your phone.";
+"NSBluetoothAlwaysUsageDescription" = "AirBridge uses Bluetooth to tell whether your phone is next to this Mac, so calls ring where you are, and to wake AirBridge on your iPhone when something is waiting for it.";
+"NSFocusStatusUsageDescription" = "AirBridge keeps phone calls from ringing on this Mac while a Focus or DND is on. The call still shows.";
+"NSLocalNetworkUsageDescription" = "AirBridge finds and connects to your phone and other computers on this network to sync the clipboard, send files and share the keyboard and mouse.";
