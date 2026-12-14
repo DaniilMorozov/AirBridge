@@ -77,7 +77,7 @@ been on a real iPhone yet (marked ⁶ and ⁷ below): please [say how it goes](h
 battery list, next to your Mac and headphones, and so do your Windows and Linux computers. Screen time from the phone and
 the computers adds up on one page, in a Mac widget, and on the Linux desktop.
 
-**Look inside a file.** On Windows, select a file in Explorer and press Space, as on a Mac.
+**Look inside a file.** Select a file in Explorer on Windows, or in GNOME Files or Nemo on Linux, and press Space, as on a Mac.
 
 **Your language.** English, German, French, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati and Kannada, picked in AirBridge's
 Settings on every device.

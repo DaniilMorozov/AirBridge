@@ -152,7 +152,7 @@ jobs:
       - name: Libraries
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q build-essential clang file pkg-config libdbus-1-dev libfontconfig-dev libgl1-mesa-dev libpipewire-0.3-dev libssl-dev libudev-dev libwayland-dev libx11-dev libxcursor-dev libxi-dev libxkbcommon-dev libxkbcommon-x11-dev libxrandr-dev xvfb openbox imagemagick xdotool x11-utils
+          sudo apt-get install -y -q build-essential clang file pkg-config libdbus-1-dev libfontconfig-dev libgl1-mesa-dev libpipewire-0.3-dev libssl-dev libudev-dev libwayland-dev libx11-dev libxcursor-dev libxi-dev libxkbcommon-dev libxkbcommon-x11-dev libxrandr-dev xvfb openbox imagemagick xdotool x11-utils x11-apps
       - uses: actions/cache@v4
         with:
           path: |
@@ -168,15 +168,8 @@ jobs:
         run: packaging/appimage.sh "$GITHUB_WORKSPACE/out"
       - name: Start it
         run: |
-          set -euo pipefail
-          export DISPLAY=:95 SLINT_BACKEND=winit-software; Xvfb :95 -screen 0 900x900x24 & sleep 2; openbox & sleep 1
-          out/*.AppImage --appimage-extract >/dev/null
-          squashfs-root/AppRun > log.txt 2>&1 & P=$!
-          for i in $(seq 60); do xdotool search --onlyvisible --name '^AirBridge$' && break; sleep 1; done || true
-          sleep 5; cat log.txt; mkdir -p picture; xwininfo -root -tree | head -30
-          kill -0 $P || { echo "::error::AirBridge isn't running"; exit 1; }
-          xdotool search --onlyvisible --name '^AirBridge$' || { echo "::error::AirBridge runs but shows no window"; exit 1; }
-          import -window root "picture/linux-$(uname -m).png"; kill $P
+          out/*.AppImage --appimage-extract >/dev/null; mkdir -p picture
+          tools/release/start_linux.sh "$PWD/squashfs-root/AppRun" "picture/linux-$(uname -m).png"
       - uses: actions/upload-artifact@v4
         with: { name: "linux-${{ matrix.runner }}", path: out/*.AppImage, retention-days: 7, compression-level: 0 }
       - uses: actions/upload-artifact@v4
