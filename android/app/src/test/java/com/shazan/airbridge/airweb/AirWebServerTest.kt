@@ -54,7 +54,7 @@ class AirWebServerTest {
     private val host = object : AirWebServer.Host {
         val taken = HashSet<String>()
         override fun deviceName() = "Dad's <Phone>"
-        override fun page() = "<html><title>{{NAME}}</title></html>"
+        override fun page() = "<html data-stop=\"\"><title>{{NAME}}</title></html>"
         override fun offered() = offered.map { it.first }
         override fun open(file: AirWebServer.WebFile): InputStream? = offered.firstOrNull { it.first.id == file.id }?.second?.inputStream()
             ?: if (file.size < 0) java.io.ByteArrayInputStream("streamed without a length".toByteArray()) else null
@@ -149,14 +149,14 @@ class AirWebServerTest {
         val r = raw("POST /u?n=x.txt HTTP/1.1\r\nContent-Length: 3\r\n\r\nabc".toByteArray())
         assertTrue(r, r.startsWith("HTTP/1.1 403"))
         assertTrue(dir.listFiles()!!.isEmpty())
-        // The expired page tells the person what to do.
-        assertTrue(String(get("/", withToken = false).second).contains("Scan the code on the phone again"))
+        // The page says the link is gone (in the visitor's language), and not whose phone this is.
+        assertEquals("<html data-stop=\"gone\"><title>AirWeb</title></html>", String(get("/", withToken = false).second))
     }
 
     @Test fun servesThePageWithTheEscapedName() {
         val (code, body) = get("/")
         assertEquals(200, code)
-        assertEquals("<html><title>Dad&#39;s &lt;Phone&gt;</title></html>", String(body))
+        assertEquals("<html data-stop=\"\"><title>Dad&#39;s &lt;Phone&gt;</title></html>", String(body))
         val c = url("/").openConnection() as HttpURLConnection
         assertTrue(c.getHeaderField("Content-Security-Policy").contains("default-src 'none'"))
         assertEquals("no-store", c.getHeaderField("Cache-Control"))
