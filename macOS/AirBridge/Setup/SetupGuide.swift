@@ -117,7 +117,7 @@ struct SetupStep: Identifiable {
                           else { Self.open("x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth") }
                       }),
             SetupStep(id: "focus", symbol: "moon", title: "Focus",
-                      why: "During a Focus or DND, phone calls still show on this Mac but don't ring.",
+                      why: tr("During a Focus or DND, phone calls still show on this Mac but don't ring."),
                       without: tr("Calls ring on this Mac even during a Focus or DND."),
                       action: tr("Allow Focus Status"),
                       state: {
@@ -131,14 +131,14 @@ struct SetupStep: Identifiable {
                           else { Self.open("x-apple.systempreferences:com.apple.preference.security?Privacy_Focus") }
                       }),
             SetupStep(id: "fda", symbol: "externaldrive", title: tr("Full Disk Access"),
-                      why: "Reads this Mac's own app usage history, so the Screen Time widget has the whole day, and the notifications Notification Center holds, so they show on your other computers too.",
-                      without: "The Screen Time widget only counts from when AirBridge was opened, and your other computers don't see this Mac's notifications.",
-                      action: "Open Full Disk Access Settings",
+                      why: tr("Reads this Mac's own app usage history, so the Screen Time widget has the whole day, and the notifications Notification Center holds, so they show on your other computers too."),
+                      without: tr("The Screen Time widget only counts from when AirBridge was opened, and your other computers don't see this Mac's notifications."),
+                      action: tr("Open Full Disk Access Settings"),
                       state: { MacUsageHistory.canRead() ? .done : .todo },
                       run: { Self.open("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") }),
             SetupStep(id: "net", symbol: "network", title: tr("Local Network"),
                       why: tr("Lets your phone and other computers find this computer and connect to it."),
-                      without: "No device can connect. If macOS asked and you chose Don't Allow, turn AirBridge on here.",
+                      without: tr("No device can connect. If macOS asked and you chose Don't Allow, turn AirBridge on here."),
                       action: tr("Open Local Network Settings"),
                       state: { AppModel.shared.readyPeers.isEmpty ? .unknown : .done },
                       run: { Self.open("x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork") }),
@@ -155,7 +155,7 @@ struct SetupStep: Identifiable {
                       state: { LoginItem.isOn ? .done : .todo },
                       run: { [weak self] in LoginItem.set(true); self?.refreshAsync() }),
             SetupStep(id: "widgets", symbol: "square.grid.2x2", title: tr("Widgets"),
-                      why: "The Batteries widget shows your phone's battery next to your Mac's; the AirBridge widget shows screen time for all your devices.",
+                      why: tr("The Batteries widget shows your phone's battery next to your Mac's; the AirBridge widget shows screen time for all your devices."),
                       without: tr("Nothing breaks; you just don't see them at a glance."),
                       action: "",
                       state: { .unknown },
@@ -262,9 +262,9 @@ struct SetupGuideView: View {
             .fixedSize(horizontal: false, vertical: true)
             if s.id == "widgets" {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("1. Click the date and time in the menu bar, then Edit Widgets at the bottom.")
-                    Text("2. Search for AirBridge and drag its widget onto the desktop or into Notification Center.")
-                    Text("3. Do the same with Batteries to see your phone's battery.")
+                    Text(tr("1. Click the date and time in the menu bar, then Edit Widgets at the bottom."))
+                    Text(tr("2. Search for AirBridge and drag its widget onto the desktop or into Notification Center."))
+                    Text(tr("3. Do the same with Batteries to see your phone's battery."))
                 }
                 .font(.system(size: 13.5)).foregroundStyle(Ink.secondary)
             }

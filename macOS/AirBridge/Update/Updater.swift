@@ -72,7 +72,7 @@ final class Updater: ObservableObject {
             do {
                 let app = Bundle.main.bundleURL
                 guard !app.path.contains("/AppTranslocation/"), FileManager.default.isWritableFile(atPath: app.deletingLastPathComponent().path) else {
-                    throw Trouble.place("Move AirBridge into Applications first, then try again.")
+                    throw Trouble.place(tr("Move AirBridge into Applications first, then try again."))
                 }
                 let dir = FileManager.default.temporaryDirectory.appendingPathComponent("airbridge-update-\(UUID().uuidString)")
                 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

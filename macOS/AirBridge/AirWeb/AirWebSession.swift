@@ -81,7 +81,7 @@ import UniformTypeIdentifiers
         // The other device loses the page if this Mac sleeps; keep it awake while AirWeb is open.
         if activity == nil {
             activity = ProcessInfo.processInfo.beginActivity(
-                options: [.userInitiated, .idleSystemSleepDisabled], reason: "AirWeb is sharing files")
+                options: [.userInitiated, .idleSystemSleepDisabled], reason: tr("AirWeb is sharing files"))
         }
         let dest = TransferService.destination
         DispatchQueue.global(qos: .utility).async { AirWebUpload.purgeLeftovers(in: dest) }
@@ -150,8 +150,8 @@ import UniformTypeIdentifiers
         if !fresh.isEmpty { offered += fresh }
         if skipped > 0 {
             show(notice: skipped == urls.count && urls.count == 1
-                 ? "Only files can be sent, not folders."
-                 : "Some items were skipped. Only files can be sent, not folders.")
+                 ? tr("Only files can be sent, not folders.")
+                 : tr("Some items were skipped. Only files can be sent, not folders."))
         }
     }
 

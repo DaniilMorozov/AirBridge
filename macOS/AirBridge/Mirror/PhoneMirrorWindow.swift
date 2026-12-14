@@ -327,7 +327,7 @@ final class MirrorWindow: NSWindow {
         guard usingPro, !closing else { return }
         if !streamed, e.canFallBack, PhoneMirrorHub.canMirror(peer) {
             root.screen.renderer?.clear()
-            startNormal(hint: e.message(phone: peer.name) + " Using normal mirroring.")
+            startNormal(hint: e.message(phone: peer.name) + " " + tr("Using normal mirroring."))
         }
     }
 
@@ -341,7 +341,7 @@ final class MirrorWindow: NSWindow {
         let setUp = ProMirrorHub.isSetUp(peer.id)
         if usingPro {
             let off = ProMirrorStore.record(peer.id)?.screenOff ?? false
-            let screen = MenuAction("Keep Phone Screen Off") { [weak self] in self?.pro?.setScreenOff(!off) }
+            let screen = MenuAction(tr("Keep Phone Screen Off")) { [weak self] in self?.pro?.setScreenOff(!off) }
             screen.state = off ? .on : .off
             m.addItem(screen)
             m.addItem(MenuAction(tr("Rotate Phone")) { [weak self] in self?.pro?.rotate() })
@@ -362,7 +362,7 @@ final class MirrorWindow: NSWindow {
                 m.addItem(MenuAction(tr("Open Wireless Debugging on Phone")) { [weak self] in
                     guard let self else { return }
                     ProMirrorHub.shared.openWirelessDebugging(self.peer.id)
-                    self.model.flash("Turn on Wireless debugging on \(self.peer.name), then choose Use Pro Mirroring.", seconds: 6)
+                    self.model.flash(tr("Turn on Wireless debugging on {0}, then choose Use Pro Mirroring.", self.peer.name), seconds: 6)
                 })
             }
             m.addItem(.separator())
@@ -511,7 +511,7 @@ final class MirrorWindow: NSWindow {
                 self.model.flash(tr("Keyboard given back to this Mac. Click the screen to capture it again."))
             }
             if started { model.flash(tr("Every key goes to {0}. Press esc three times to leave full screen.", peer.name)) }
-            else { model.flash("Allow AirBridge in System Settings › Privacy & Security › Accessibility to capture the keyboard.", seconds: 6) }
+            else { model.flash(tr("Allow AirBridge in System Settings › Privacy & Security › Accessibility to capture the keyboard."), seconds: 6) }
         } else if !want, cap.active {
             cap.stop()
             root.screen.releaseComputerKeys()

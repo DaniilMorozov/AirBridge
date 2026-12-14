@@ -116,9 +116,9 @@ import SwiftUI
 
     func openOnPhone() {
         if ProMirrorHub.shared.openWirelessDebugging(peerId) {
-            note = "Opening Developer options on \(name)…"
+            note = tr("Opening Developer options on {0}…", name)
         } else {
-            note = "Open Settings on \(name) yourself: AirBridge on the phone is not connected or too old."
+            note = tr("Open Settings on {0} yourself: AirBridge on the phone is not connected or too old.", name)
         }
     }
 
@@ -143,7 +143,7 @@ import SwiftUI
 
     func mirrorNow() {
         guard let p = PeerBus.shared.peers().first(where: { $0.id == peerId }) else {
-            note = "\(name) isn't connected to AirBridge right now."
+            note = tr("{0} isn't connected to AirBridge right now.", name)
             return
         }
         close?()
@@ -256,27 +256,27 @@ struct ProSetupView: View {
         switch model.step {
         case .intro:
             page(icon: "bolt.horizontal", step: nil, title: tr("Pro Mirroring"),
-                 text: "Mirror and control \(model.name) over Android's Wireless debugging. No screen-sharing prompt, no recording chip, quicker response, and control works without AirBridge's accessibility service.") {
-                bullet("Android 11 or later, on the same Wi-Fi as this Mac")
-                bullet("A few one-time steps on the phone")
-                bullet("Normal mirroring stays available as a fallback")
+                 text: tr("Mirror and control {0} over Android's Wireless debugging. No screen-sharing prompt, no recording chip, quicker response, and control works without AirBridge's accessibility service.", model.name)) {
+                bullet(tr("Android 11 or later, on the same Wi-Fi as this Mac"))
+                bullet(tr("A few one-time steps on the phone"))
+                bullet(tr("Normal mirroring stays available as a fallback"))
             } actions: {
                 primary(tr("Set Up")) { model.send(.begin) }
             }
         case .developerOptions:
-            page(icon: "hammer", step: 1, title: "Turn on Developer options",
-                 text: "On \(model.name), open Settings › About phone, then tap Build number seven times. On some phones it sits under Software information.") {
-                if model.phoneStatus?.developerOptions == true { done("Developer options are on") }
+            page(icon: "hammer", step: 1, title: tr("Turn on Developer options"),
+                 text: tr("On {0}, open Settings › About phone, then tap Build number seven times. On some phones it sits under Software information.", model.name)) {
+                if model.phoneStatus?.developerOptions == true { done(tr("Developer options are on")) }
             } actions: {
                 secondary(tr("Back")) { model.send(.back) }
                 Spacer()
                 primary(tr("Next")) { model.send(.next) }
             }
         case .wirelessDebugging:
-            page(icon: "wifi", step: 2, title: "Turn on Wireless debugging",
-                 text: "In Settings › System › Developer options, turn on Wireless debugging and allow it on this network.") {
+            page(icon: "wifi", step: 2, title: tr("Turn on Wireless debugging"),
+                 text: tr("In Settings › System › Developer options, turn on Wireless debugging and allow it on this network.")) {
                 if model.phoneHasHelper {
-                    linkButton("Open Developer options on the phone") { model.openOnPhone() }
+                    linkButton(tr("Open Developer options on the phone")) { model.openOnPhone() }
                 }
                 if model.phoneStatus?.wirelessDebugging == true { done("Wireless debugging is on") }
             } actions: {
@@ -285,27 +285,27 @@ struct ProSetupView: View {
                 primary(tr("Next")) { model.send(.next) }
             }
         case .waitingForPairing:
-            page(icon: "qrcode", step: 3, title: "Pair with a code",
-                 text: "Tap Wireless debugging, then Pair device with pairing code. This Mac finds the phone on its own.") {
+            page(icon: "qrcode", step: 3, title: tr("Pair with a code"),
+                 text: tr("Tap Wireless debugging, then Pair device with pairing code. This Mac finds the phone on its own.")) {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("Looking for \(model.name)…").font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text(tr("Looking for {0}…", model.name)).font(.system(size: 12)).foregroundStyle(.secondary)
                 }
                 .padding(.top, 2)
                 if model.phoneHasHelper {
-                    linkButton("Open Developer options on the phone") { model.openOnPhone() }
+                    linkButton(tr("Open Developer options on the phone")) { model.openOnPhone() }
                 }
             } actions: {
                 secondary(tr("Back")) { model.send(.back) }
                 Spacer()
             }
         case let .enterCode(svc, error):
-            page(icon: "number", step: 3, title: "Enter the pairing code",
-                 text: "Type the six digits shown on \(model.name) under Wi-Fi pairing code.") {
+            page(icon: "number", step: 3, title: tr("Enter the pairing code"),
+                 text: tr("Type the six digits shown on {0} under Wi-Fi pairing code.", model.name)) {
                 CodeField(code: $model.code, onChange: model.codeChanged, onSubmit: model.submit)
                     .padding(.top, 4)
                 if let error { Text(error.message(phone: model.name)).font(.system(size: 12)).foregroundStyle(.secondary) }
-                if let h = svc.host { Text("Found at \(h)").font(.system(size: 11)).foregroundStyle(.tertiary) }
+                if let h = svc.host { Text(tr("Found at {0}", h)).font(.system(size: 11)).foregroundStyle(.tertiary) }
             } actions: {
                 secondary(tr("Back")) { model.send(.back) }
                 Spacer()
@@ -313,25 +313,25 @@ struct ProSetupView: View {
                     .disabled(ProSetup.normalizeCode(model.code) == nil)
             }
         case .pairing:
-            page(icon: "link", step: 3, title: tr("Pairing…"), text: "Keep the pairing code open on the phone for a moment.") {
+            page(icon: "link", step: 3, title: tr("Pairing…"), text: tr("Keep the pairing code open on the phone for a moment.")) {
                 ProgressView().controlSize(.small)
             } actions: { EmptyView() }
         case .connecting:
-            page(icon: "link", step: 3, title: tr("Connecting…"), text: "Paired. Connecting to \(model.name).") {
+            page(icon: "link", step: 3, title: tr("Connecting…"), text: tr("Paired. Connecting to {0}.", model.name)) {
                 ProgressView().controlSize(.small)
             } actions: { EmptyView() }
         case .done:
-            page(icon: "checkmark", step: nil, title: "Pro mirroring is ready",
-                 text: "Mirror phone now uses Pro mirroring for \(model.name) whenever Wireless debugging is on.") {
+            page(icon: "checkmark", step: nil, title: tr("Pro mirroring is ready"),
+                 text: tr("Mirror phone now uses Pro mirroring for {0} whenever Wireless debugging is on.", model.name)) {
                 screenOffToggle
                 restartNote
             } actions: {
                 secondary(tr("Close")) { model.close?() }
                 Spacer()
-                primary("Mirror Now") { model.mirrorNow() }
+                primary(tr("Mirror Now")) { model.mirrorNow() }
             }
         case let .failed(error, _):
-            page(icon: "exclamationmark", step: nil, title: "That didn't work",
+            page(icon: "exclamationmark", step: nil, title: tr("That didn't work"),
                  text: error.message(phone: model.name)) {
                 EmptyView()
             } actions: {
@@ -347,35 +347,35 @@ struct ProSetupView: View {
     @ViewBuilder private var manageContent: some View {
         page(icon: "bolt.horizontal", step: nil, title: tr("Pro Mirroring"),
              text: model.reachable
-                ? "\(model.name) is ready. Mirror phone uses Pro mirroring."
-                : "Wireless debugging is off on \(model.name), so Mirror phone uses normal mirroring for now.") {
-            Toggle("Use Pro mirroring when available", isOn: Binding(
+                ? tr("{0} is ready. Mirror phone uses Pro mirroring.", model.name)
+                : tr("Wireless debugging is off on {0}, so Mirror phone uses normal mirroring for now.", model.name)) {
+            Toggle(tr("Use Pro mirroring when available"), isOn: Binding(
                 get: { model.record?.enabled ?? true }, set: { model.setEnabled($0) }))
                 .toggleStyle(.switch).controlSize(.small)
             screenOffToggle
             if !model.reachable && model.phoneHasHelper {
-                linkButton("Open Wireless debugging on the phone") { model.openOnPhone() }
+                linkButton(tr("Open Wireless debugging on the phone")) { model.openOnPhone() }
             }
             restartNote
         } actions: {
             Button(tr("Forget"), role: .destructive) { model.forget() }
                 .buttonStyle(.plain).foregroundStyle(.secondary).font(.system(size: 12.5))
-            Button("Pair Again") { model.restart() }
+            Button(tr("Pair Again")) { model.restart() }
                 .buttonStyle(.plain).foregroundStyle(.secondary).font(.system(size: 12.5))
                 .padding(.leading, 10)
             Spacer()
-            primary("Mirror Now") { model.mirrorNow() }
+            primary(tr("Mirror Now")) { model.mirrorNow() }
         }
     }
 
     private var screenOffToggle: some View {
-        Toggle("Turn off the phone's screen while mirroring", isOn: Binding(
+        Toggle(tr("Turn off the phone's screen while mirroring"), isOn: Binding(
             get: { model.record?.screenOff ?? false }, set: { model.setScreenOff($0) }))
             .toggleStyle(.switch).controlSize(.small)
     }
 
     private var restartNote: some View {
-        Text("Many phones turn Wireless debugging off after a restart or on another Wi-Fi network. Turn it back on when that happens; pairing is kept.")
+        Text(tr("Many phones turn Wireless debugging off after a restart or on another Wi-Fi network. Turn it back on when that happens; pairing is kept."))
             .font(.system(size: 11.5))
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)

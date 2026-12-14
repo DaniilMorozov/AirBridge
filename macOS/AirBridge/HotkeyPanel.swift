@@ -205,7 +205,7 @@ struct HotkeySettingsRow: View {
                         .controlSize(.small)
                         .monospaced()
                 }
-                Text("Opens the AirBridge panel anywhere — even when the menu bar icon is hidden behind another app's menus.")
+                Text(tr("Opens the AirBridge panel anywhere — even when the menu bar icon is hidden behind another app's menus."))
                     .font(.caption2).foregroundStyle(.secondary)
             }
         }
