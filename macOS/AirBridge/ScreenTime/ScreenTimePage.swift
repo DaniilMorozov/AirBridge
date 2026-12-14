@@ -501,7 +501,7 @@ private struct UsageChart: View {
                     }
                 }
                 if r.bars.isEmpty {
-                    Text(day && r.total > 0 ? tr("These devices don't send hour-by-hour numbers yet.") : tr("Nothing used in this {0}.", day ? "day" : "week"))
+                    Text(day && r.total > 0 ? tr("These devices don't send hour-by-hour numbers yet.") : tr("Nothing used in this {0}.", tr(day ? "day" : "week")))
                         .font(.system(size: 13)).foregroundStyle(Ink.tertiary)
                         .frame(maxWidth: .infinity, minHeight: 200)
                 } else {
@@ -714,7 +714,7 @@ private struct AppsCard: View {
                     }
                 }
                 if all.isEmpty {
-                    Text(sort == .time ? tr("No apps used in this {0}.", r.range == .day ? "day" : "week") : tr("Nothing to count here."))
+                    Text(sort == .time ? tr("No apps used in this {0}.", tr(r.range == .day ? "day" : "week")) : tr("Nothing to count here."))
                         .font(.system(size: 13)).foregroundStyle(Ink.tertiary).padding(.vertical, 8)
                 }
                 VStack(spacing: 0) {

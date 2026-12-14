@@ -668,7 +668,7 @@ private struct NotifRow: View {
     /// "now", "4m", "2h", "Yesterday", "Mon", "12 Nov": short, like a phone's list.
     static func age(_ t: Date, now: Date) -> String {
         let s = now.timeIntervalSince(t)
-        if s < 60 { return "now" }
+        if s < 60 { return tr("now") }
         if s < 3600 { return "\(Int(s / 60))m" }
         let cal = Calendar.current
         if cal.isDateInToday(t) { return "\(Int(s / 3600))h" }
