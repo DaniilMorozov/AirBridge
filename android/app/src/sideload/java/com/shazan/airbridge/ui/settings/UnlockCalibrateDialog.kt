@@ -2,6 +2,8 @@ package com.shazan.airbridge.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -112,6 +115,19 @@ private fun RunningView(p: UnlockCalibration.Progress, onCancel: () -> Unit) {
     EndRow { TextButton(onClick = onCancel) { Text(stringResource(R.string.unlock_cancel)) } }
 }
 
+/** "pattern", "pin" or "password" in the app's language. In English it sits inside a sentence, so it stays small. */
+@Composable
+private fun lockWord(kind: String): String {
+    val word = when (kind) {
+        "pattern" -> stringResource(R.string.unlock_kind_pattern)
+        "pin" -> stringResource(R.string.unlock_kind_pin)
+        "password" -> stringResource(R.string.unlock_kind_password)
+        else -> return kind
+    }
+    val english = LocalConfiguration.current.locales[0].language == "en"
+    return if (english && kind != "pin") word.lowercase() else word
+}
+
 @Composable
 private fun FinishedView(p: UnlockCalibration.Progress, onRecalibrate: () -> Unit, onDone: () -> Unit) {
     val ctx = LocalContext.current
@@ -124,11 +140,11 @@ private fun FinishedView(p: UnlockCalibration.Progress, onRecalibrate: () -> Uni
         val done = k in p.done
         StatusHeader(k, if (done) Status.DONE else Status.MISSED)
         if (done && k == Kind.SCREEN && p.screenType != null) {
-            Text(stringResource(R.string.unlock_calib_screen_is, p.screenType!!), style = MaterialTheme.typography.bodySmall,
+            Text(stringResource(R.string.unlock_calib_screen_is, lockWord(p.screenType!!)), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 34.dp))
             if (p.screenMismatch) {
                 val enrolled = UnlockVault.get(ctx, UnlockVault.Slot.SCREEN)?.kind?.name?.lowercase() ?: ""
-                Text(stringResource(R.string.unlock_calib_screen_mismatch, enrolled), style = MaterialTheme.typography.bodySmall,
+                Text(stringResource(R.string.unlock_calib_screen_mismatch, lockWord(enrolled)), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(start = 34.dp))
             }
         }
@@ -202,7 +218,9 @@ private fun Step(icon: ImageVector, text: String, tint: androidx.compose.ui.grap
     }
 }
 
+// Wraps: long button words (Tamil) go below each other instead of being squeezed.
+@OptIn(ExperimentalLayoutApi::class)
 @Composable private fun EndRow(content: @Composable () -> Unit) =
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) { content() }
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) { content() }
 
 private fun toggle(set: Set<Kind>, k: Kind) = if (k in set) set - k else set + k
