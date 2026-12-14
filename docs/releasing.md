@@ -3,7 +3,7 @@
 One version for every system, built, tested and published by GitHub ([release.yml](../.github/workflows/release.yml)).
 
 1. `tools/release/set_version.sh 3.6.0` puts the version into every app.
-2. Write `.github/release-notes.md`. Its first line is the title of the release.
+2. Write `.github/release-notes.md`. Its first line is the title of the release. Write the version as `AirBridge v3.6`: that is what people search for.
 3. Commit, push to `main`.
 4. On GitHub: Actions, **Release**, Run workflow. Give the version and a sentence for the update card. It is a dry run unless
    you take the tick away.
