@@ -37,12 +37,12 @@
             <!-- invite -->
             <Border Background="{StaticResource AB.Fill}" CornerRadius="16" Padding="16" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource AB.Text.Section}" Text="Invite someone"/>
+                    <TextBlock Style="{StaticResource AB.Text.Section}" Text="{w:T 'Invite someone'}"/>
                     <Border x:Name="NoNetwork" Visibility="Collapsed" Padding="0,6">
                         <StackPanel>
                             <TextBlock Style="{StaticResource AB.Text}" FontWeight="SemiBold" Text="{w:T 'Join a Wi-Fi network'}"/>
                             <TextBlock Style="{StaticResource AB.Text.Caption}" Margin="0,4,0,0"
-                                       Text="Connect this PC to Wi-Fi or Ethernet (or turn on its Mobile Hotspot). The other device must be on the same network."/>
+                                       Text="{w:T 'Connect this PC to Wi-Fi or Ethernet (or turn on its Mobile Hotspot). The other device must be on the same network.'}"/>
                         </StackPanel>
                     </Border>
                     <StackPanel x:Name="InviteBody">
@@ -60,7 +60,7 @@
                             <Button Grid.Column="1" x:Name="CopyButton" Content="{w:T 'Copy'}" Style="{StaticResource AB.Button}" Margin="8,0,0,0" MinWidth="72" Click="Copy_Click"/>
                         </Grid>
                         <TextBlock Style="{StaticResource AB.Text.Caption}" Margin="0,10,0,0" TextAlignment="Center"
-                                   Text="Scan this with a phone camera and open the link, or type it in any browser on the same Wi-Fi."/>
+                                   Text="{w:T 'Scan this with a phone camera and open the link, or type it in any browser on the same Wi-Fi.'}"/>
 
                         <Button x:Name="ShortToggle" Style="{StaticResource AB.Button.Link}" Click="ShortToggle_Click" Margin="0,8,0,0" HorizontalAlignment="Center"
                                 AutomationProperties.Name="{w:T 'Need a short link?'}">
@@ -113,7 +113,7 @@
                         <Button Grid.Column="1" Content="{w:T 'Add files'}" Style="{StaticResource AB.Button.Pill}" Click="AddFiles_Click"/>
                     </Grid>
                     <TextBlock x:Name="OfferedEmpty" Style="{StaticResource AB.Text.Caption}" Margin="2,0,0,0"
-                               Text="Nothing added yet. Add files, or drop them anywhere on this window, and everyone connected can download them."/>
+                               Text="{w:T 'Nothing added yet. Add files, or drop them anywhere on this window, and everyone connected can download them.'}"/>
                     <StackPanel x:Name="OfferedList"/>
                 </StackPanel>
             </Border>
@@ -130,7 +130,7 @@
             <DockPanel LastChildFill="True">
                 <Button DockPanel.Dock="Right" Content="{w:T 'Stop AirWeb'}" Style="{StaticResource AB.Button.Primary}" Margin="16,0,0,0" Click="Stop_Click"/>
                 <TextBlock Style="{StaticResource AB.Text.Caption}" VerticalAlignment="Center" Margin="2,0,0,0"
-                           Text="AirWeb keeps running when you close this window. Stop it here, or from AirBridge's panel."/>
+                           Text="{w:T 'AirWeb keeps running when you close this window. Stop it here, or from AirBridge\'s panel.'}"/>
             </DockPanel>
                 </StackPanel>
             </Grid>

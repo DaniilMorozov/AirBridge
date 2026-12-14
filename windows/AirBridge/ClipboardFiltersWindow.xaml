@@ -49,7 +49,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <ComboBox x:Name="TypeCombo" Grid.Column="0" Width="120" Height="36" AutomationProperties.Name="Rule type" Margin="0,0,10,0" SelectedIndex="0" Foreground="#F4F4F6">
+                    <ComboBox x:Name="TypeCombo" Grid.Column="0" Width="120" Height="36" AutomationProperties.Name="{w:T 'Rule type'}" Margin="0,0,10,0" SelectedIndex="0" Foreground="#F4F4F6">
                         <ComboBox.Resources>
                             <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="#0F0F11"/>
                             <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#45454C"/>

@@ -134,7 +134,7 @@ namespace AirBridge
             StrengthFirm.IsChecked = s.CaptureStrength == "firm";
             double px = LayoutData.ThresholdFor(s.CaptureStrength);
             StrengthHint.Text = Words.T("Keep pushing about {0} px past the edge within half a second to cross.", $"{px:0}") +
-                (s.CaptureRequireAlt ? " Hold Alt while pushing." : "");
+                (s.CaptureRequireAlt ? (" " + Words.T("Hold Alt while pushing.")) : "");
         }
 
         // ------------------------------------------------------------------ data
@@ -254,7 +254,7 @@ namespace AirBridge
             {
                 LeaseDot.Fill = Res("Accent");
                 LeaseText.Text = Words.T("Controlled by {0}", ControlState.NameOf(controlledBy)) +
-                    (ControlState.ControlledExplicit ? " · its cursor is on this PC" : " · trackpad or touch input");
+                    (ControlState.ControlledExplicit ? (" " + Words.T("· its cursor is on this PC")) : (" " + Words.T("· trackpad or touch input")));
             }
             else
             {
@@ -411,7 +411,7 @@ namespace AirBridge
                     return b;
                 }
                 seg.Children.Add(Step("\uE738", Words.T("Less of the edge"), Math.Max(10, (pct - 1) / 5 * 5)));
-                seg.Children.Add(new TextBlock { Text = pct + "%", Width = 38, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = Res("Foreground"), ToolTip = "How much of the edge leads there" });
+                seg.Children.Add(new TextBlock { Text = pct + "%", Width = 38, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = Res("Foreground"), ToolTip = Words.T("How much of the edge leads there") });
                 seg.Children.Add(Step("\uE710", Words.T("More of the edge"), Math.Min(100, pct / 5 * 5 + 5)));
                 seg.Children.Add(new Border { Width = 14 });
             }

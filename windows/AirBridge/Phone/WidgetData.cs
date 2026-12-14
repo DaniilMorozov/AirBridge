@@ -28,7 +28,7 @@ namespace AirBridge.Phone
             var st = new JsonObject
             {
                 ["total"] = day.Seconds > 0 ? ScreenTimeText.Duration(day.Seconds) : "",
-                ["devices"] = counted switch { 0 => "", 1 => "On 1 device", _ => $"Across {counted} devices" },
+                ["devices"] = counted switch { 0 => "", 1 => Words.T("On 1 device"), _ => Words.T("Across {0} devices", counted) },
                 ["apps"] = apps,
             };
             return new JsonObject { ["batteries"] = batteries, ["screen_time"] = st };

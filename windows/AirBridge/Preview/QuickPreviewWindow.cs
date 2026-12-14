@@ -57,7 +57,7 @@ namespace AirBridge.Preview
             _what.Margin = new Thickness(10, 1, 12, 0);
             _what.VerticalAlignment = _name.VerticalAlignment = VerticalAlignment.Center;
 
-            var close = new Button { Style = Res<Style>("AB.Button.Icon"), Content = Res<string>("AB.G.Close"), Focusable = false, ToolTip = "Close (Space)", Margin = new Thickness(0, 0, 8, 0) };
+            var close = new Button { Style = Res<Style>("AB.Button.Icon"), Content = Res<string>("AB.G.Close"), Focusable = false, ToolTip = Words.T("Close (Space)"), Margin = new Thickness(0, 0, 8, 0) };
             System.Windows.Automation.AutomationProperties.SetName(close, Words.T("Close"));
             close.Click += (_, _) => Close();
             var open = new Button { Style = Res<Style>("AB.Button"), Content = Words.T("Open"), Focusable = false, VerticalAlignment = VerticalAlignment.Center, MinHeight = 28, Height = 28, Padding = new Thickness(14, 0, 14, 0) };
@@ -200,7 +200,7 @@ namespace AirBridge.Preview
             var time = new TextBlock { Style = Res<Style>("AB.Text.Caption"), Text = "0:00", Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             var glyph = new TextBlock { Style = Res<Style>("AB.Glyph"), Text = "", FontSize = 14, Width = 26, VerticalAlignment = VerticalAlignment.Center };
             var play = new Border { Background = Brushes.Transparent, Child = glyph, Cursor = Cursors.Hand };
-            System.Windows.Automation.AutomationProperties.SetName(play, "Play or pause");
+            System.Windows.Automation.AutomationProperties.SetName(play, Words.T("Play or pause"));
             bool running = true;
             void Toggle() { running = !running; if (running) m.Play(); else m.Pause(); glyph.Text = running ? "" : ""; }
             void Tick()
@@ -370,7 +370,7 @@ namespace AirBridge.Preview
                 {
                     int n = 0;
                     try { n = Directory.EnumerateFileSystemEntries(path).Take(10_000).Count(); } catch { }
-                    size = n == 1 ? "1 item" : n == 10_000 ? "10,000 items or more" : Words.T("{0} items", $"{n:N0}");
+                    size = n == 1 ? "1 item" : n == 10_000 ? Words.T("10,000 items or more") : Words.T("{0} items", $"{n:N0}");
                 }
                 else size = Bytes(new FileInfo(path).Length);
                 return (Thumbnail(path, 256), Kind(path), size, File.GetLastWriteTime(path));

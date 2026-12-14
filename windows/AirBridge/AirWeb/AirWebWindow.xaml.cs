@@ -92,7 +92,7 @@ namespace AirBridge.AirWeb
             {
                 string sub = r.Saved
                     ? string.Join(" · ", new[] { UiKit.Size(r.Size), r.By is { } b ? "from " + b : null, UiKit.Ago(r.At), r.Shared ? "shared" : Words.T("not shared") }.Where(x => !string.IsNullOrEmpty(x)))
-                    : r.Failed ? "Didn't finish · " + UiKit.Ago(r.At)
+                    : r.Failed ? (Words.T("Didn't finish ·") + " ") + UiKit.Ago(r.At)
                     : $"Receiving {(r.Size > 0 ? (int)(r.Done * 100 / r.Size) : 0)}%";
                 var rid = r.Id;
                 string? path = r.Saved ? r.Path : null;

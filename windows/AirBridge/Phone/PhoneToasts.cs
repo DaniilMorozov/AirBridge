@@ -141,10 +141,10 @@ namespace AirBridge.Phone
                 xml.Append("</binding></visual><actions>");
                 if (n.CanReply)
                 {
-                    xml.Append("<input id=\"reply\" type=\"text\" placeHolderContent=\"Message\"/>");
-                    xml.Append($"<action content=\"Send\" arguments=\"{Arg("reply", n.Id)}\" hint-inputId=\"reply\" activationType=\"foreground\"/>");
+                    xml.Append($"<input id=\"reply\" type=\"text\" placeHolderContent=\"{X(Words.T("Message"))}\"/>");
+                    xml.Append($"<action content=\"{X(Words.T("Send"))}\" arguments=\"{Arg("reply", n.Id)}\" hint-inputId=\"reply\" activationType=\"foreground\"/>");
                 }
-                xml.Append($"<action content=\"Clear\" arguments=\"{Arg("dismiss", n.Id)}\" activationType=\"foreground\"/>");
+                xml.Append($"<action content=\"{X(Words.T("Clear"))}\" arguments=\"{Arg("dismiss", n.Id)}\" activationType=\"foreground\"/>");
                 xml.Append("</actions>");
                 if (!sound) xml.Append("<audio silent=\"true\"/>");
                 xml.Append("</toast>");
