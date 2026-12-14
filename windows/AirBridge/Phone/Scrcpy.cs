@@ -179,10 +179,10 @@ namespace AirBridge.Phone
         {
             string s = o.ToLowerInvariant();
             if (s.Contains("connected to") && !s.Contains("failed") && !s.Contains("cannot")) return null;
-            if (s.Contains("failed to authenticate") || s.Contains("unauthorized")) return "The phone no longer trusts this PC. Set up Pro mirroring again.";
-            if (s.Contains("connection refused")) return "Wireless debugging is off on the phone. Turn it on in Developer options, then try again.";
-            if (s.Contains("no route") || s.Contains("unreachable")) return "The phone isn't on this Wi-Fi.";
-            if (s.Contains("timed out")) return "The phone took too long to answer. Check Wi-Fi, then try again.";
+            if (s.Contains("failed to authenticate") || s.Contains("unauthorized")) return Words.T("The phone no longer trusts this PC. Set up Pro mirroring again.");
+            if (s.Contains("connection refused")) return Words.T("Wireless debugging is off on the phone. Turn it on in Developer options, then try again.");
+            if (s.Contains("no route") || s.Contains("unreachable")) return Words.T("The phone isn't on this Wi-Fi.");
+            if (s.Contains("timed out")) return Words.T("The phone took too long to answer. Check Wi-Fi, then try again.");
             return FirstLine(o);
         }
 

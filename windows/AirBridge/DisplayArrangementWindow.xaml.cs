@@ -195,7 +195,7 @@ namespace AirBridge
                         CornerRadius = new CornerRadius(6),
                         Child = new TextBlock
                         {
-                            Text = $"{n}{(m.Primary ? " · Primary" : "")}\n{b.Width}×{b.Height}",
+                            Text = $"{n}{(m.Primary ? " · " + Words.T("Primary") : "")}\n{b.Width}×{b.Height}",
                             Foreground = Res("Foreground"), FontSize = 12, TextAlignment = TextAlignment.Center,
                             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                         },
@@ -292,7 +292,7 @@ namespace AirBridge
             row.Line.Inlines.Clear();
             row.Line.Inlines.Add(new System.Windows.Documents.Run($"{edge} edge "));
             row.Line.Inlines.Add(new System.Windows.Documents.Run("→ ") { Foreground = Res("MutedForeground") });
-            row.Line.Inlines.Add(new System.Windows.Documents.Run(here.Count == 0 ? "nothing" : string.Join(", ", here.Select(r => here.Count == 1 ? r.Name : $"{r.Name} {r.Placement!.Size * 100:0}%")))
+            row.Line.Inlines.Add(new System.Windows.Documents.Run(here.Count == 0 ? Words.T("nothing") : string.Join(", ", here.Select(r => here.Count == 1 ? r.Name : $"{r.Name} {r.Placement!.Size * 100:0}%")))
             {
                 Foreground = assigned == null ? Res("MutedForeground") : Res("Foreground"),
                 FontWeight = assigned == null ? FontWeights.Normal : FontWeights.SemiBold,

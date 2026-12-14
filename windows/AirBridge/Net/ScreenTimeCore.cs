@@ -263,10 +263,10 @@ namespace AirBridge.Net
     {
         public static string Duration(long secs)
         {
-            if (secs < 60) return secs <= 0 ? "0 min" : Words.T("under a minute");
+            if (secs < 60) return secs <= 0 ? Words.T("{0} min", 0) : Words.T("under a minute");
             long m = secs / 60;
             if (m < 60) return Words.T("{0} min", m);
-            return m % 60 == 0 ? $"{m / 60} h" : Words.T("{0} h {1} min", m / 60, m % 60);
+            return m % 60 == 0 ? Words.T("{0} h", m / 60) : Words.T("{0} h {1} min", m / 60, m % 60);
         }
     }
 

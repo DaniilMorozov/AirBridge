@@ -318,7 +318,7 @@ namespace AirBridge.Preview
             scroll.ScrollChanged += (_, _) => _ = Draw();
             double first = pages.Count > 0 ? pages[0].Height + 14 : 300;
             return new Page(scroll, new Size(width + 40, Math.Min(room.Height, pages.Count > 1 ? room.Height : first)),
-                $"{doc.PageCount} {(doc.PageCount == 1 ? "page" : "pages")} · {Bytes(info.Length)}", Shown: () => _ = Draw());
+                (doc.PageCount == 1 ? Words.T("1 page") : Words.T("{0} pages", doc.PageCount)) + $" · {Bytes(info.Length)}", Shown: () => _ = Draw());
         }
 
         // ---------------------------------------------------------------- text and code
@@ -370,14 +370,14 @@ namespace AirBridge.Preview
                 {
                     int n = 0;
                     try { n = Directory.EnumerateFileSystemEntries(path).Take(10_000).Count(); } catch { }
-                    size = n == 1 ? "1 item" : n == 10_000 ? Words.T("10,000 items or more") : Words.T("{0} items", $"{n:N0}");
+                    size = n == 1 ? Words.T("1 item") : n == 10_000 ? Words.T("10,000 items or more") : Words.T("{0} items", $"{n:N0}");
                 }
                 else size = Bytes(new FileInfo(path).Length);
                 return (Thumbnail(path, 256), Kind(path), size, File.GetLastWriteTime(path));
             });
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(26, 0, 0, 0), MaxWidth = 270 };
             words.Children.Add(new TextBlock { Style = Res<Style>("AB.Text"), FontSize = 17, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Text = Path.GetFileName(path.TrimEnd('\\')) is { Length: > 0 } n ? n : path });
-            foreach (var line in new[] { kind, what, $"Changed {changed:d MMM yyyy, HH:mm}" })
+            foreach (var line in new[] { kind, what, Words.T("Changed {0}", $"{changed:d MMM yyyy, HH:mm}") })
                 if (line.Length > 0) words.Children.Add(new TextBlock { Style = Res<Style>("AB.Text.Caption"), Text = line, Margin = new Thickness(0, 6, 0, 0) });
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             if (img != null) row.Children.Add(new Image { Source = img, MaxWidth = 190, MaxHeight = 190, Stretch = Stretch.Uniform });

@@ -124,7 +124,7 @@ namespace AirBridge.Phone
                 _busy = false;
                 if (guidOrWhy != "wrong code") _pairing = null;
                 Show(_pairing != null ? Words.T("Enter the 6-digit Wi-Fi pairing code {0} shows.", _name) : _step.Text,
-                    guidOrWhy == "wrong code" ? "That code didn't work. Check the 6 digits on the phone and enter them again." : $"Pairing didn't finish ({guidOrWhy}). Open the pairing code again on the phone.");
+                    guidOrWhy == "wrong code" ? Words.T("That code didn't work. Check the 6 digits on the phone and enter them again.") : Words.T("Pairing didn't finish ({0}). Open the pairing code again on the phone and retry.", guidOrWhy));
                 return;
             }
             ProMirror.Save(_peer, new ProMirror.Record { Name = _name, Serial = guidOrWhy is string g ? Scrcpy.SerialOf(g) : null, Host = svc.Host, Enabled = true });

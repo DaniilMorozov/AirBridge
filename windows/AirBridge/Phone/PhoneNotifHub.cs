@@ -262,7 +262,7 @@ namespace AirBridge.Phone
             string p = PhoneName(phone);
             return reason switch
             {
-                "gone" => op == "dismiss" ? null : $"That notification is no longer on {p}.",
+                "gone" => op == "dismiss" ? null : Words.T("That notification is no longer on {0}.", p),
                 "no_reply" => Words.T("That notification can't be answered from here."),
                 "off" => Words.T("Notifications are turned off in AirBridge on {0}.", p),
                 _ => op switch

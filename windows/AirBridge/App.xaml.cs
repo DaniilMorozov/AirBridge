@@ -130,7 +130,7 @@ namespace AirBridge
                 catch (Exception ex)
                 {
                     Log.Error("Network start failed", ex);
-                    Notify("AirBridge", "Networking failed to start. See %LOCALAPPDATA%\\AirBridge\\airbridge.log");
+                    Notify("AirBridge", Words.T("Networking failed to start. See {0}", "%LOCALAPPDATA%\\AirBridge\\airbridge.log"));
                 }
             });
 

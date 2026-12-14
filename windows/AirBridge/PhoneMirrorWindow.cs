@@ -572,7 +572,7 @@ namespace AirBridge
                 foreach (int k in keys) Send(new JsonObject { ["t"] = "key", ["hid"] = k, ["down"] = true, ["mods"] = 0 });
                 for (int i = keys.Length - 1; i >= 0; i--) Send(new JsonObject { ["t"] = "key", ["hid"] = keys[i], ["down"] = false, ["mods"] = 0 });
             };
-            if (_peer.Platform == "macos") cad.Header = "Send Force Quit (⌥⌘Esc)";
+            if (_peer.Platform == "macos") cad.Header = Words.T("Send Force Quit (⌥⌘Esc)");
             var guide = new MenuItem { Header = Words.T("Keyboard guide…") };
             guide.Click += (_, _) => ShowKeyboardGuide();
             menu.Items.Add(capture); menu.Items.Add(new Separator()); menu.Items.Add(home); menu.Items.Add(printed);

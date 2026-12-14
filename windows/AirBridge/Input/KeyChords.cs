@@ -180,8 +180,8 @@ namespace AirBridge.Input
                     (Words.T("Windows key + a key"), Words.T("⌃ + that key (⌃↑ Mission Control)")),
                     ("Alt", "⌥"),
                 };
-            if (to == "macos") return new() { ("Ctrl", "⌃"), ("Alt", "⌥"), ("Windows key", "⌘") };
-            return new() { ("Ctrl", "Ctrl"), ("Alt", "Alt"), ("Windows key", to == "linux" ? "Super key" : "Windows key") };
+            if (to == "macos") return new() { ("Ctrl", "⌃"), ("Alt", "⌥"), (Words.T("Windows key"), "⌘") };
+            return new() { ("Ctrl", "Ctrl"), ("Alt", "Alt"), (Words.T("Windows key"), to == "linux" ? Words.T("Super key") : Words.T("Windows key")) };
         }
     }
 }

@@ -285,7 +285,7 @@ namespace AirBridge.Phone
             if (!long.TryParse(remote.Out.Trim(), out long rs) || rs != local)
             {
                 var push = await Run(40, "-s", serial, "push", ServerJar, Scrcpy.DevicePath);
-                if (push.Code != 0) return "The phone didn't take the mirroring helper (" + Scrcpy.FirstLine(push.Text) + ").";
+                if (push.Code != 0) return Words.T("The phone didn't take the mirroring helper ({0}).", Scrcpy.FirstLine(push.Text));
             }
             var (pw, ph, dens) = Scrcpy.ParseWm((await Run(5, "-s", serial, "shell", "wm size; wm density")).Out);
             a.Input.PhysicalLong = Math.Max(pw, ph); a.Input.Density = dens;

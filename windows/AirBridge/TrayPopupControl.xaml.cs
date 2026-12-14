@@ -300,7 +300,7 @@ namespace AirBridge
             var row = new Border { Background = Brushes.Transparent, CornerRadius = new CornerRadius(9), Child = grid };
             row.ContextMenuOpening += (_, _) => row.ContextMenu = PeerMenu(p);
             row.ContextMenu = new ContextMenu();
-            AutomationProperties.SetName(row, $"{p.Name}, {state}{(hasLease ? ", in control" : "")}");
+            AutomationProperties.SetName(row, $"{p.Name}, {state}{(hasLease ? ", " + Words.T("in control") : "")}");
             return row;
         }
 

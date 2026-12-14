@@ -425,7 +425,7 @@ namespace AirBridge.Phone
             bool away = current != null && current.Kind != "earpiece"; // filled when the call isn't on the phone's earpiece
             string glyph = current != null ? RouteText.Glyph(current) : "\uE767";
             Button? b = null;
-            b = Toggle(glyph, current != null ? $"Audio: {RouteText.Name(current, PhoneNotifHub.PhoneName(_call.PhoneId))}" : "Audio", away, _call.Can.Contains("route"), () =>
+            b = Toggle(glyph, current != null ? Words.T("Audio") + ": " + RouteText.Name(current, PhoneNotifHub.PhoneName(_call.PhoneId)) : Words.T("Audio"), away, _call.Can.Contains("route"), () =>
             {
                 var menu = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
                 foreach (var r in routes)
