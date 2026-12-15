@@ -263,6 +263,7 @@
     <string name="kind_linux">Linux கம்ப்யூட்டர்</string>
     <string name="kind_unknown">அறியப்படாத சாதனம்</string>
     <string name="ch_service">இணைப்பு நிலை</string>
+    <string name="ch_background">பின்னணி இணைப்பு</string>
     <string name="ch_xfer">ஃபைல் பரிமாற்ற நிலை</string>
     <string name="ch_result">ஃபைல் பரிமாற்ற முடிவுகள்</string>
     <string name="ch_pair">இணைப்புக் கோரிக்கைகள்</string>

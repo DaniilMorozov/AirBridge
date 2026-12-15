@@ -263,6 +263,7 @@
     <string name="kind_linux">Linux కంప్యూటర్</string>
     <string name="kind_unknown">తెలియని పరికరం</string>
     <string name="ch_service">కనెక్షన్ స్థితి</string>
+    <string name="ch_background">బ్యాక్‌గ్రౌండ్ కనెక్షన్</string>
     <string name="ch_xfer">ఫైల్ బదిలీ ప్రోగ్రెస్</string>
     <string name="ch_result">ఫైల్ బదిలీ ఫలితాలు</string>
     <string name="ch_pair">పెయిరింగ్ రిక్వెస్ట్‌లు</string>

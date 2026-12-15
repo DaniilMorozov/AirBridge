@@ -264,6 +264,7 @@
     <string name="kind_linux">Ordinateur Linux</string>
     <string name="kind_unknown">Appareil inconnu</string>
     <string name="ch_service">État de la connexion</string>
+    <string name="ch_background">Connexion en arrière-plan</string>
     <string name="ch_xfer">Progression des transferts de fichiers</string>
     <string name="ch_result">Résultats des transferts de fichiers</string>
     <string name="ch_pair">Demandes d\'association</string>

@@ -272,6 +272,11 @@ internal fun SettingsScreen(tab: Boolean, onBack: () -> Unit, onOpenLinkDebug: (
                 InfoRow(title = stringResource(R.string.about_version, BuildConfig.VERSION_NAME), subtitle = stringResource(R.string.about_sub),
                     modifier = Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenLinkDebug() }) })
                 com.shazan.airbridge.update.UpdateSwitch()
+                RowDivider()
+                val sponsorUrl = stringResource(R.string.sponsor_url)
+                InfoRow(title = stringResource(R.string.pizza_title), subtitle = stringResource(R.string.pizza_sub), leading = { PizzaSlice() }, trailing = {
+                    TextButton(onClick = { com.shazan.airbridge.ui.common.openLink(ctx, sponsorUrl) }, modifier = Modifier.height(Dimens.touch)) { Text(stringResource(R.string.open)) }
+                })
             }
             Spacer(Modifier.height(Dimens.xl))
         }

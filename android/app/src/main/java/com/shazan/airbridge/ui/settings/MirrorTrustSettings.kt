@@ -1,12 +1,7 @@
 package com.shazan.airbridge.ui.settings
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,8 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import com.shazan.airbridge.R
+import com.shazan.airbridge.ui.common.CodeBlock
 import com.shazan.airbridge.ui.common.rememberResumeTick
 import com.shazan.airbridge.mirror.MirrorTrust
 import com.shazan.airbridge.ui.theme.AbCard
@@ -61,20 +56,9 @@ internal fun MirrorTrustSection() {
             Column(Modifier.padding(horizontal = Dimens.md, vertical = Dimens.sm)) {
                 Text(stringResource(R.string.mt_needs_computer), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val cmd = stringResource(R.string.mt_adb_command)
-                SelectionContainer {
-                    Text(cmd, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = Dimens.xs))
-                }
+                CodeBlock(stringResource(R.string.mt_adb_command), Modifier.padding(top = Dimens.sm))
                 TextButton(onClick = { MirrorTrust.requestGrant(ctx) }) { Text(stringResource(R.string.mt_retry)) }
-                TextButton(onClick = { copy(ctx, cmd) }) { Text(stringResource(android.R.string.copy)) }
             }
         }
     }
-}
-
-private fun copy(ctx: Context, text: String) {
-    val cm = ctx.getSystemService(ClipboardManager::class.java) ?: return
-    cm.setPrimaryClip(ClipData.newPlainText("adb", text))
-    Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
 }

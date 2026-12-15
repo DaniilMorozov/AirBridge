@@ -263,6 +263,7 @@
     <string name="kind_linux">Linux कॉंप्युटर</string>
     <string name="kind_unknown">अज्ञात डिव्हाइस</string>
     <string name="ch_service">कनेक्शनची स्थिती</string>
+    <string name="ch_background">बॅकग्राउंड कनेक्शन</string>
     <string name="ch_xfer">फाइल ट्रान्सफरची प्रगती</string>
     <string name="ch_result">फाइल ट्रान्सफरचे परिणाम</string>
     <string name="ch_pair">पेअरिंग विनंत्या</string>

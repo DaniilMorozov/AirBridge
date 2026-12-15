@@ -263,6 +263,7 @@
     <string name="kind_linux">Linux-Computer</string>
     <string name="kind_unknown">Unbekanntes Gerät</string>
     <string name="ch_service">Verbindungsstatus</string>
+    <string name="ch_background">Verbindung im Hintergrund</string>
     <string name="ch_xfer">Fortschritt der Dateiübertragung</string>
     <string name="ch_result">Ergebnisse der Dateiübertragung</string>
     <string name="ch_pair">Kopplungsanfragen</string>

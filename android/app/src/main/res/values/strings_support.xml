@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sponsor_url" translatable="false">https://github.com/sponsors/ShazanZaidii</string>
+    <string name="pizza_title">Buy me a pizza</string>
+    <string name="pizza_sub">AirBridge is free, with no ads and no account. If it\'s useful to you, you can sponsor it on GitHub.</string>
+</resources>
