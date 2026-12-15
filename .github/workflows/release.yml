@@ -13,6 +13,11 @@ on:
         description: "What's new, a sentence or two (shown in the app's update card)"
         required: false
         type: string
+      offer_to:
+        description: "Offer the update to: all, or only some systems, like android (or windows, linux, macos, windows-x64 …)"
+        required: false
+        type: string
+        default: all
       dry_run:
         description: "Dry run: build and test everything, publish nothing"
         type: boolean
@@ -231,6 +236,7 @@ jobs:
         env:
           UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
           WHATS_NEW: ${{ inputs.whats_new }}
+          OFFER_TO: ${{ inputs.offer_to }}
         run: |
           set -euo pipefail
           mkdir up; find got -path '*picture*' -prune -o -type f -exec mv {} up/ \;
@@ -241,6 +247,25 @@ jobs:
           PUB=$(openssl ec -in key.pem -pubout -outform DER 2>/dev/null | base64 -w0)
           for f in android/app/src/sideload/java/com/shazan/airbridge/update/UpdateList.kt windows/AirBridge/Update/UpdateList.cs macOS/AirBridge/Update/UpdateList.swift linux/crates/app/src/update.rs; do
             grep -qF "$PUB" "$f" || { echo "::error::$f knows another key"; exit 1; }; done
+          # What the apps read (the branch "updates"): the systems this release is offered to. An app that finds no
+          # download for its own system offers nothing, so the others stay where they are. Every download still goes on
+          # the release, and the full list too for 3.5, which reads it there and still has to reach 3.6.
+          mkdir list
+          if [ -z "${OFFER_TO// /}" ] || [ "${OFFER_TO// /}" = all ]; then cp up/updates.json up/updates.json.sig list/
+          else
+            python3 - "$OFFER_TO" <<'PY'
+          import json, sys
+          o = json.load(open("up/updates.json")); keys = list(o["files"]); pick = set()
+          for w in (x.strip() for x in sys.argv[1].split(",") if x.strip()):
+              m = [k for k in keys if k == w or k.startswith(w + "-")]
+              if not m: sys.exit(f"::error::Nothing called {w} in the list: {', '.join(keys)}")
+              pick.update(m)
+          o["files"] = {k: v for k, v in o["files"].items() if k in pick}
+          json.dump(o, open("list/updates.json", "w"), indent=1)
+          print("Offered to:", ", ".join(sorted(pick)))
+          PY
+            openssl dgst -sha256 -sign key.pem list/updates.json | base64 -w0 > list/updates.json.sig
+          fi
           (cd up && sha256sum AirBridge-*) > sums.txt; { cat .github/release-notes.md; printf '\n<details><summary>Checksums (SHA-256)</summary>\n\n```\n'; cat sums.txt; printf '```\n</details>\n'; } > page.md; ls -la up
       - name: Publish
         run: |
@@ -248,7 +273,6 @@ jobs:
           # The draft that only carried the signed APK has done its work.
           if [ "$(gh release view "v$V" --json isDraft -q .isDraft 2>/dev/null)" = true ]; then gh release delete "v$V" --yes; fi
           # The list isn't a download, so it stays off the release. Only 3.5 looks for it there: 3.6 carries it once more, for those.
-          mkdir list; cp up/updates.json up/updates.json.sig list/
           case "$V" in 3.6.*) ;; *) rm up/updates.json up/updates.json.sig ;; esac
           gh release create "v$V" --draft --target "$GITHUB_SHA" --title "$(sed -n 's/^# //p' .github/release-notes.md | head -1)" --notes-file page.md up/*
           # Everything is up before anybody sees it.

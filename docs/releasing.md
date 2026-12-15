@@ -6,7 +6,8 @@ One version for every system, built, tested and published by GitHub ([release.ym
 2. Write `.github/release-notes.md`. Its first line is the title of the release. Write the version as `AirBridge v3.6`: that is what people search for.
 3. Commit, push to `main`.
 4. On GitHub: Actions, **Release**, Run workflow. Give the version and a sentence for the update card. It is a dry run unless
-   you take the tick away.
+   you take the tick away. **Offer to** says which systems get the update card: `all`, or for a release that only changes
+   some of them, those (`android`, or `windows,linux` …). The others still get the new downloads, but their apps don't ask.
 
 The workflow runs every test, builds the seven downloads, **starts the Windows, Mac and Linux apps on real machines** (the
 pictures are among the run's artifacts), signs, and only then publishes everything at once. If any step fails, nothing goes out.
