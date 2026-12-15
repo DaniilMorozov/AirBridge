@@ -32,6 +32,11 @@ the Mac warn you because I haven't paid for the certificates that make the warni
 **If Play Protect blocks the Android app** and only offers "Got it": Google blocks apps from outside the Play Store
 that ask for notification or accessibility access, and AirBridge needs both. Open the Play Store, tap your profile
 picture › Play Protect › ⚙️, turn off "Scan apps with Play Protect", install the APK, then turn the scan back on.
+If a switch is greyed out later: Settings › Apps › AirBridge › ⋮ › Allow restricted settings.
+
+**Watch the whole Android setup**, from install to pairing, on a fresh phone:
+
+[![Setting up AirBridge on Android](https://shazanzaidi.com/airbridge/setup-video.jpg)](https://youtu.be/Z-OAOSxYvUE)
 
 Then:
 
