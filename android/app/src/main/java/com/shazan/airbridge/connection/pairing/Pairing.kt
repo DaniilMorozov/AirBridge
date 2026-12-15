@@ -91,6 +91,8 @@ object PairStore : PauseStore {
     fun all(): List<PairedPeer> = _peers.value
     fun get(id: String): PairedPeer? = _peers.value.firstOrNull { it.id == id }
     fun isEmpty(): Boolean = _peers.value.isEmpty()
+    /** Some paired device may still connect: one nobody disconnected on purpose (a Disconnect waits for Connect). */
+    fun anyWanted(): Boolean = _peers.value.any { it.disconnectedBy == null }
 
     fun key(id: String): ByteArray? {
         keyCache[id]?.let { return it }
