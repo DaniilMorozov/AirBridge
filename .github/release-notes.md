@@ -1,8 +1,10 @@
-# AirBridge v3.6: your language everywhere, and theirs in AirWeb
+# AirBridge v3.6.1: a quieter Android app, and setup that keeps up with you
 
-AirBridge v3.6.0 for Android, Windows, macOS, Linux and iPhone.
+AirBridge v3.6.1 changes only the Android app. Windows, macOS, Linux and iPhone are the same as in 3.6.0: if you already have
+3.6 there, those apps won't ask you to update.
 
-**On 3.5? AirBridge offers this one by itself, one click and it's done.** Coming from something older, install it over the one you have.
+**On Android 3.5 or 3.6? AirBridge offers this one by itself, one tap and it's done.** Coming from something older, install it
+over the one you have.
 
 | | Download |
 |---|---|
@@ -12,16 +14,14 @@ AirBridge v3.6.0 for Android, Windows, macOS, Linux and iPhone.
 | **Linux** | [x86_64](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Linux-x86_64.AppImage) · [ARM64](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Linux-aarch64.AppImage) |
 | **iPhone** (sideload) | [AirBridge-iOS-unsigned.ipa](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-iOS-unsigned.ipa) |
 
-The first time, Windows asks for **More info › Run anyway** and the Mac for **System Settings › Privacy & Security › Open Anyway**.
+If Play Protect blocks the Android app, [this video](https://youtu.be/Z-OAOSxYvUE) shows the whole setup on a fresh phone.
 
-## New
+## New on Android
 
-- **Spanish**, on every device. That makes eleven languages.
-- **AirWeb speaks your visitor's language.** The page follows the browser of whoever opens it, so your phone can be in Tamil while
-  your friend reads Hindi.
-- **Hundreds of texts that had stayed in English** are in your language now: the phone unlock pages, Pro mirroring, widgets, short
-  times like "10 min", and messages with a device's name in them.
-- **Long words fit** better on small Android screens, and Kannada and Telugu letters are whole on Linux.
-
-Not everything has been read by someone who speaks the language yet. If a sentence sounds odd,
-[tell me](https://github.com/ShazanZaidii/AirBridge/issues) and I'll fix it.
+- **A quiet notification.** The one Android needs while AirBridge runs in the background is now at the lowest level: no icon in
+  the status bar, folded away with the silent ones.
+- **Setup notices a computer's help at once.** After you give AirBridge the permission from a computer, "Turn control back on
+  automatically" says Done right away, without leaving the screen.
+- **A copy button on every command** in the app, so nothing has to be typed out by hand.
+- **Fewer reconnect attempts** while none of your devices is around: at most one a minute.
+- **Buy me a pizza** at the end of Settings. AirBridge stays free; if it's useful to you, that's where you can help. 🍕
