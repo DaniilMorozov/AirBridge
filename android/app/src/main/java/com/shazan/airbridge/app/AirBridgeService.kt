@@ -53,6 +53,8 @@ class AirBridgeService : Service() {
         const val ACTION_REFRESH_BUBBLE = "com.shazan.airbridge.action.REFRESH_BUBBLE"
         /** How long no device has to be connected before the bubble hides. */
         private const val BUBBLE_HIDE_DELAY_MS = 3_000L
+        /** How long after the last change the service checks whether anything is left to wait for. */
+        private const val STOP_WHEN_IDLE_MS = 2_000L
 
         /** How long no device has to be connected before the share sheet stops offering the last one. */
         private const val SHARE_TARGETS_GAP_MS = 5_000L
@@ -65,12 +67,13 @@ class AirBridgeService : Service() {
             private set
 
         /**
-         * Run while anything is paired, a connection is open or being set up (a first pairing, over Wi-Fi or
-         * Nearby), or the phone is visible to nearby phones. Stopping closes every connection, so a phone with
-         * nothing paired yet must not stop in the middle of pairing.
+         * Run while a paired device may connect, a connection is open or being set up (a first pairing, over Wi-Fi or
+         * Nearby), or the phone is visible to nearby phones. A device the user disconnected on purpose waits for Connect,
+         * so when every paired device is like that there is nothing to wait for. Stopping closes every connection, so a
+         * phone with nothing paired yet must not stop in the middle of pairing.
          */
         fun shouldRun(ctx: Context): Boolean =
-            !PairStore.isEmpty() || ConnectionHub.isPairing() || ConnectionHub.hasLiveSessions() || NearbyTransport.isBusy() ||
+            PairStore.anyWanted() || ConnectionHub.isPairing() || ConnectionHub.hasLiveSessions() || NearbyTransport.isBusy() ||
                 ctx.getSharedPreferences("AirBridgePrefs", Context.MODE_PRIVATE).getBoolean(NearbyTransport.PREF_VISIBLE, false)
 
         fun start(ctx: Context, action: String? = null) {
@@ -121,6 +124,14 @@ class AirBridgeService : Service() {
         scope.launch {
             combine(PairStore.peers, ConnectionHub.status) { p, s -> p to s }.collect { (peers, status) ->
                 Notifs.notify(Notifs.ID_SERVICE, buildNotification(peers, status))
+            }
+        }
+        // Every paired device disconnected on purpose (and nothing pairing or visible): nothing left to wait for, so no
+        // notification either. Connect, a new pairing or opening the app starts it again. The wait lets closing sessions end.
+        scope.launch {
+            combine(PairStore.peers, ConnectionHub.status) { _, _ -> Unit }.collectLatest {
+                delay(STOP_WHEN_IDLE_MS)
+                if (!shouldRun(this@AirBridgeService)) { Log.i(TAG, "every device was disconnected on purpose: stopping"); stopSelf() }
             }
         }
         scope.launch {
@@ -205,8 +216,9 @@ class AirBridgeService : Service() {
         val connected = peers.filter { status[it.id] == PeerStatus.CONNECTED }.map { it.name }
         val (title, text) = when {
             connected.isNotEmpty() -> getString(R.string.st_connected) to connected.joinToString(", ")
-            peers.isNotEmpty() -> getString(R.string.svc_waiting) to resources.getQuantityString(R.plurals.svc_paired_none, peers.size, peers.size)
-            else -> getString(R.string.visible_nearby) to getString(R.string.svc_open_to_pair)
+            peers.any { it.disconnectedBy == null } -> getString(R.string.svc_waiting) to resources.getQuantityString(R.plurals.svc_paired_none, peers.size, peers.size)
+            // Nothing to wait for: what still keeps it running is being visible to nearby phones (or a pairing).
+            else -> getString(R.string.visible_nearby) to getString(if (peers.isEmpty()) R.string.svc_open_to_pair else R.string.visible_nearby_sub)
         }
         val push = PendingIntent.getActivity(
             this, 1,

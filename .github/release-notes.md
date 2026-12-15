@@ -24,4 +24,6 @@ If Play Protect blocks the Android app, [this video](https://youtu.be/Z-OAOSxYvU
   automatically" says Done right away, without leaving the screen.
 - **A copy button on every command** in the app, so nothing has to be typed out by hand.
 - **Fewer reconnect attempts** while none of your devices is around: at most one a minute.
+- **Disconnected from everything? Then AirBridge rests.** When you have disconnected every device on purpose, the background
+  service and its notification go away, and Connect brings them back.
 - **Buy me a pizza** at the end of Settings. AirBridge stays free; if it's useful to you, that's where you can help. 🍕

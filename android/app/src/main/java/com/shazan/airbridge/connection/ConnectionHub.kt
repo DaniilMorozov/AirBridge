@@ -437,9 +437,14 @@ object ConnectionHub : PeerBus.Transport {
         val p = PairStore.get(peerId) ?: return false
         return when (p.via) {
             "lan" -> { if (!WsClient.connect(peerId)) com.shazan.airbridge.app.AirBridgeService.start(app); true }
-            "nearby" -> { PairStore.setUserPause(peerId, null); NearbyTransport.reconnect(peerId); recomputeStatus(); true }
-            else -> { PairStore.setUserPause(peerId, null); recomputeStatus(); false }
+            "nearby" -> { PairStore.setUserPause(peerId, null); startServiceIfStopped(); NearbyTransport.reconnect(peerId); recomputeStatus(); true }
+            else -> { PairStore.setUserPause(peerId, null); startServiceIfStopped(); recomputeStatus(); false }
         }
+    }
+
+    /** The service stops when every device was disconnected on purpose; Connect brings it back to wait for this one. */
+    private fun startServiceIfStopped() {
+        if (!com.shazan.airbridge.app.AirBridgeService.isRunning) com.shazan.airbridge.app.AirBridgeService.start(app)
     }
 
     /** Forget a device: send `unpair` if connected, then delete locally (§3.5). */
