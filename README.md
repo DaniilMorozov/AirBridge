@@ -20,7 +20,7 @@ Everything goes over your own Wi-Fi. There's no account, no cloud, and nothing i
 
 | | | First time you open it |
 |---|---|---|
-| **Android** | [APK](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Android.apk) | Allow installs from your browser if it asks |
+| **Android** | [APK](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Android.apk) | Allow installs from your browser if it asks. If Play Protect blocks it, see below |
 | **Windows** | [Installer](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Windows-x64.exe) ([ARM](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Windows-ARM64.exe)) | If Windows warns you: More info › Run anyway |
 | **Mac** | [DMG](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-macOS.dmg) | If it won't open: System Settings › Privacy & Security › Open Anyway |
 | **Linux** | [AppImage](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Linux-x86_64.AppImage) ([ARM](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Linux-aarch64.AppImage)) | Allow it to run as a program, then open it |
@@ -28,6 +28,10 @@ Everything goes over your own Wi-Fi. There's no account, no cloud, and nothing i
 
 You need Android 8, Windows 10, macOS 26.1 on Apple silicon, or iOS 18, or anything newer. Windows and
 the Mac warn you because I haven't paid for the certificates that make the warnings go away.
+
+**If Play Protect blocks the Android app** and only offers "Got it": Google blocks apps from outside the Play Store
+that ask for notification or accessibility access, and AirBridge needs both. Open the Play Store, tap your profile
+picture › Play Protect › ⚙️, turn off "Scan apps with Play Protect", install the APK, then turn the scan back on.
 
 Then:
 
