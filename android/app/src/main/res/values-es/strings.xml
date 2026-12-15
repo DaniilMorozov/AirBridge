@@ -264,6 +264,7 @@
     <string name="kind_linux">Computadora con Linux</string>
     <string name="kind_unknown">Dispositivo desconocido</string>
     <string name="ch_service">Estado de la conexión</string>
+    <string name="ch_background">Conexión en segundo plano</string>
     <string name="ch_xfer">Progreso de las transferencias de archivos</string>
     <string name="ch_result">Resultados de las transferencias de archivos</string>
     <string name="ch_pair">Solicitudes de vinculación</string>

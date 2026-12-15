@@ -32,7 +32,7 @@ import javax.net.SocketFactory
 
 /**
  * Dials hosts over `ws://host:port/v2` (§2.2, §4.1). Exactly one attempt per peer id at any
- * time; exponential backoff 1 s → 30 s; immediate retry on network change or mDNS update.
+ * time; exponential backoff 1 s → 60 s; immediate retry on network change or mDNS update.
  */
 object WsClient {
     private const val TAG = "AirBridge.Ws"
@@ -281,7 +281,7 @@ object WsClient {
             }
             if (s.everReady) d.backoffMs = 1000L
             val delay = d.backoffMs
-            d.backoffMs = (d.backoffMs * 2).coerceAtMost(30_000L)
+            d.backoffMs = (d.backoffMs * 2).coerceAtMost(60_000L)
             d.retry = ConnectionHub.scheduler.schedule({
                 synchronized(d) { d.retry = null }
                 ensure(d, now = false)

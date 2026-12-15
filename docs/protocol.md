@@ -311,7 +311,7 @@ An active attacker cannot pair (confirm digits mismatch) nor hijack an existing 
 
 ### 4.1 Reconnect policy (clients)
 
-- Reconnect with exponential backoff: 1 s, 2 s, 4 s … capped at 30 s, reset on success.
+- Reconnect with exponential backoff: 1 s, 2 s, 4 s … capped at 30 s (60 s on Android), reset on success.
 - On any network change (interface up/down, new IP) → re-resolve via mDNS and retry immediately.
 - Never keep more than one connection attempt per peer `id` in flight.
 - Closing with `bye` reason `replaced` or an explicit user disconnect must **not** trigger reconnect.

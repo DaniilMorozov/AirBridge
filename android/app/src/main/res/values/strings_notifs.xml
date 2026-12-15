@@ -2,6 +2,7 @@
 <!-- English source text. Translations live in values-<lang>/strings_notifs.xml. -->
 <resources>
     <string name="ch_service">Connection status</string>
+    <string name="ch_background">Background connection</string>
     <string name="ch_xfer">File transfer progress</string>
     <string name="ch_result">File transfer results</string>
     <string name="ch_pair">Pairing requests</string>

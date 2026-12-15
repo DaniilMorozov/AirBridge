@@ -13,6 +13,8 @@ import com.shazan.airbridge.connection.ConnectionHub
 
 object Notifs {
     const val CH_SERVICE = "airbridge_service"
+    /** The always-running connection service: lowest level, so no status bar icon and folded away at the bottom. */
+    const val CH_BACKGROUND = "airbridge_background"
     const val CH_XFER = "airbridge_transfers"
     const val CH_LIVE = "airbridge_transfers_live"
     const val CH_RESULT = "airbridge_results"
@@ -29,6 +31,7 @@ object Notifs {
         nm.createNotificationChannels(
             listOf(
                 NotificationChannel(CH_SERVICE, ctx.getString(com.shazan.airbridge.R.string.ch_service), NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CH_BACKGROUND, ctx.getString(com.shazan.airbridge.R.string.ch_background), NotificationManager.IMPORTANCE_MIN),
                 NotificationChannel(CH_XFER, ctx.getString(com.shazan.airbridge.R.string.ch_xfer), NotificationManager.IMPORTANCE_LOW),
                 // Transfers in progress: pops up once when a transfer starts (no sound), then updates quietly.
                 NotificationChannel(CH_LIVE, ctx.getString(com.shazan.airbridge.R.string.ch_live), NotificationManager.IMPORTANCE_HIGH).apply {

@@ -214,12 +214,13 @@ class AirBridgeService : Service() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        return NotificationCompat.Builder(this, Notifs.CH_SERVICE)
+        return NotificationCompat.Builder(this, Notifs.CH_BACKGROUND)
             .setSmallIcon(R.drawable.ic_stat_name)
             .setContentTitle(title)
             .setContentText(text)
             .setOngoing(true)
             .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
             .setContentIntent(Notifs.openAppIntent(this))
             .apply { if (connected.isNotEmpty()) addAction(0, getString(R.string.bubble_send), push) }
             .build()

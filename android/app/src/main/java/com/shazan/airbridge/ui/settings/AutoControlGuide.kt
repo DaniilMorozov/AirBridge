@@ -1,7 +1,5 @@
 package com.shazan.airbridge.ui.settings
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,26 +16,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.shazan.airbridge.R
 import com.shazan.airbridge.payment.PaymentPause
-import com.shazan.airbridge.ui.common.rememberResumeTick
-import com.shazan.airbridge.ui.common.toast
+import com.shazan.airbridge.ui.common.CodeBlock
+import com.shazan.airbridge.ui.common.rememberPolledCheck
 import com.shazan.airbridge.ui.theme.AbCard
 import com.shazan.airbridge.ui.theme.AbScaffold
 import com.shazan.airbridge.ui.theme.ChipTone
@@ -55,9 +48,11 @@ import com.shazan.airbridge.ui.theme.StatusChip
 @Composable
 internal fun AutoControlGuideScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
-    val tick = rememberResumeTick()
-    val done = remember(tick) { PaymentPause.canSwitchSecurely(ctx) }
-    val command = "adb shell pm grant ${ctx.packageName} android.permission.WRITE_SECURE_SETTINGS"
+    // The command is typed on a computer while this screen stays open, so the app never resumes: ask again every second
+    // until it is granted, and the status and the button below change by themselves.
+    val done = rememberPolledCheck { PaymentPause.canSwitchSecurely(ctx) }
+    val grant = "shell pm grant ${ctx.packageName} android.permission.WRITE_SECURE_SETTINGS"
+    val command = "adb $grant"
     BackHandler(onBack = onBack)
 
     AbScaffold(
@@ -95,19 +90,24 @@ internal fun AutoControlGuideScreen(onBack: () -> Unit) {
             Step(2, stringResource(R.string.g2_title), stringResource(R.string.g2_body), art = { UsbDebuggingArt() })
             Step(3, stringResource(R.string.g3_title), stringResource(R.string.g3_body), art = { CableArt() })
             Step(4, stringResource(R.string.g4_title), stringResource(R.string.g4_body), art = { TerminalArt("adb version", "Android Debug Bridge version 1.0.41") }) {
+                CodeBlock("adb version")
+                Spacer(Modifier.height(Dimens.lg))
                 OsTip("Mac", stringResource(R.string.g4_mac), "brew install android-platform-tools")
                 OsTip("Windows", stringResource(R.string.g4_win), "winget install Google.PlatformTools")
                 OsTip("Linux", stringResource(R.string.g4_linux), "sudo apt install adb")
                 Body(stringResource(R.string.g4_zip), muted = true)
             }
             Step(5, stringResource(R.string.g5_title), stringResource(R.string.g5_body), art = { TerminalArt(command) }) {
-                CodeBlock(command, copy = true)
+                CodeBlock(command)
+                Spacer(Modifier.height(Dimens.md))
                 Body(stringResource(R.string.g5_note), muted = true)
+                CodeBlock(".\\adb $grant")
             }
             Step(6, stringResource(R.string.g6_title), stringResource(R.string.g6_body), art = { DoneArt() })
 
             Heading(stringResource(R.string.trouble_h))
             Bullet(stringResource(R.string.trouble_1))
+            CodeBlock("adb devices", Modifier.padding(start = 18.dp, top = Dimens.xs, bottom = Dimens.sm))
             Bullet(stringResource(R.string.trouble_2))
             Bullet(stringResource(R.string.trouble_3))
 
@@ -171,26 +171,5 @@ private fun OsTip(os: String, text: String, command: String) {
         Text(os, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = Dimens.xs))
         CodeBlock(command)
-    }
-}
-
-/** A line to type, in a typewriter font, selectable; optionally with a button that copies it. */
-@Composable
-private fun CodeBlock(text: String, copy: Boolean = false) {
-    val ctx = LocalContext.current
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(Dimens.md)) {
-        SelectionContainer {
-            Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp), color = MaterialTheme.colorScheme.onSurface)
-        }
-        if (copy) {
-            TextButton(
-                onClick = {
-                    ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("adb", text))
-                    toast(ctx, ctx.getString(R.string.pp_copied))
-                },
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp),
-                modifier = Modifier.height(Dimens.touch),
-            ) { Text(stringResource(R.string.pp_copy)) }
-        }
     }
 }

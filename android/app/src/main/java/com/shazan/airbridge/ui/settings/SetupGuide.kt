@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +64,7 @@ import com.shazan.airbridge.payment.PaymentPause
 import com.shazan.airbridge.phone.PhoneRelay
 import com.shazan.airbridge.phone.PhoneRelaySettings
 import com.shazan.airbridge.ui.common.granted
+import com.shazan.airbridge.ui.common.rememberPolledCheck
 import com.shazan.airbridge.ui.common.rememberResumeTick
 import com.shazan.airbridge.ui.theme.AbCard
 import com.shazan.airbridge.ui.theme.AbScaffold
@@ -247,7 +249,12 @@ internal fun SetupScreen(onBack: () -> Unit, onOpenGuide: () -> Unit) {
         advance()
     }
 
-    val (ready, total) = remember(tick, index) { PermissionPlan.progress(ctx) }
+    // The computer step is done on a computer while this screen may stay open (no resume): watch for it, so its row, the
+    // count and the step itself update by themselves.
+    val autoOk = rememberPolledCheck { PermissionPlan.autoGranted(ctx) }
+    LaunchedEffect(step, autoOk) { if (step is SetupStep.Auto && autoOk) advance() }
+
+    val (ready, total) = remember(tick, index, autoOk) { PermissionPlan.progress(ctx) }
     val allDone = ready == total
 
     fun start() {
@@ -292,13 +299,13 @@ internal fun SetupScreen(onBack: () -> Unit, onOpenGuide: () -> Unit) {
         },
     ) {
         Crossfade(targetState = step, label = "setup", modifier = Modifier.fillMaxSize()) { s ->
-            if (s == null) Overview(tick) { only -> steps = listOf(only); index = 0 } else StepContent(s, index, steps.size)
+            if (s == null) Overview(tick, autoOk) { only -> steps = listOf(only); index = 0 } else StepContent(s, index, steps.size)
         }
     }
 }
 
 @Composable
-private fun Overview(tick: Int, onPick: (SetupStep) -> Unit) {
+private fun Overview(tick: Int, autoOk: Boolean, onPick: (SetupStep) -> Unit) {
     val ctx = LocalContext.current
     val quickReady = remember(tick) { PermissionPlan.runtimeMissing(ctx).isEmpty() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -316,7 +323,6 @@ private fun Overview(tick: Int, onPick: (SetupStep) -> Unit) {
                 ChecklistRow(i + 2, stringResource(p.title), stringResource(p.why), ok, onClick = if (ok) null else ({ onPick(SetupStep.Settings(p)) }))
             }
             RowDivider()
-            val autoOk = remember(tick) { PermissionPlan.autoGranted(ctx) }
             ChecklistRow(PermissionPlan.pages.size + 2, stringResource(R.string.setup_auto_title), stringResource(R.string.setup_auto_short), autoOk,
                 onClick = if (autoOk) null else ({ onPick(SetupStep.Auto) }))
         }

@@ -263,6 +263,7 @@
     <string name="kind_linux">Linux ಕಂಪ್ಯೂಟರ್</string>
     <string name="kind_unknown">ಅಪರಿಚಿತ ಸಾಧನ</string>
     <string name="ch_service">ಕನೆಕ್ಷನ್ ಸ್ಥಿತಿ</string>
+    <string name="ch_background">ಹಿನ್ನೆಲೆ ಕನೆಕ್ಷನ್</string>
     <string name="ch_xfer">ಫೈಲ್ ವರ್ಗಾವಣೆ ಪ್ರಗತಿ</string>
     <string name="ch_result">ಫೈಲ್ ವರ್ಗಾವಣೆ ಫಲಿತಾಂಶಗಳು</string>
     <string name="ch_pair">ಜೋಡಣೆ ವಿನಂತಿಗಳು</string>
