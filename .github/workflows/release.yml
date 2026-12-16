@@ -266,7 +266,20 @@ jobs:
           PY
             openssl dgst -sha256 -sign key.pem list/updates.json | base64 -w0 > list/updates.json.sig
           fi
-          (cd up && sha256sum AirBridge-*) > sums.txt; { cat .github/release-notes.md; printf '\n<details><summary>Checksums (SHA-256)</summary>\n\n```\n'; cat sums.txt; printf '```\n</details>\n'; } > page.md; ls -la up
+          # Every release page carries the Android setup video right under the download table.
+          python3 - <<'PY'
+          notes = open(".github/release-notes.md").read().split("\n")
+          video = open(".github/android-setup.md").read().strip()
+          out, inside, done = [], False, False
+          for line in notes:
+              if inside and not done and not line.startswith("|"):
+                  out += ["", video]; done = True
+              inside = inside or line.startswith("|")
+              out.append(line)
+          if not done: out += ["", video]
+          open("notes.md", "w").write("\n".join(out))
+          PY
+          (cd up && sha256sum AirBridge-*) > sums.txt; { cat notes.md; printf '\n<details><summary>Checksums (SHA-256)</summary>\n\n```\n'; cat sums.txt; printf '```\n</details>\n'; } > page.md; ls -la up
       - name: Publish
         run: |
           set -euo pipefail

@@ -4,6 +4,7 @@ One version for every system, built, tested and published by GitHub ([release.ym
 
 1. `tools/release/set_version.sh 3.6.0` puts the version into every app.
 2. Write `.github/release-notes.md`. Its first line is the title of the release. Write the version as `AirBridge v3.6`: that is what people search for.
+   The Android setup video ([.github/android-setup.md](../.github/android-setup.md)) is added under the download table by itself.
 3. Commit, push to `main`.
 4. On GitHub: Actions, **Release**, Run workflow. Give the version and a sentence for the update card. It is a dry run unless
    you take the tick away. **Offer to** says which systems get the update card: `all`, or for a release that only changes

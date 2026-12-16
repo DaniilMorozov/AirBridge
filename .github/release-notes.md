@@ -14,8 +14,6 @@ over the one you have.
 | **Linux** | [x86_64](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Linux-x86_64.AppImage) · [ARM64](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-Linux-aarch64.AppImage) |
 | **iPhone** (sideload) | [AirBridge-iOS-unsigned.ipa](https://github.com/ShazanZaidii/AirBridge/releases/latest/download/AirBridge-iOS-unsigned.ipa) |
 
-If Play Protect blocks the Android app, [this video](https://youtu.be/Z-OAOSxYvUE) shows the whole setup on a fresh phone.
-
 ## New on Android
 
 - **A quiet notification.** The one Android needs while AirBridge runs in the background is now at the lowest level: no icon in
