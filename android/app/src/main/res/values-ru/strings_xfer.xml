@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English source text. Translations live in values-<lang>/strings_xfer.xml. -->
+<resources>
+    <string name="xf_device">устройство</string>
+    <string name="xf_failed_detail">Ошибка: %1$s</string>
+    <string name="xf_cant_read">не удалось прочитать файл (%1$s)</string>
+    <string name="xf_wfd_setup">Настройка прямого подключения Wi-Fi…</string>
+    <string name="xf_no_answer">%1$s не отвечает</string>
+    <string name="xf_no_space">на %1$s нет места</string>
+    <string name="xf_rejected">отклонено (%1$s)</string>
+    <string name="xf_changed">%1$s изменился во время отправки</string>
+    <string name="xf_stopped">%1$s перестал отвечать</string>
+    <string name="xf_no_confirm">нет подтверждения от %1$s</string>
+    <string name="xf_cant_save">%1$s: не удалось сохранить файлы</string>
+    <string name="xf_failed_word">ошибка</string>
+    <string name="xf_send_failed">Не удалось отправить на %1$s</string>
+    <string name="xf_no_space_in">Недостаточно места для получения файлов с %1$s</string>
+    <string name="xf_ended_early">передача прервалась раньше времени</string>
+    <string name="xf_interrupted">Прервано: %1$s отключено</string>
+    <string name="xf_cancelled_by">Отменено на %1$s</string>
+    <string name="xf_in_failed">Не удалось получить файлы с %1$s</string>
+    <string name="xf_received_from">Получено с %1$s</string>
+    <string name="xfer_tap_open">Нажмите, чтобы открыть</string>
+</resources>

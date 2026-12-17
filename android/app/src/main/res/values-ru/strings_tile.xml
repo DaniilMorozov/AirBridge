@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="tile_sync_n">
+        <item quantity="one">Синхронизировать %1$d устройство</item>
+        <item quantity="few">Синхронизировать %1$d устройства</item>
+        <item quantity="many">Синхронизировать %1$d устройств</item>
+        <item quantity="other">Синхронизировать %1$d устройства</item>
+    </plurals>
+</resources>

@@ -25,6 +25,8 @@ def here(lang, k, t, device):
     if not this or k in NAMED: return t
     # In a text that names another device too ("When a Mac controls this PC") only the word after "this" changes.
     word = this.group(2) if len(set(re.findall(r'\b(PC|Mac|iPhone)\b', k))) > 1 else 'PC|Mac|iPhone'
+    # Russian writes PC as ПК: Latin while the device is swapped, Cyrillic again after. ПК, Mac and iPhone are all masculine and not declined.
+    if lang == 'ru': t = re.sub(r'(?<![А-Яа-яЁё])ПК(?![А-Яа-яЁё])', 'PC', t)
     t = re.sub(r'(?<![A-Za-z])(' + word + r')(?=s?(?![A-Za-z]))', device, t)
     if lang == 'fr': t = re.sub(r'\b([Cc])et? (?=PC|Mac)', r'\1e ', re.sub(r'\b([Cc])e (?=iPhone)', r'\1et ', t))
     if lang == 'de' and device == 'iPhone': t = re.sub(r'\b([Dd])iese[rn] (?=iPhone(?!s))', r'\1ieses ', t)
@@ -35,6 +37,7 @@ def here(lang, k, t, device):
         old, new = (other, pc) if device == 'PC' else (pc, other)
         t = re.sub('(?<![A-Za-z])' + device + old + '(?![\u0900-\u0963\u0966-\u0d7f])', device + new, t)
     if lang == 'es': t = re.sub(r'\b([Ee])ste (?=PC|Mac)', r'\1sta ', re.sub(r'\b([Ee])sta (?=iPhone)', r'\1ste ', t))
+    if lang == 'ru': t = re.sub(r'(?<![A-Za-z])PC(?![A-Za-z])', 'ПК', t)
     return t
 for out, device in (('windows/AirBridge/Words.json', 'PC'), ('macOS/Widgets/Shared/Language/Words.json', 'Mac'), ('iOS/Common/Language/Words.json', 'iPhone'), ('linux/crates/app/assets/words.json', 'PC')):
     all_ = {l: {norm(k): glue(l, here(l, k, t, device)) for k, t in d.items()} for l, d in lists.items()}

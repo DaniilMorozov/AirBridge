@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English source text for showing this phone's screen on a computer (PROTOCOL §8.7, phone as source). -->
+<resources>
+    <string name="pm_channel_request">Запросы на трансляцию экрана</string>
+    <string name="pm_channel_ongoing">Трансляция экрана</string>
+    <string name="pm_request_title">%1$s хочет показать экран этого телефона</string>
+    <string name="pm_request_text">Нажмите, чтобы разрешить</string>
+    <string name="pm_request_decline">Не сейчас</string>
+    <string name="pm_ongoing_title">Экран транслируется на %1$s</string>
+    <string name="pm_ongoing_text">Там видно всё, что на вашем экране</string>
+    <string name="pm_stop">Остановить</string>
+    <!-- Screen mode on this phone when the other device is a phone that shows its screen. -->
+    <string name="pm_sink_allow">Нажмите «Разрешить» на %1$s</string>
+    <string name="pm_sink_denied">%1$s: трансляция экрана не разрешена</string>
+    <string name="pm_sink_stopped">%1$s: трансляция экрана остановлена</string>
+    <!-- "Mirror without asking" (PROTOCOL §8.10). -->
+    <string name="pm_ask_title">Показать экран этого телефона на %1$s?</string>
+    <string name="pm_ask_allow">Разрешить</string>
+    <string name="mt_section">Трансляция экрана</string>
+    <string name="mt_title">Транслировать без запроса</string>
+    <string name="mt_sub_on">Ваши компьютеры сразу показывают экран этого телефона, без запроса Android. Пока функция включена, уведомление всё равно отображается.</string>
+    <string name="mt_sub_off">Android спрашивает перед каждой трансляцией экрана. Включите, чтобы ваши компьютеры обходились без этого запроса.</string>
+    <string name="mt_needs_computer">Для включения один раз понадобится ваш Mac или ПК с adb: подключите его и попробуйте ещё раз. Или выполните эту команду на любом компьютере с adb:</string>
+    <string name="mt_asking">Запрос к %1$s…</string>
+    <string name="mt_setup">Завершите настройку Pro‑трансляции на %1$s. Сразу после этого трансляция станет доверенной.</string>
+    <string name="mt_failed">Не удалось включить.</string>
+    <string name="mt_retry">Попробовать ещё раз</string>
+</resources>

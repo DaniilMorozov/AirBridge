@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sh_not_connected">Устройство сейчас не подключено</string>
+    <string name="sh_no_devices">Нет подключённых устройств</string>
+    <string name="sh_send_to">Отправить на</string>
+    <string name="sh_tap_to_send">Нажмите, чтобы отправить</string>
+    <string name="sh_hold_to_choose">Нажмите и удерживайте, чтобы выбрать несколько</string>
+    <string name="sh_send">Отправить</string>
+    <string name="sh_choose_several">Выбрать несколько</string>
+    <string name="sh_airweb_sub">Отправить на телефон или компьютер без приложения</string>
+    <string name="sh_cant_read_files">Не удалось прочитать переданные файлы</string>
+    <string name="sh_cant_receive_files">%1$s не может получать файлы</string>
+    <string name="sh_sending">Отправка: %1$s на %2$s…</string>
+    <string name="sh_cant_read_file">Не удалось прочитать переданный файл</string>
+    <string name="sh_sent_to">Отправлено на %1$s</string>
+    <string name="sh_send_failed">Не удалось отправить: нет подключения к %1$s</string>
+    <string name="sh_sent_except">Отправлено, кроме %1$s</string>
+    <string name="sh_nothing">Нечего отправить</string>
+    <plurals name="sh_selected">
+        <item quantity="one">Выбран %1$d</item>
+        <item quantity="few">Выбрано %1$d</item>
+        <item quantity="many">Выбрано %1$d</item>
+        <item quantity="other">Выбрано %1$d</item>
+    </plurals>
+    <plurals name="sh_files">
+        <item quantity="one">%1$d файл</item>
+        <item quantity="few">%1$d файла</item>
+        <item quantity="many">%1$d файлов</item>
+        <item quantity="other">%1$d файла</item>
+    </plurals>
+</resources>

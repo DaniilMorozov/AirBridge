@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English source text. Translations live in values-<lang>/strings_time.xml. -->
+<resources>
+    <string name="time_now">Сейчас</string>
+    <plurals name="time_sec_ago">
+        <item quantity="one">%1$d с назад</item>
+        <item quantity="few">%1$d с назад</item>
+        <item quantity="many">%1$d с назад</item>
+        <item quantity="other">%1$d с назад</item>
+    </plurals>
+    <plurals name="time_min_ago">
+        <item quantity="one">%1$d мин назад</item>
+        <item quantity="few">%1$d мин назад</item>
+        <item quantity="many">%1$d мин назад</item>
+        <item quantity="other">%1$d мин назад</item>
+    </plurals>
+    <plurals name="time_hr_ago">
+        <item quantity="one">%1$d ч назад</item>
+        <item quantity="few">%1$d ч назад</item>
+        <item quantity="many">%1$d ч назад</item>
+        <item quantity="other">%1$d ч назад</item>
+    </plurals>
+</resources>

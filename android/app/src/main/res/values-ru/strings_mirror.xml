@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English source text. Translations live in values-<lang>/strings_mirror.xml. -->
+<resources>
+    <string name="mi_no_picture">Нет изображения с компьютера</string>
+    <string name="mi_no_decoder">На этом телефоне нет видеодекодера H.264/HEVC</string>
+    <string name="mi_unsupported">Неподдерживаемый поток (%1$s)</string>
+    <string name="mi_stopped">%1$s: трансляция экрана прекращена. Если это повторяется, разрешите AirBridge запись экрана на %1$s.</string>
+    <string name="mi_permission">Разрешите AirBridge запись экрана на %1$s, затем попробуйте ещё раз.</string>
+    <string name="mi_codec">%1$s не может кодировать видео в формате, который декодирует этот телефон.</string>
+    <string name="mi_decoder_failed">Не удалось запустить видеодекодер</string>
+</resources>

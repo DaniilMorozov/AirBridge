@@ -283,6 +283,7 @@
 				hi,
 				kn,
 				mr,
+				ru,
 				ta,
 				te,
 			);

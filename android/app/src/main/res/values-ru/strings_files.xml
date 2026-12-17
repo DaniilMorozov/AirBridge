@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="files">Файлы</string>
+    <string name="files_received">Получено</string>
+    <string name="files_empty">Файлов пока нет</string>
+    <string name="files_empty_sub">Файлы, отправленные на этот телефон, появляются здесь и в папке AirBridge Transfers в «Загрузках».</string>
+    <string name="files_from">От %1$s</string>
+    <string name="files_more">Другие действия для %1$s</string>
+    <string name="files_share">Поделиться</string>
+    <string name="files_open_folder">Открыть папку</string>
+    <string name="files_delete">Удалить</string>
+    <string name="files_delete_q">Удалить %1$s?</string>
+    <string name="files_delete_body">Файл будет удалён с этого телефона навсегда.</string>
+    <string name="files_delete_failed">Не удалось удалить файл</string>
+</resources>

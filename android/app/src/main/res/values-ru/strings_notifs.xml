@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English source text. Translations live in values-<lang>/strings_notifs.xml. -->
+<resources>
+    <string name="ch_service">Состояние подключения</string>
+    <string name="ch_background">Фоновое подключение</string>
+    <string name="ch_xfer">Ход передачи файлов</string>
+    <string name="ch_result">Результаты передачи файлов</string>
+    <string name="ch_pair">Запросы на создание пары</string>
+    <string name="ch_control">Настройка удалённого управления</string>
+</resources>

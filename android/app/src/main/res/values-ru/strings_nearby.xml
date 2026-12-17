@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English source text. Translations live in values-<lang>/strings_nearby.xml. -->
+<resources>
+    <string name="nb_request">Запрос на создание пары</string>
+    <string name="nb_request_body">%1$s хочет подключиться через Nearby. Нажмите, чтобы подтвердить код.</string>
+</resources>

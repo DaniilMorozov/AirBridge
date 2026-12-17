@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cs_cant_read">Не удалось прочитать буфер обмена. Откройте AirBridge и попробуйте ещё раз.</string>
+    <string name="cs_no_text">В буфере обмена нет текста</string>
+    <string name="cs_too_large">Буфер обмена слишком большой для синхронизации (макс. 512 КБ)</string>
+    <string name="cs_copied_to">Скопировано на %1$s</string>
+    <string name="cs_text_too_large">Текст слишком большой для отправки (макс. 512 КБ)</string>
+    <plurals name="cs_copied_n">
+        <item quantity="one">Скопировано на %1$d устройство</item>
+        <item quantity="few">Скопировано на %1$d устройства</item>
+        <item quantity="many">Скопировано на %1$d устройств</item>
+        <item quantity="other">Скопировано на %1$d устройства</item>
+    </plurals>
+</resources>

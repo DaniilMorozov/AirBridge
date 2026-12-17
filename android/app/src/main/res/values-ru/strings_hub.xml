@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unnamed_device">Устройство без имени</string>
+    <string name="hub_who">%1$s (%2$s, %3$s)</string>
+    <string name="hub_wants_pair">%1$s хочет создать пару</string>
+    <string name="hub_only_accept">Принимайте, только если там показан код: %1$s. Нажмите, чтобы увидеть код.</string>
+    <string name="hub_same_code">тот же самый</string>
+    <string name="hub_turn_on_control">Включите \"%1$s\" в настройках специальных возможностей, чтобы компьютер мог управлять этим телефоном</string>
+</resources>

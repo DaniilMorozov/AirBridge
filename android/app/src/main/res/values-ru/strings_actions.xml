@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sa_brightness_perm">Чтобы менять яркость, дайте AirBridge разрешение «Изменение системных настроек»</string>
+    <string name="sa_auto_brightness">Включена автояркость, поэтому AirBridge меняет только ручную яркость</string>
+    <string name="sa_no_assistant">Приложение-ассистент не найдено</string>
+    <string name="sa_dnd_perm">Дайте AirBridge доступ к режиму «Не беспокоить» в настройках Android</string>
+    <string name="sa_dnd_on">«Не беспокоить» включено</string>
+    <string name="sa_dnd_off">«Не беспокоить» выключено</string>
+</resources>

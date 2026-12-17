@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English source text. Translations live in values-<lang>/strings_setup.xml. -->
+<resources>
+    <string name="your_mac">Ваш Mac</string>
+    <string name="your_pc">Ваш ПК</string>
+    <string name="your_computer">Ваш компьютер</string>
+    <string name="your_other_phone">Ваш другой телефон</string>
+    <string name="setup_turn_on_short">Включите «%1$s» в настройках специальных возможностей</string>
+    <string name="setup_turn_on_long">Включите «%1$s» в настройках специальных возможностей, чтобы появился курсор и ваши нажатия доходили до этого телефона.</string>
+</resources>

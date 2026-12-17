@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English source text. Translations live in values-<lang>/strings_trackpad.xml. -->
+<resources>
+    <string name="tp_mode_trackpad">Трекпад</string>
+    <string name="tp_mode_keyboard">Клавиатура</string>
+    <string name="tp_mode_screen">Экран</string>
+    <string name="tp_controlled_by">Управляет: %1$s</string>
+    <string name="tp_not_connected_to">Нет подключения к %1$s</string>
+    <string name="tp_no_computer">Компьютер не подключён</string>
+    <string name="tp_controlled_body">%1$s управляет этим телефоном, поэтому телефон не может управлять им в ответ.</string>
+    <string name="tp_stop_controlled">Остановить управление</string>
+    <string name="tp_not_connected_body">Откройте AirBridge на %1$s и убедитесь, что оба устройства в одной сети Wi-Fi. Ввод передаётся только при подключении.</string>
+    <string name="tp_no_computer_body">Подключите компьютер на главном экране AirBridge.</string>
+    <string name="tp_help_phone">Коснитесь, чтобы нажать · удерживайте и ведите, чтобы перетащить · двумя пальцами — прокрутка\nТремя–пятью пальцами: вверх — недавние приложения, вниз — уведомления, в сторону — предыдущее приложение, сведение — все приложения, разведение — главный экран</string>
+    <string name="tp_help_computer">Коснитесь, чтобы нажать · касание двумя пальцами — правый клик · удерживайте и ведите, чтобы перетащить · нажмите сильнее для сильного нажатия\nДвумя пальцами: прокрутка, сведение — масштаб · Тремя–пятью пальцами: вверх — Mission Control, вниз — App Exposé, влево / вправо — рабочие столы · четырьмя или пятью: сведение — Launchpad, разведение — рабочий стол</string>
+    <string name="tp_os_took_touch">Телефон перехватил это касание</string>
+    <string name="tp_os_took_touch_body">AirBridge использует жесты четырьмя и пятью пальцами. Если и они перехватываются, найдите в Настройках «три пальца» и отключите жесты снимка экрана и разделения экрана.</string>
+    <string name="tp_open_settings">Открыть настройки</string>
+    <string name="tp_dont_show">Больше не показывать</string>
+    <string name="tp_used_by">Используется: %1$s</string>
+    <string name="tp_firm">Сильное нажатие</string>
+    <string name="tp_firm_desc">Сильное нажатие для Force Click</string>
+    <string name="tp_natural">Естественная прокрутка</string>
+    <string name="tp_natural_desc">Естественная прокрутка</string>
+    <string name="tp_hide_kb">Скрыть клавиатуру</string>
+    <string name="tp_show_kb">Показать клавиатуру</string>
+    <string name="tp_full_screen">Полноэкранный режим</string>
+    <string name="tp_exit_full_screen">Выйти из полноэкранного режима</string>
+    <string name="tp_exit_full_short">Выйти</string>
+    <string name="tp_layout_hybrid">Изображение и трекпад</string>
+    <string name="tp_layout_rails">Изображение и сочетания клавиш</string>
+    <string name="tp_close">Закрыть</string>
+    <string name="tp_chip_desc">%1$s. Нажмите, чтобы выбрать устройство</string>
+    <string name="tp_controlling">Управление: %1$s</string>
+    <string name="tp_no_device">Нет устройства</string>
+    <string name="tp_none_paired">Пока нет компьютеров или телефонов в паре. Создайте пару на главном экране AirBridge.</string>
+    <string name="tp_controlling_this">Управление этим телефоном</string>
+    <string name="tp_needs_service">Включите на нём AirBridge Universal Control</string>
+    <string name="tp_offline">Не подключено</string>
+    <string name="tp_selected">Выбрано</string>
+    <string name="tp_toggle_desc">%1$s, %2$s</string>
+    <string name="tp_on">вкл.</string>
+    <string name="tp_off">выкл.</string>
+</resources>

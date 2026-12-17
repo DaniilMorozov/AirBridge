@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English source text. Translations live in values-<lang>/strings_link.xml. -->
+<resources>
+    <string name="lk_no_go">Этот ПК не может создать подключение Wi-Fi Direct</string>
+    <string name="lk_hotspot">Отключите мобильный хотспот на ПК, чтобы использовать прямое подключение</string>
+    <string name="lk_radio_off">Включите Wi-Fi, чтобы использовать прямое подключение</string>
+    <string name="lk_join_failed">Не удалось подключиться к прямой сети Wi-Fi ПК</string>
+    <string name="lk_no_ip">Прямое подключение Wi-Fi не получило адрес</string>
+    <string name="lk_denied">Запрос на подключение к Wi-Fi отклонён</string>
+    <string name="lk_vpn">VPN блокирует прямое подключение</string>
+    <string name="lk_api">Этот телефон не может подключаться через Wi-Fi Direct (нужен Android 10 или новее)</string>
+    <string name="lk_timeout">Настройка прямого подключения заняла слишком много времени</string>
+    <string name="lk_busy">Уже настраивается другое прямое подключение</string>
+    <string name="lk_user">Прямое подключение отменено</string>
+    <string name="lk_unavailable">Прямое подключение недоступно</string>
+    <string name="lk_fallback">%1$s. Отправка через текущее подключение.</string>
+</resources>

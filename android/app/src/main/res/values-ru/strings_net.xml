@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kind_android">Телефон Android</string>
+    <string name="kind_linux">Компьютер Linux</string>
+    <string name="kind_unknown">Неизвестное устройство</string>
+</resources>

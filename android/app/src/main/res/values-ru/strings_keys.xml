@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English source text. Translations live in values-<lang>/strings_keys.xml. -->
+<resources>
+    <string name="tk_turn_on_typing">Включите «%1$s», чтобы печатать с компьютера</string>
+    <string name="tk_tap_field">Нажмите на текстовое поле на телефоне, чтобы печатать в нём</string>
+</resources>

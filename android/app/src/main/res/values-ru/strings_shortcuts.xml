@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ss_keyboard">Клавиатура</string>
+    <string name="ss_show_or_hide_the_keyboard_d">Показать или скрыть клавиатуру</string>
+    <string name="ss_back">Назад</string>
+    <string name="ss_home">Домой</string>
+    <string name="ss_recents">Недавние</string>
+    <string name="ss_recent_apps_d">Недавние приложения</string>
+    <string name="ss_apps">Приложения</string>
+    <string name="ss_all_apps_d">Все приложения</string>
+    <string name="ss_task_view">Задачи</string>
+    <string name="ss_switch">Окна</string>
+    <string name="ss_switch_windows_d">Переключение окон</string>
+    <string name="ss_desktop">Стол</string>
+    <string name="ss_previous_desktop_d">Предыдущий рабочий стол</string>
+    <string name="ss_next_desktop_d">Следующий рабочий стол</string>
+    <string name="ss_start">Пуск</string>
+    <string name="ss_start_menu_d">Меню «Пуск»</string>
+    <string name="ss_mission">Mission</string>
+    <string name="ss_mission_control_d">Mission Control</string>
+    <string name="ss_windows">Окна</string>
+    <string name="ss_app_expos_d">App Exposé</string>
+    <string name="ss_space">Стол</string>
+    <string name="ss_space_on_the_left_d">Рабочий стол слева</string>
+    <string name="ss_space_on_the_right_d">Рабочий стол справа</string>
+    <string name="ss_launchpad_d">Launchpad</string>
+    <string name="ss_alerts">Уведомл.</string>
+    <string name="ss_notifications_d">Уведомления</string>
+    <string name="ss_settings">Настройки</string>
+    <string name="ss_quick_settings_d">Быстрые настройки</string>
+    <string name="ss_vol_up">Громк. +</string>
+    <string name="ss_vol_down">Громк. −</string>
+    <string name="ss_volume_up_d">Увеличить громкость</string>
+    <string name="ss_volume_down_d">Уменьшить громкость</string>
+    <string name="ss_lock">Блок.</string>
+    <string name="ss_lock_screen_d">Заблокировать экран</string>
+    <string name="ss_search">Поиск</string>
+    <string name="ss_capture">Снимок</string>
+    <string name="ss_screenshot_d">Снимок экрана</string>
+    <string name="ss_spotlight">Spotlight</string>
+    <string name="ss_dock">Dock</string>
+    <string name="ss_show_or_hide_the_dock_d">Показать или скрыть Dock</string>
+    <string name="ss_menu_bar">Строка меню</string>
+    <string name="ss_show_or_hide_the_menu_bar_d">Показать или скрыть строку меню</string>
+    <string name="ss_notification_center_d">Центр уведомлений</string>
+</resources>

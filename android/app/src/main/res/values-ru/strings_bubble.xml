@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bubble_locked">Положение кнопки закреплено</string>
+    <string name="bubble_hidden">Кнопка скрыта. Включите её снова в настройках AirBridge.</string>
+    <string name="bubble_pending">Буфер обмена ещё не отправлен. Нажмите, чтобы отправить.</string>
+    <string name="bubble_send">Отправить буфер обмена</string>
+    <string name="bubble_control">Управлять устройством</string>
+    <string name="bubble_move">Переместить кнопку</string>
+    <string name="bubble_unlocked">Положение откреплено (60 с)</string>
+</resources>

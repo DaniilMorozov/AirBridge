@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cg_title">Ваш телефон с этой клавиатуры</string>
+    <string name="cg_intro">Нажмите на текстовое поле и просто печатайте. Всё остальное:</string>
+    <string name="cg_mac">Клавиатура Mac</string>
+    <string name="cg_windows">Клавиатура Windows</string>
+    <string name="cg_done">Понятно</string>
+    <string name="cg_around">Навигация</string>
+    <string name="cg_home">Домой</string>
+    <string name="cg_back">Назад</string>
+    <string name="cg_open_apps">Открытые приложения</string>
+    <string name="cg_not_typing">Когда вы не вводите текст</string>
+    <string name="cg_last_app">Предыдущее приложение</string>
+    <string name="cg_all_apps">Все приложения</string>
+    <string name="cg_notifs">Уведомления</string>
+    <string name="cg_shade">Ещё раз — быстрые настройки</string>
+    <string name="cg_hand">Трекпад или мышь</string>
+    <string name="cg_scroll">Прокрутка, листание страниц</string>
+    <string name="cg_scroll_how">Двумя пальцами или колёсиком. Смахните — и прокрутка продолжится по инерции.</string>
+    <string name="cg_hold">Долгое нажатие</string>
+    <string name="cg_hold_how">Или правый клик</string>
+    <string name="cg_drag">Перетаскивание</string>
+    <string name="cg_drag_how">Или удерживайте кнопку</string>
+    <string name="cg_go_home">Назад к компьютеру</string>
+    <string name="cg_go_home_how">Выведите курсор обратно через край, с которого он пришёл</string>
+    <string name="cg_sound">Звук и яркость</string>
+    <string name="cg_volume">Громкость</string>
+    <string name="cg_brightness">Яркость</string>
+    <string name="cg_music">Назад, воспроизведение, вперёд</string>
+    <string name="cg_dnd">«Не беспокоить»</string>
+    <string name="cg_write">Текст</string>
+    <string name="cg_word">Удалить слово</string>
+    <string name="cg_line">Удалить строку</string>
+    <string name="cg_copy">Копировать, вставить</string>
+    <string name="cg_undo">Отменить</string>
+    <string name="cg_settings">Сочетания клавиш</string>
+    <string name="cg_settings_sub">Что клавиши и трекпад компьютера делают на этом телефоне</string>
+</resources>

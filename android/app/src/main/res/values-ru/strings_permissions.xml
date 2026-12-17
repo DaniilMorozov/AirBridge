@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings → "Get AirBridge ready": the guided setup of every permission, with what each is for. -->
+    <string name="setup_title">Подготовка AirBridge</string>
+    <string name="setup_sub">Настройте всё за один раз с подсказками. Мы объясним каждый шаг заранее.</string>
+    <string name="setup_progress">Готово: %1$d из %2$d</string>
+    <string name="setup_done_title">Всё настроено</string>
+    <string name="setup_done_sub">У AirBridge есть все нужные разрешения.</string>
+    <string name="setup_review">Проверить</string>
+    <string name="setup_sheet_title">Вот что мы настроим</string>
+    <string name="setup_sheet_intro">Сначала появится несколько запросов, затем откроются страницы настроек Android. На каждой найдите AirBridge и включите переключатель. Пропускайте всё, что вам не нужно. Ничего не включится без вашего выбора.</string>
+    <string name="setup_start">Начать</string>
+    <string name="setup_step">Шаг %1$d из %2$d</string>
+    <string name="setup_open">Открыть настройки</string>
+    <string name="setup_skip">Пропустить</string>
+    <string name="setup_what_to_do">Что сделать</string>
+    <string name="setup_quick_title">Быстрые разрешения</string>
+    <string name="setup_quick_why">Телефон, контакты, журнал звонков, уведомления и устройства поблизости: для звонков, имён звонящих и поиска компьютера.</string>
+    <string name="setup_notif_title">Доступ к уведомлениям</string>
+    <string name="setup_notif_why">Показывает уведомления и звонки с телефона на компьютере.</string>
+    <string name="setup_notif_how">Нажмите AirBridge и включите доступ к уведомлениям.</string>
+    <string name="setup_usage_why">Замечает, когда открывается платёжное приложение, чтобы на это время приостановить удалённое управление.</string>
+    <string name="setup_usage_how">Нажмите AirBridge и включите доступ к истории использования.</string>
+    <string name="setup_overlay_why">Показывает плавающую кнопку буфера обмена поверх других приложений.</string>
+    <string name="setup_overlay_how">Нажмите AirBridge и включите «Показывать поверх других приложений».</string>
+    <string name="setup_dnd_why">Позволяет компьютеру включать и выключать режим «Не беспокоить».</string>
+    <string name="setup_dnd_how">Нажмите AirBridge и включите доступ к режиму «Не беспокоить».</string>
+    <string name="setup_write_why">Позволяет клавишам яркости на компьютере менять яркость этого телефона.</string>
+    <string name="setup_write_how">Нажмите AirBridge и включите «Разрешить изменение системных настроек».</string>
+    <string name="setup_a11y_why">Позволяет компьютеру двигать указатель, нажимать и вводить текст на этом телефоне.</string>
+    <string name="setup_a11y_how">Нажмите %1$s и включите службу. Хотите вводить текст с компьютера? Включите также %2$s.</string>
+    <string name="perm_all_done">Всё разрешено</string>
+    <string name="perm_all_partial">Некоторые переключатели ещё выключены</string>
+    <string name="setup_continue">Продолжить</string>
+    <string name="setup_optional">Необязательно</string>
+    <string name="setup_quick_how">Нажимайте «Разрешить» в каждом появившемся запросе.</string>
+    <string name="setup_a11y_find">Android может не прокрутить список сам. Если не видите службу, прокрутите в самый низ до раздела «%1$s» (на некоторых телефонах — «%2$s») и найдите AirBridge.</string>
+    <string name="setup_a11y_group_a">Установленные приложения</string>
+    <string name="setup_a11y_group_b">Скачанные приложения</string>
+    <string name="setup_label_for">Для чего это</string>
+    <string name="setup_label_skip">Если пропустить</string>
+    <string name="setup_quick_skip">Звонки не будут показываться на компьютере и на них нельзя будет ответить, звонящие будут без имён, а компьютер не сможет найти этот телефон поблизости.</string>
+    <string name="setup_notif_skip">Компьютер не будет показывать уведомления этого телефона, а звонки могут отображаться без имени звонящего.</string>
+    <string name="setup_usage_skip">AirBridge не сможет понять, что открыто банковское или платёжное приложение. Такие приложения не проводят платежи, пока работает удалённое управление, поэтому ваши платежи могут блокироваться.</string>
+    <string name="setup_overlay_skip">Плавающая кнопка буфера обмена не сможет появиться, а скопированный текст не будет автоматически отправляться на компьютер.</string>
+    <string name="setup_dnd_skip">Компьютер не сможет включать и выключать режим «Не беспокоить» на этом телефоне.</string>
+    <string name="setup_write_skip">Клавиши яркости на компьютере не будут менять яркость этого телефона.</string>
+    <string name="setup_a11y_skip">Компьютер не сможет двигать указатель, нажимать и вводить текст на этом телефоне, поэтому удалённое управление останется выключенным.</string>
+    <string name="adv_title">Дополнительно</string>
+    <string name="adv_sub">Советы для телефонов, которые закрывают AirBridge в фоновом режиме</string>
+</resources>

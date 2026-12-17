@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English source text. Translations live in values-<lang>/strings_service.xml. -->
+<resources>
+    <string name="svc_waiting">Ожидание устройств</string>
+    <string name="svc_open_to_pair">Откройте AirBridge, чтобы создать пару</string>
+    <plurals name="svc_not_connected">
+        <item quantity="one">Не подключено: %1$s</item>
+        <item quantity="few">Не подключены: %1$s</item>
+        <item quantity="many">Не подключены: %1$s</item>
+        <item quantity="other">Не подключены: %1$s</item>
+    </plurals>
+    <plurals name="svc_paired_none">
+        <item quantity="one">%1$d устройство в паре, сейчас ни одно не доступно</item>
+        <item quantity="few">%1$d устройства в паре, сейчас ни одно не доступно</item>
+        <item quantity="many">%1$d устройств в паре, сейчас ни одно не доступно</item>
+        <item quantity="other">%1$d устройства в паре, сейчас ни одно не доступно</item>
+    </plurals>
+</resources>

@@ -1,0 +1,5 @@
+"NSBluetoothAlwaysUsageDescription" = "Чтобы ваши компьютеры могли ненадолго пробудить AirBridge, когда что-то ждёт этот iPhone.";
+"NSCameraUsageDescription" = "Только чтобы считать код создания пары с экрана компьютера. Ничего не записывается и не сохраняется.";
+"NSFaceIDUsageDescription" = "Чтобы разблокировать телефон Android отсюда после проверки, что это вы.";
+"NSLocalNetworkUsageDescription" = "AirBridge находит ваши компьютеры и телефоны в этой сети и связывается с ними напрямую.";
+"NSPhotoLibraryAddUsageDescription" = "AirBridge сохраняет полученные фото и видео в медиатеку, когда вы об этом просите.";

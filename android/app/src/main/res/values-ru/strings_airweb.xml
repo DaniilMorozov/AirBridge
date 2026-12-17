@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English source text. Translations live in values-<lang>/strings_airweb.xml. -->
+<resources>
+    <string name="aw_this_phone">Этот телефон</string>
+    <string name="aw_cant_read_one">Не удалось прочитать файл</string>
+    <string name="aw_cant_read_some">Не удалось прочитать некоторые файлы</string>
+    <string name="aw_stop">Остановить</string>
+    <string name="aw_join_wifi">Подключитесь к сети Wi-Fi</string>
+    <string name="aw_join_wifi_sub">Подключите этот телефон к Wi-Fi или включите на нём точку доступа и подключите к ней другой телефон.</string>
+    <string name="aw_wifi_settings">Открыть настройки Wi-Fi</string>
+    <string name="aw_start_failed">Не удалось запустить AirWeb</string>
+    <string name="aw_start_failed_sub">Возможно, сетевые порты занимает другое приложение. Попробуйте ещё раз.</string>
+    <string name="aw_try_again">Попробовать ещё раз</string>
+    <string name="aw_files_to_send">С этого телефона</string>
+    <string name="aw_nothing_added">Ничего не добавлено</string>
+    <string name="aw_nothing_added_sub">Все подключённые тоже могут добавлять файлы. Добавьте файлы сюда, чтобы поделиться ими.</string>
+    <string name="aw_downloaded_ago">Скачано: %1$s</string>
+    <string name="aw_remove">Удалить %1$s</string>
+    <string name="aw_received">Добавлено другими</string>
+    <string name="aw_nothing_yet">Пока ничего</string>
+    <string name="aw_nothing_yet_sub">Файлы, добавленные другими, появятся здесь и в %1$s.</string>
+    <string name="aw_tap_to_open">Нажмите, чтобы открыть</string>
+    <string name="aw_didnt_finish">Не завершено</string>
+    <string name="aw_receiving_pct">Получение · %1$d%%</string>
+    <string name="aw_link_copied">Ссылка скопирована</string>
+    <string name="aw_copy_link">Скопировать ссылку</string>
+    <string name="aw_instructions">На другом телефоне отсканируйте этот код камерой и откройте ссылку. Оба телефона должны быть в одной сети Wi-Fi, или подключите другой телефон к точке доступа этого.</string>
+    <string name="aw_another_address">Использовать другой адрес</string>
+    <string name="aw_qr_desc">QR-код ссылки AirWeb</string>
+    <string name="aw_no_app">Нет приложения, которое может открыть этот файл</string>
+    <string name="aw_add_files">Добавить файлы</string>
+    <string name="aw_connected_none">Пока никто не подключился</string>
+    <string name="aw_connected_none_sub">Все подключившиеся видят одни и те же файлы и могут добавлять или скачивать их.</string>
+    <string name="aw_from">От %1$s</string>
+    <string name="aw_stop_sharing">Прекратить общий доступ к %1$s</string>
+    <string name="aw_not_shared">Нет общего доступа</string>
+    <plurals name="aw_connected">
+        <item quantity="one">Подключено %d устройство</item>
+        <item quantity="few">Подключено %d устройства</item>
+        <item quantity="many">Подключено %d устройств</item>
+        <item quantity="other">Подключено %d устройства</item>
+    </plurals>
+</resources>
